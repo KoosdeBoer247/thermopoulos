@@ -8,6 +8,29 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-06] ERA5 land-sea correction: local hour instead of UTC hour outside the Netherlands
+
+- The hourly standard correction of the land reference (f_land) was fitted per
+  UTC hour on Dutch stations, where the UTC hour is close to local solar time.
+  The suite applied the same UTC-hour coefficients everywhere, so far from the
+  Netherlands the coefficients of the Dutch night were used in the afternoon:
+  on a hot clear afternoon (14 h solar time) f_land was about +0.9 degC in the
+  Netherlands but -0.5 degC at 120 E, -2.4 degC at 150 E and -3.4 degC at
+  120 W. Found in an independent review of THALASSA.
+- Now the hour of f_land, and the day of the daily maximum and daily mean of
+  T_land, are shifted by whole hours to the same local time as in the Dutch
+  fit: shift = round((longitude - 5)/15) (`uur_verschuiving`). Between 2.5 W
+  and 12.5 E the shift is 0: **the Netherlands are unchanged** (checked on the
+  reference set, difference 0.0 degC). `correctie()` has a new keyword `lon`
+  (None = no shift); `corrigeer_dataframe` passes the site longitude.
+- Fitted parameters and the parameter file are unchanged.
+- `test_era5_kustcorrectie.py` part 8: shift values, Netherlands unchanged,
+  a site at 120 E equals the Dutch calculation at the same local time, and
+  without the shift it differs (the old error, up to 3.2 degC in the test).
+- Consequence: ERA5 coastal values from the suite outside Europe and Africa
+  made before this date can be off by a few degrees on hot afternoons near
+  the coast.
+
 ## [2026-11-27] ERA5 land-sea correction: gradual transition instead of a hard switch
 
 - The correction switched on abruptly when the daily maximum of the land

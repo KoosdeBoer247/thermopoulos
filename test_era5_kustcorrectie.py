@@ -16,6 +16,10 @@ Checked:
   6. a failing archive gives no correction and no exception;
   7. Data Engine: process_weather_data applies it, keeps T_air_era5, keeps
      the dew point; the forecast (coastal_active False) is untouched.
+  8. [2026-12-06] local hour: f_land and the day maximum/mean use the hour of
+     the Dutch fit at the same local time (shift round((lon - 5)/15));
+     the Netherlands are unchanged, elsewhere the result equals the Dutch
+     calculation on the same local times.
 """
 import os
 import sys
@@ -119,6 +123,48 @@ r_eil = K.correctie(T_land, None, pd.Series(zon, index=idx), 20 * een, 3 * een, 
 mid = dag1 & (uur == 12)
 check("island without land cell: island term (+ day f_land)",
       np.allclose(r_eil.G[mid], zon[mid] / 100 * 0.7) and (r_eil.correctie[mid] != 0).all())
+
+# 8. local hour [2026-12-06] -------------------------------------------------
+sv = {l: K.uur_verschuiving(l) for l in (None, 3.3, 4.78, 7.2, -2.4, 12.4, 24.0, 120.0, 150.0, -120.0, 180.0, -175.0)}
+check("shift 0 in the Netherlands and lon None",
+      all(sv[l] == 0 for l in (None, 3.3, 4.78, 7.2, -2.4, 12.4)), sv)
+check("shift 24E +1, 120E +8, 150E +10, 120W -8, 180 +12, 175W -12",
+      (sv[24.0], sv[120.0], sv[150.0], sv[-120.0], sv[180.0], sv[-175.0]) == (1, 8, 10, -8, 12, -12), sv)
+if globe_ok:
+    maxnl = 0.0
+    for st, d in R.groupby("STN"):
+        lat, lon = float(d.LAT.iloc[0]), float(d.LON.iloc[0])
+        ei = K.eiland_info(lat, lon)
+        arg = (d.era, d.land if bool(d.heeft_land.iloc[0]) else None, d.ghi,
+               d.bew.fillna(d.bew_vul.iloc[0]), d.wind.fillna(d.wind_vul.iloc[0]), d.dd,
+               K.land_tabel(lat, lon), bool(d.kust.iloc[0]), ei)
+        a, b = K.correctie(*arg), K.correctie(*arg, lon=lon)
+        maxnl = max(maxnl, float(np.max(np.abs(a.correctie.to_numpy() - b.correctie.to_numpy()))))
+    check("Netherlands unchanged with the station longitude (reference set)", maxnl == 0.0, f"max {maxnl:.1e} C")
+# a station at 120 E (local = UTC + 8): its UTC series must give the same correction as the Dutch
+# calculation on the same local times; without the shift it must not
+i3 = pd.date_range("2022-07-18", periods=72, freq="h")            # UTC
+loc = i3 + pd.Timedelta(hours=8)
+ul = loc.hour.to_numpy()
+z3 = np.clip(850 * np.sin((ul - 5) / 14 * np.pi), 0, None)
+tl3 = 28 + 7 * np.sin((ul - 9) / 24 * 2 * np.pi)
+e3 = np.ones(72)
+def _ser(v, ix):
+    return pd.Series(v, index=ix)
+ver = K.correctie(_ser(tl3 - 2.5, i3), _ser(tl3, i3), _ser(z3, i3), _ser(15 * e3, i3), _ser(3 * e3, i3),
+                  _ser(90 * e3, i3), tab, False, geen_eiland, lon=120.0)
+nl = K.correctie(_ser(tl3 - 2.5, loc), _ser(tl3, loc), _ser(z3, loc), _ser(15 * e3, loc), _ser(3 * e3, loc),
+                 _ser(90 * e3, loc), tab, False, geen_eiland)
+oud = K.correctie(_ser(tl3 - 2.5, i3), _ser(tl3, i3), _ser(z3, i3), _ser(15 * e3, i3), _ser(3 * e3, i3),
+                  _ser(90 * e3, i3), tab, False, geen_eiland)
+binnen = (loc >= loc[0].normalize() + pd.Timedelta(days=1)) & (loc < loc[0].normalize() + pd.Timedelta(days=3))
+d_ver = float(np.max(np.abs(ver.correctie.to_numpy()[binnen] - nl.correctie.to_numpy()[binnen])))
+d_oud = float(np.max(np.abs(oud.correctie.to_numpy()[binnen] - nl.correctie.to_numpy()[binnen])))
+check("120 E with shift = Dutch calculation at the same local time", d_ver < 1e-9, f"max {d_ver:.1e} C")
+check("120 E without shift differs (the old UTC-hour error)", d_oud > 0.5, f"max {d_oud:.2f} C")
+mid3 = binnen & (ul == 14)
+print(f"  info  120 E, 14 h local: f_land with shift {ver.f_land[mid3].mean():+.2f} C, "
+      f"without shift {oud.f_land[mid3].mean():+.2f} C")
 
 # 5./6. corrigeer_dataframe with a fake archive -------------------------------
 import requests
