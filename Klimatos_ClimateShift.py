@@ -3,6 +3,16 @@
 Klimatos.ClimateShift v1.5 - Climate-Shift Engine
 ==================================================
 
+NOTE ON ERA5 NEAR WATER (2026-12-07)
+------------------------------------
+Since 7 December 2026 Klimatos computes the land-sea correction for the five
+THALASSA calibration seasons (2018-2022) and transfers it to all years as a
+table (klimatos_kustcorrectie.py, setting KUSTCORRECTIE). Default
+"scenario": the results stay uncorrected and the annual maxima are also given
+with the correction (columns *_kc). The rule of the climate zone applies
+(cold coasts: no correction, with a warning). The note of 2026-11-19 below
+describes the situation without it ("uit").
+
 NOTE ON ERA5 NEAR WATER (2026-11-19)
 ------------------------------------
 Klimatos does not apply the ERA5 land-sea correction that the Data Engine
@@ -808,7 +818,24 @@ RATE_LIMIT_BASE_WAIT_S = 60.0   # first backoff wait [s]; doubles each attempt
 RATE_LIMIT_MAX_WAIT_S = 900.0   # cap on any single wait [s]
 
 REQUIRED_HOURLY_FIELDS = ["temperature_2m", "relative_humidity_2m", "surface_pressure",
-                          "wind_speed_10m", "shortwave_radiation", "cloud_cover"]
+                          "wind_speed_10m", "shortwave_radiation", "cloud_cover",
+                          "wind_direction_10m"]
+# [2026-12-07] wind_direction_10m added for the land-sea correction table
+# (sea or land air; klimatos_kustcorrectie.py). Seven variables stay within
+# one Open-Meteo call unit per request; the thermal pipeline does not use it.
+
+# [2026-12-07] ERA5 land-sea correction: calibrate on 2018-2022, transfer to
+# all years (klimatos_kustcorrectie.py; design document of 7 December 2026).
+#   "uit"       uncorrected ERA5, as before
+#   "scenario"  results stay uncorrected; the annual maxima are also computed
+#               with the correction (columns *_kc) and compared in the output
+#   "aan"       all results with the correction
+# Shown as a scenario until the check on the long KNMI series has passed and
+# the author decides otherwise. First run at a new site: one calibration
+# (about as many Open-Meteo units as one hindcast of five seasons, plus the
+# one-off land-cell reference); after that the table comes from the cache.
+KUSTCORRECTIE = "scenario"
+KUSTCORRECTIE_INFO = ""        # filled by build_annual_maxima(); goes into the metadata
 
 
 # --- Progress output ---------------------------------------------------------
@@ -931,11 +958,14 @@ ARCHIVE_CELL_SELECTION = "land"
 
 
 def era5_correctie_waarschuwing(lat: float, lon: float) -> str:
-    """[2026-11-19, author's decision] Klimatos does NOT apply the ERA5
+    """[2026-11-19, author's decision] Klimatos does NOT apply the full ERA5
     land-sea correction that the Data Engine applies to hindcasts
     (era5_kustcorrectie.py). That correction needs, per hour, the temperatures
     of all ERA5 cells within 30 km; for ~75 years that is 10,000-30,000
     Open-Meteo call units per site, one to three days of the free daily limit.
+    [2026-12-07] With KUSTCORRECTIE "scenario" or "aan" a calibrated and
+    transferred version is used instead (klimatos_kustcorrectie.py); this
+    warning is then shown only when that is not available.
     This function returns (and prints/logs) the warning shown at every run;
     stronger at the coast (less than 90% land in the 0.1-degree cell
     according to global-land-mask). Never raises."""
@@ -1464,7 +1494,34 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
     module run at no additional API cost; a slice is a few hundred rows, so
     holding one per year is negligible.
     """
-    era5_correctie_waarschuwing(lat, lon)   # [2026-11-19] no land-sea correction here
+    global KUSTCORRECTIE_INFO
+    # [2026-12-07] Land-sea correction: calibrate first (2018-2022), then
+    # transfer to every year. The calibration years fetched here are reused in
+    # the loop below, so they are not fetched twice.
+    kc_tabel, kc_ruw = None, {}
+    modus = str(KUSTCORRECTIE).lower()
+    if modus in ("scenario", "aan"):
+        try:
+            import klimatos_kustcorrectie as kk
+
+            def haal_kal(jaar):
+                if jaar not in kc_ruw:
+                    kc_ruw[jaar] = fetch_hourly_year(lat, lon, tz, jaar)
+                    time.sleep(REQUEST_PAUSE_S)
+                return kc_ruw[jaar]
+            print("  ERA5 land-sea correction: calibration on "
+                  f"{kk.KALIBRATIE_JAREN[0]}-{kk.KALIBRATIE_JAREN[-1]} ...")
+            kc_tabel, KUSTCORRECTIE_INFO = kk.bouw_tabel_veilig(lat, lon, haal_kal)
+        except Exception as e:                       # never break the run
+            kc_tabel, KUSTCORRECTIE_INFO = None, f"ERA5 land-sea correction not available ({e})."
+        print("\n  " + KUSTCORRECTIE_INFO + "\n")
+        logger.info(KUSTCORRECTIE_INFO)
+        if kc_tabel is None:
+            era5_correctie_waarschuwing(lat, lon)
+    else:
+        KUSTCORRECTIE_INFO = "ERA5 land-sea correction: off (KUSTCORRECTIE = 'uit')."
+        era5_correctie_waarschuwing(lat, lon)   # [2026-11-19] no land-sea correction here
+    kc_actief = kc_tabel is not None and not kc_tabel.get("geen_correctie")
     records = []
     failed_years: List[int] = []
     n_years = end_year - start_year + 1
@@ -1488,7 +1545,13 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
         if IS_TTY:
             print(label, end="", flush=True)
         try:
-            raw = fetch_hourly_year(lat, lon, tz, year)
+            raw = kc_ruw.pop(year) if year in kc_ruw else fetch_hourly_year(lat, lon, tz, year)
+            raw_kc = None
+            if kc_actief:
+                import klimatos_kustcorrectie as kk
+                raw_kc = kk.pas_toe(raw, kk.correctie_uit_tabel(raw, kc_tabel, lat, lon))
+                if modus == "aan":
+                    raw = raw_kc
             proc = process_weather_data(raw, city, lat, lon, tz, apply_uhi=apply_uhi)
             n_hours = len(proc)
             rec = {
@@ -1500,6 +1563,15 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
                 "n_hours": n_hours,
                 "valid": n_hours >= MIN_DAYS_PER_YEAR * 24 * 0.9,
             }
+            if kc_actief and modus == "scenario":
+                # [2026-12-07] the same year with the transferred correction
+                proc_kc = process_weather_data(raw_kc, city, lat, lon, tz, apply_uhi=apply_uhi)
+                rec.update({
+                    "T_air_max_kc": float(np.nanmax(proc_kc["T_air_urban"].values)),
+                    "WBT_max_kc":   float(np.nanmax(proc_kc["T_wetbulb"].values)),
+                    "WBGT_max_kc":  float(np.nanmax(proc_kc["WBGT"].values)),
+                    "UTCI_max_kc":  float(np.nanmax(proc_kc["UTCI"].values)),
+                })
             if ENABLE_ADMISSIONS_ERF:
                 # Daily-max air temperature over the ERF months (regional/rural basis,
                 # matching the station calibration of the van Loenhout ERF).
@@ -1573,7 +1645,28 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
         print("     data gaps -- re-running later normally fills them (results are not cached,")
         print("     so a re-run re-fetches everything).")
     out = pd.DataFrame(records).set_index("year").sort_index()
+    if "T_air_max_kc" in out.columns:
+        print_kustcorrectie_scenario(out)
     return out
+
+
+def print_kustcorrectie_scenario(annual: pd.DataFrame) -> None:
+    """[2026-12-07] Mean annual maximum with and without the transferred
+    land-sea correction, over all years, the reference period and the last
+    30 years."""
+    print("\n  ERA5 land-sea correction (scenario): mean annual maximum, without -> with")
+    perioden = [("all years", annual.index.min(), annual.index.max()),
+                (f"{REFERENCE_PERIOD[0]}-{REFERENCE_PERIOD[1]}", *REFERENCE_PERIOD),
+                ("last 30 years", annual.index.max() - 29, annual.index.max())]
+    for var in ("T_air_max", "WBT_max", "WBGT_max", "UTCI_max"):
+        if f"{var}_kc" not in annual.columns:
+            continue
+        delen = []
+        for naam, a, b in perioden:
+            d = annual.loc[(annual.index >= a) & (annual.index <= b)]
+            if len(d):
+                delen.append(f"{naam} {d[var].mean():.1f} -> {d[var + '_kc'].mean():.1f}")
+        print(f"    {var:<10} " + ";  ".join(delen))
 
 # =============================================================================
 # Window generation
@@ -4389,6 +4482,7 @@ def main():
                           f"baseline {REFERENCE_PERIOD[0]}-{REFERENCE_PERIOD[1]}; "
                           f"Normal fits (event-window MEANS, not block maxima)")
                          if ENABLE_EVENT_WINDOW else "disabled"),
+        "era5_land_sea_correction": KUSTCORRECTIE_INFO or f"KUSTCORRECTIE = {KUSTCORRECTIE}",
         "model": "Klimatos.ClimateShift v1.5 (Thermopoulos thermal pipeline)",
         "generated": datetime.now().isoformat(timespec="seconds"),
     }

@@ -46,6 +46,21 @@ The model (frozen on 2026-11-19, see era5_kustcorrectie_params.json):
           GHI > 50 W/m2. Without a land cell T_land = T_cel and only f_land
           and the island term remain.
 
+[2026-12-07] Rules per climate zone (era5_zoneregels.json, zone from
+klimaatzone.py), from the THALASSA test on stations worldwide (analysis plan
+section 5b, points 8 and 9; the warmest day decides):
+  Gematigd (incl. the Netherlands)   the frozen model, unchanged
+  Subtropen, Mediterraan, Droog      the frozen model by day; no correction
+                                     at night anywhere
+  Tropen                             f_land + 1.5 C, island term 0.4 instead
+                                     of 0.68; no correction at night
+  Koude kust                         no correction; a warning that ERA5 is
+                                     unreliable on the warmest day there
+  Arctisch, no zone                  the frozen model, untested
+The values are provisional (THALASSA run 1.14) until the run of version 1.15
+confirms them. corrigeer_dataframe(..., zoneregels=False) gives the frozen
+model everywhere, as before.
+
 The correction is applied in full on hot days: UTC days on which the daily
 maximum of T_land is at least 24 C, the range the model was fitted on.
 [2026-11-27] Below that it fades out linearly: a day weight from 0 at 20 C
@@ -120,6 +135,10 @@ def _laad_parameters(pad: Path = PARAMS_FILE) -> dict:
 
 PARAMS = _laad_parameters()
 S = PARAMS["settings"]
+# [2026-12-07] Rules per climate zone from THALASSA (era5_zoneregels.json).
+ZONEREGELS_FILE = HERE / "era5_zoneregels.json"
+with open(ZONEREGELS_FILE, encoding="utf-8") as _fh:
+    ZONEREGELS = json.load(_fh)
 
 
 def cache_map() -> Path:
@@ -386,10 +405,36 @@ def ramp_gewicht(dagmax):
     return ((dagmax - t0) / (t1 - t0)).clip(0.0, 1.0)
 
 
+def _klimaatzone():
+    """klimaatzone.py next to this file, also when this module was loaded by
+    path (as THALASSA does) and the folder is not on sys.path."""
+    try:
+        import klimaatzone
+        return klimaatzone
+    except ImportError:
+        import importlib.util
+        import sys
+        spec = importlib.util.spec_from_file_location("klimaatzone", HERE / "klimaatzone.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["klimaatzone"] = mod
+        spec.loader.exec_module(mod)
+        return mod
+
+
+def zoneregel(zone: Optional[str]) -> dict:
+    """Rule of the climate zone (era5_zoneregels.json); zones THALASSA did not
+    study, and None, get the frozen model as before. [2026-12-07]"""
+    r = ZONEREGELS["zones"].get(zone) if zone else None
+    uit = dict(r if r is not None else ZONEREGELS["not_studied"]["rule"])
+    uit["zone"] = zone
+    uit["onderzocht"] = r is not None
+    return uit
+
+
 def correctie(T_cel: pd.Series, T_land: Optional[pd.Series], ghi: pd.Series,
               bewolking: pd.Series, wind10: pd.Series, windrichting: pd.Series,
               tabel_F: np.ndarray, kust: bool, eiland: dict,
-              lon: Optional[float] = None) -> pd.DataFrame:
+              lon: Optional[float] = None, regel: Optional[dict] = None) -> pd.DataFrame:
     """The frozen model on UTC-indexed hourly series. Returns per hour the
     correction in C (0 where not applied) and why. All series in C, W/m2, %,
     m/s and degrees, on the same UTC index as T_cel.
@@ -399,11 +444,20 @@ def correctie(T_cel: pd.Series, T_land: Optional[pd.Series], ghi: pd.Series,
 
     lon: longitude of the site [2026-12-06]. The hour of f_land and the day of
     the day maximum and day mean are taken at the same local time as in the
-    Dutch fit (uur_verschuiving). None: no shift (as before 2026-12-06)."""
+    Dutch fit (uur_verschuiving). None: no shift (as before 2026-12-06).
+
+    regel: rule of the climate zone (zoneregel()) [2026-12-07]. None, or the
+    Gematigd rule, gives the frozen model unchanged. 'geen_correctie' leaves
+    every hour as ERA5 delivered it; 'f_extra_C' is added to f_land;
+    'c_island_per_100Wm2' replaces the island coefficient; nacht 'overal_uit'
+    switches the whole correction off at night (GHI <= 10 W/m2) everywhere."""
     idx = T_cel.index
     uit = pd.DataFrame(index=idx)
     uit["correctie"] = 0.0
     uit["reden"] = "not a hot day"
+    if regel is not None and regel.get("geen_correctie"):
+        uit["reden"] = "no correction in this climate zone"
+        return uit
     if T_land is None:
         if not eiland.get("eiland"):
             uit["reden"] = "no land cell within 30 km"
@@ -432,6 +486,9 @@ def correctie(T_cel: pd.Series, T_land: Optional[pd.Series], ghi: pd.Series,
     uur = lokaal.hour.to_numpy()
 
     f = f_land(uur, helder, lw, tlev, e_land)
+    f_extra = float(regel.get("f_extra_C") or 0.0) if regel is not None else 0.0
+    if f_extra != 0.0:
+        f = f + f_extra                                    # zone rule [2026-12-07]
     dag = zon > S["day_ghi_Wm2"]
     f = np.where(dag | (not kust), f, 0.0)                 # night rule
     dd = windrichting.reindex(idx).to_numpy(dtype=float)
@@ -442,12 +499,21 @@ def correctie(T_cel: pd.Series, T_land: Optional[pd.Series], ghi: pd.Series,
                      zon / 100 * (1 - (eiland.get("landdeel_cel") or 0.0)), 0.0)
     else:
         G = np.zeros(len(idx))
+    c_eil = PARAMS["c_island_per_100Wm2"]
+    if regel is not None and regel.get("c_island_per_100Wm2") is not None:
+        c_eil = float(regel["c_island_per_100Wm2"])
     corr = (w_van_F(F) * (T_land.to_numpy() + f - T_cel.to_numpy())
-            + PARAMS["c_island_per_100Wm2"] * G)
+            + c_eil * G)
     corr = g_dag * corr
+    nacht_uit = (regel is not None and regel.get("nacht") == "overal_uit")
+    if nacht_uit:
+        corr = np.where(dag, corr, 0.0)                    # zone rule [2026-12-07]
     ok = heet & np.isfinite(corr)
     uit["correctie"] = np.where(ok, corr, 0.0)
-    uit["reden"] = np.where(ok, "applied", np.where(heet, "input missing", "not a hot day"))
+    reden = np.where(ok, "applied", np.where(heet, "input missing", "not a hot day"))
+    if nacht_uit:
+        reden = np.where(ok & ~dag, "night: off in this climate zone", reden)
+    uit["reden"] = reden
     uit["F_km"], uit["w"], uit["f_land"], uit["G"] = F, w_van_F(F), f, G
     uit["T_land"] = T_land.to_numpy()
     uit["dag_gewicht"] = g_dag
@@ -455,14 +521,41 @@ def correctie(T_cel: pd.Series, T_land: Optional[pd.Series], ghi: pd.Series,
 
 
 def corrigeer_dataframe(df: pd.DataFrame, lat: float, lon: float,
-                        overslaan: Optional[pd.Series] = None) -> tuple:
+                        overslaan: Optional[pd.Series] = None,
+                        zoneregels: bool = True) -> tuple:
     """Correct T_air_rural of a Data Engine ERA5 frame (tz-aware index; columns
     T_air_rural, solar_radiation, cloud_cover, wind_10m). Fetches what it
     needs. Returns (correction in C per row as a Series on df.index, info dict).
     Never raises: on any problem the correction is 0 and info['melding'] says
-    why. `overslaan`: rows that must not be corrected (forecast-API hours)."""
+    why. `overslaan`: rows that must not be corrected (forecast-API hours).
+    `zoneregels`: apply the rule of the climate zone (klimaatzone.py,
+    era5_zoneregels.json) [2026-12-07]; False gives the frozen model as before.
+    info gets zone, regel and waarschuwing (True where ERA5 is unreliable on
+    the warmest day, e.g. cold coasts)."""
     nul = pd.Series(0.0, index=df.index)
-    info = dict(toegepast=False, melding="", uren=0)
+    info = dict(toegepast=False, melding="", uren=0, zone=None, waarschuwing=False)
+    regel = None
+    if zoneregels:
+        try:
+            zi = _klimaatzone().zone(lat, lon)
+        except Exception:                            # never break the pipeline
+            logger.exception("climate zone could not be determined")
+            zi = dict(zone=None, koppen=None)
+        regel = zoneregel(zi.get("zone"))
+        info.update(zone=zi.get("zone"), koppen=zi.get("koppen"), regel=regel,
+                    waarschuwing=bool(regel.get("waarschuwing")))
+        if regel.get("geen_correctie"):
+            info["melding"] = (f"ERA5 land-sea correction not applied: climate zone "
+                               f"{regel['zone']}, where the THALASSA test found no correction "
+                               f"that helps.")
+            tekst = "no correction in this climate zone"
+            if regel.get("waarschuwing"):
+                info["melding"] += (" WARNING: on this cold coast ERA5 is unreliable on the "
+                                    f"warmest day (mean error about {regel['restfout_txx_C']:.1f} C "
+                                    "on the test stations).")
+                tekst += " (cold coast: ERA5 unreliable on the warmest day)"
+            info["reden"] = pd.Series(tekst, index=df.index)
+            return nul, info
     if _globe() is None:
         info["melding"] = ("ERA5 land-sea correction not applied: package global-land-mask "
                            "is missing (pip install global-land-mask).")
@@ -494,7 +587,8 @@ def corrigeer_dataframe(df: pd.DataFrame, lat: float, lon: float,
             return pd.Series(df[kol].to_numpy(dtype=float), index=uidx).reindex(vol)
 
         res = correctie(ser("T_air_rural"), T_land, ser("solar_radiation"), ser("cloud_cover"),
-                        ser("wind_10m"), dd.reindex(vol), tabel, kust, eil, lon=lon)
+                        ser("wind_10m"), dd.reindex(vol), tabel, kust, eil, lon=lon,
+                        regel=regel)
         corr = res["correctie"].reindex(uidx).fillna(0.0).to_numpy()
         reden = res["reden"].reindex(uidx).fillna("input missing").to_numpy()
         if overslaan is not None:
@@ -511,8 +605,13 @@ def corrigeer_dataframe(df: pd.DataFrame, lat: float, lon: float,
                              f"{', narrow island' if eil['eiland'] else ''})."))
         if not (FIT_AREA["lat"][0] <= lat <= FIT_AREA["lat"][1]
                 and FIT_AREA["lon"][0] <= lon <= FIT_AREA["lon"][1]):
-            info["melding"] += (" Note: fitted on Dutch stations only; at this location "
-                                "the correction has not been tested.")
+            if regel is not None and regel.get("onderzocht"):
+                info["melding"] += (f" Climate zone {regel['zone']}: rule of the THALASSA test "
+                                    f"(warmest day, mean error about {regel['restfout_txx_C']:.1f} C "
+                                    "on the test stations; provisional).")
+            else:
+                info["melding"] += (" Note: fitted on Dutch stations only; at this location "
+                                    "the correction has not been tested.")
         return pd.Series(corr, index=df.index), info
     except ArchiefFout as e:
         info["melding"] = f"ERA5 land-sea correction not applied: {e}"

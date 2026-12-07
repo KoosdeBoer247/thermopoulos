@@ -45,6 +45,7 @@ TESTS = [  # (script, slow?)
     ("test_klimatos_bron.py", False),
     ("test_hindcast_gat.py", False),
     ("test_era5_kustcorrectie.py", False),
+    ("test_klimatos_kustcorrectie.py", False),
     ("test_plausibility_2026_10_14.py", True),
     ("test_individual_engine.py", True),
     ("test_loper.py", True),

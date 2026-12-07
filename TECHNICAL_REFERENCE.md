@@ -198,7 +198,7 @@ T = T_cel + w(F) · (T_land + f_land − T_cel) + c · G
 | T_land | mean of the land cells within 30 km: cells (`cell_selection=nearest`) with D = 1 − A/A_ref < 0.10, A = mean daily amplitude May–September 2018–2022, A_ref = largest A within 30 km; each cell brought to the site elevation with 6.5 °C/km | – |
 | F | km of land against the ERA5 10-m wind direction to the first water (global-land-mask, ~1 km), at most 40 km; a site on water first skips up to 2 km of water | – |
 | w(F) | w_max · (1 − exp(−F/L)) | w_max 0.895, L 4.21 km |
-| f_land | per hour of the Dutch fit (the UTC hour in the Netherlands; elsewhere the same local time, see below): a0 + clearness + ln(1 + wind10) + heat + heat² + clearness·heat + e_land (heat = daily maximum of T_land − 24, clipped ±10; e_land = T_land − its day mean); by day (GHI > 10 W/m²) everywhere, at night only inland (≥ 90 % land in the cell) | 24 × 10 coefficients, fitted on inland stations |
+| f_land | per hour of the Dutch fit (the UTC hour in the Netherlands; elsewhere the same local time, see below): a0 + clearness + ln(1 + wind10) + heat + heat² + clearness·heat + e_land (heat = daily maximum of T_land − 24, clipped ±10; e_land = T_land − its day mean); by day (GHI > 10 W/m²) everywhere, at night only inland (≥ 90 % land in the cell); outside the temperate zone no correction at night (§2.4.1) | 24 × 10 coefficients, fitted on inland stations |
 | G | narrow island only (site on land, < 50 % land in the cell, island narrower than the cell N–S or E–W): GHI/100 · (1 − land fraction), for GHI > 50 W/m² | c = 0.68 °C per 100 W/m² |
 
 [2026-12-06] **Local hour.** The f_land coefficients were fitted per UTC hour on Dutch stations, where the UTC hour is close to local solar time (about 20 minutes at 5° E). Applied elsewhere per UTC hour, the coefficients of the Dutch night were used in the afternoon (at 150° E the land reference was about 3 °C too low on a hot afternoon). The hour of f_land, and the day over which the daily maximum and daily mean of T_land are taken, are now shifted by whole hours to the same local time: shift = round((longitude − 5°)/15). Between 2.5° W and 12.5° E the shift is 0, so all Dutch results above are unchanged; `test_era5_kustcorrectie.py` checks this on the reference set and checks that a site at 120° E gets the Dutch calculation at the same local time. Found in an independent review of THALASSA (the worldwide study of this correction).
@@ -256,8 +256,84 @@ on by a distance check and the question whether the course is coastal).
 **Cost.** Per site once: all cells within 30 km for five summers, about 2,000
 Open-Meteo call units, kept in a cache (`ERA5_KUST_CACHE`). Per period: the
 land cells and the site wind direction. For this reason Klimatos (about 75
-years per site) does not apply the correction; it prints a warning
-(`era5_correctie_waarschuwing`).
+years per site) does not apply the full correction; since 2026-12-07 it
+calibrates and transfers it (§2.4.2).
+
+#### 2.4.1 Rules per climate zone [2026-12-07, author's decision]
+
+THALASSA (github.com/KoosdeBoer247/THALASSA) tested this correction on
+stations worldwide per climate zone. Its decisions (analysis plan §5b,
+points 8 and 9: the night term only in the temperate zone; the warmest day
+decides) are in the suite as `era5_zoneregels.json`, applied by
+`corrigeer_dataframe` (keyword `zoneregels`, default on). The zone comes from
+`klimaatzone.py`, shared by the Data Engine and Klimatos: the Köppen–Geiger
+class of Beck et al. (2023, 0.1°, `data/koppen_geiger_0p1.tif`, checked
+against its SHA-256), and for a site with sea within 10 km inside one of the
+four eastern-boundary upwelling boxes the zone Koude kust. Map, class table
+and boxes are those of THALASSA 1.16; on 3,000 random points and both coast
+flags the zone equals THALASSA's (0 differences).
+
+| Zone | Rule | Mean \|TXx\| on the THALASSA test stations (°C) |
+|---|---|---|
+| Gematigd (incl. the Netherlands) | the frozen model, unchanged | 1.45 |
+| Subtropen | frozen model by day; no correction at night | 1.35 |
+| Mediterraan | frozen model by day; no correction at night | 1.19 |
+| Droog | frozen model by day; no correction at night | 1.19 |
+| Tropen | f_land + 1.5 °C, island term 0.4 instead of 0.68; no correction at night | 1.63 |
+| Koude kust | no correction; warning that ERA5 is unreliable on the warmest day | 5.55 |
+| Arctisch, no zone | frozen model as before; untested | – |
+
+Why no correction at night outside Gematigd: the night values of f_land
+(about −1.5 to −2.6 °C) correct the known warm bias of the ECMWF model in
+stable night boundary layers (Sandu et al. 2013), large over open Dutch
+grassland on clear calm nights, small in humid tropical nights and at airports
+in warm cities; outside the Netherlands the night term made the night worse at
+59 of 84 stations. The values are **provisional** (THALASSA run 1.14) until
+the run of version 1.15 confirms them. In the Netherlands nothing changes
+(the Gematigd rule is the frozen model; checked bit for bit). The rules give
+exactly THALASSA's own corrections (`thalassa.model.correctie` with the
+corresponding choice) on the 16 stations of THALASSA's test world, maximum
+difference 0.0 °C. HESTIA and PYROX get the rules through
+`process_weather_data`; at a cold coast `coastal_correction_reason` says
+"no correction in this climate zone (cold coast: ERA5 unreliable on the
+warmest day)".
+
+#### 2.4.2 Klimatos: calibrate and transfer [2026-12-07, author's decision]
+
+`klimatos_kustcorrectie.py` computes the full correction (with the zone rule)
+only for the five THALASSA calibration seasons 2018–2022 (May–September in
+the north, November–March in the south, the whole year in the tropics) and
+lays it over all years as a table: median correction per local hour (UTC +
+round(lon/15)) × wind (sea air when the air crossed less than 2 km of land,
+land air, unknown) × stable night (GHI ≤ 10 W/m², cloud ≤ 30 %, wind ≤ 2 m/s)
+× heat class (local-day maximum of raw ERA5 against the 50/75/90/97.5 %
+points of the calibration day maxima; fixed limits in °C, so a cooler past
+year falls more often in the low classes). A cell with fewer than 15 hours
+falls back to a coarser key (without stability, then without wind, then the
+heat class alone); above the top limit the top class is used. Water vapour
+is held fixed and RH recomputed. The Klimatos fetch now includes
+`wind_direction_10m` (seven variables, still one call unit per request).
+
+Setting `KUSTCORRECTIE` in `Klimatos_ClimateShift.py`: `"uit"` (as before),
+`"scenario"` (default: results uncorrected, annual maxima also with the
+correction in columns `*_kc`, compared in the console), `"aan"` (all results
+corrected). The metadata sheet records which (`era5_land_sea_correction`).
+The table is cached per site and rebuilt when the frozen model or the zone
+rules change. The Klimatos UI keeps its suite run uncorrected; its separate
+coastal-correction run uses this transfer by default, or the full correction
+per year as a check of the transfer.
+
+**Target and limits.** The calibration steers ERA5 towards the land reference,
+not towards a station; in THALASSA run 1.14 the land reference itself was
+off per zone (Koude kust +3.64, Mediterraan +1.67, Droog +1.47 °C too warm,
+Tropen 0.80 °C too cold); the zone rules absorb part of this. Whether the
+coastal error keeps the same form over 75 years is not known: the transfer is
+shown as a scenario until a check on the long homogenised KNMI series (De
+Kooy, De Bilt, Vlissingen; 1951–1978 and 1979–2025 separately) has passed and
+the author decides. Five seasons give few hours in the hottest class per
+combination of conditions; the fallback and the constant top class limit
+this. The dew point is not corrected. Design document: "Ontwerp:
+ERA5-kustcorrectie in Klimatos" (7 December 2026).
 
 ### 2.5 Language of the interfaces: Dutch or English [2026-11-24, author's decision]
 
@@ -2208,9 +2284,11 @@ is still to be written. Test: `tests/test_hestia_werk.py`.
   ERA5-Land only for multi-decade climate studies. With the fixed source,
   results up to 2016 are unchanged; results that include 2017 onwards change
   and should be rerun. The level bias near large water surfaces remains:
-  the Data Engine's ERA5 land-sea correction (§2.4) is not applied in
-  Klimatos because of its data cost, and every run prints a warning
-  (README, Known issue 14). KNMI's regional forecast model has no
+  the Data Engine's full ERA5 land-sea correction (§2.4) is not applied in
+  Klimatos because of its data cost. [2026-12-07] Instead it is calibrated on
+  2018–2022 and transferred to all years (§2.4.2), by default as a scenario
+  next to the uncorrected results (`KUSTCORRECTIE = "scenario"`); without a
+  calibration every run prints a warning (README, Known issue 14). KNMI's regional forecast model has no
   multi-decade historical archive and is not used on this path.
 - **Forecast** (used only by the event-window's near-term context, not the
   historical trend): Open-Meteo's Forecast API, explicitly requesting

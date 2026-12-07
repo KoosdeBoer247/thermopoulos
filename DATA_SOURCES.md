@@ -26,6 +26,9 @@ the Open-Meteo APIs (forecast, historical/archive, geocoding, air quality).
   built from the NOAA GLOBE 1-km elevation data set. The frozen parameters
   (`era5_kustcorrectie_params.json`) were fitted by the author on KNMI station
   observations (KNMI open data) and ERA5; no observations are included.
+- **Klimatos land-sea calibration** (`klimatos_kustcorrectie.py`, 2026-12-07): for
+  each Klimatos site, once, the same land-cell data for the five calibration
+  seasons 2018–2022 (cached), plus `wind_direction_10m` in the yearly fetch.
 - **Free API: non-commercial use only.** Open-Meteo's terms state: "You may
   only use the free API services for non-commercial purposes" (limits: fewer
   than 10,000 calls per day, 5,000 per hour, 600 per minute). Commercial users,
@@ -40,6 +43,8 @@ the Open-Meteo APIs (forecast, historical/archive, geocoding, air quality).
 | `Thermopoulos_SmokeTest.xlsx`, `testdata/Thermopoulos_TestAMS.xlsx` | Synthetic weather for tests | generated, no external data |
 | `testdata/era5_kustcorrectie_referentie.csv` | 5 KNMI station locations × 3 hot days: ERA5 hourly values (site and land reference), wind direction and the correction computed by the development script; checks the formula | Open-Meteo (ERA5), CC BY 4.0, processed |
 | `era5_kustcorrectie_params.json` | Frozen parameters of the ERA5 land-sea correction | fitted by the author (`buurcel_toets.py`, run of 19-11-2026) |
+| `era5_zoneregels.json` | Rules of the ERA5 land-sea correction per climate zone (provisional) | decided by the author from the THALASSA test (run of version 1.14, 7-12-2026) |
+| `data/koppen_geiger_0p1.tif` | Köppen–Geiger climate classes 1991–2020 at 0.1°, for the climate zone of a site | Beck, H.E. et al. (2023), *Scientific Data* 10, 724; gloh2o.org/koppen; CC BY 4.0 (the 0.1° version, unchanged; the same file as THALASSA) |
 | `paris2003.py` (embedded series) | Paris August 2003: reconstructed daily maximum temperature, Météo-France station values for night minima, national excess mortality | Fouillet et al. (2006) and the sources cited in the file; used only for the PYROX shape check |
 | `intercept_controle_2026-10-24.json` | Raw results of the current endpoint calibration | produced by `intercept_estimation.py` |
 | `criteria.json` | Pre-registered acceptance limits of the Thermo Clinic validation | author |

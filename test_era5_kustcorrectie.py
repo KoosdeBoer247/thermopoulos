@@ -20,6 +20,10 @@ Checked:
      the Dutch fit at the same local time (shift round((lon - 5)/15));
      the Netherlands are unchanged, elsewhere the result equals the Dutch
      calculation on the same local times.
+  9. [2026-12-07] zone rules (era5_zoneregels.json, klimaatzone.py): Gematigd
+     and unknown zones give exactly the frozen model; outside Gematigd no
+     correction at night; Tropen f_land +1.5 C and island term 0.4; Koude
+     kust no correction and a warning; zones of known places.
 """
 import os
 import sys
@@ -166,6 +170,49 @@ mid3 = binnen & (ul == 14)
 print(f"  info  120 E, 14 h local: f_land with shift {ver.f_land[mid3].mean():+.2f} C, "
       f"without shift {oud.f_land[mid3].mean():+.2f} C")
 
+# 9. zone rules [2026-12-07] ----------------------------------------------------
+import klimaatzone as KZ
+zr = {z: K.zoneregel(z) for z in ("Gematigd", "Subtropen", "Mediterraan", "Droog", "Tropen",
+                                  "Koude kust", "Arctisch", None)}
+check("zone rules: Gematigd = frozen model (night inland only, no extra terms)",
+      zr["Gematigd"]["nacht"] == "kust_uit" and zr["Gematigd"]["f_extra_C"] == 0
+      and zr["Gematigd"]["c_island_per_100Wm2"] is None and not zr["Gematigd"]["geen_correctie"])
+check("zone rules: night off outside Gematigd",
+      all(zr[z]["nacht"] == "overal_uit" for z in ("Subtropen", "Mediterraan", "Droog", "Tropen")))
+check("zone rules: Tropen f +1.5 C, c 0.4",
+      zr["Tropen"]["f_extra_C"] == 1.5 and zr["Tropen"]["c_island_per_100Wm2"] == 0.4)
+check("zone rules: Koude kust no correction, with warning",
+      zr["Koude kust"]["geen_correctie"] and zr["Koude kust"]["waarschuwing"])
+check("zone rules: Arctisch and no zone = frozen model, marked not studied",
+      not zr["Arctisch"]["onderzocht"] and zr["Arctisch"]["nacht"] == "kust_uit"
+      and not zr[None]["onderzocht"])
+arg9 = (T_cel, T_land, pd.Series(zon, index=idx), 20 * een, 3 * een, 90 * een, tab, False,
+        dict(eiland=True, landdeel_cel=0.3))
+r0 = K.correctie(*arg9)
+check("regel Gematigd gives exactly the frozen model",
+      np.array_equal(K.correctie(*arg9, regel=zr["Gematigd"]).correctie.to_numpy(), r0.correctie.to_numpy()))
+r_med = K.correctie(*arg9, regel=zr["Mediterraan"])
+dagu, nachtu = dag1 & (zon > 10), dag1 & (zon <= 10)
+check("Mediterraan: by day as frozen, at night 0 (also inland)",
+      np.allclose(r_med.correctie[dagu], r0.correctie[dagu]) and (r_med.correctie[nachtu] == 0).all()
+      and (r0.correctie[nachtu] != 0).any())
+r_tr = K.correctie(*arg9, regel=zr["Tropen"])
+verw = r0.correctie + r0.dag_gewicht * (r0.w * 1.5 + (0.4 - P["c_island_per_100Wm2"]) * r0.G)
+check("Tropen: by day frozen + w*1.5 + (0.4 - c)*G", np.allclose(r_tr.correctie[dagu], verw[dagu]))
+check("Tropen: night 0", (r_tr.correctie[nachtu] == 0).all()
+      and (r_tr.reden[nachtu] == "night: off in this climate zone").all())
+r_kk = K.correctie(*arg9, regel=zr["Koude kust"])
+check("Koude kust: no correction", (r_kk.correctie == 0).all()
+      and (r_kk.reden == "no correction in this climate zone").all())
+zones = {n: KZ.zone(la, lo)["zone"] for n, la, lo in
+         [("De Bilt", 52.10, 5.18), ("Den Helder", 52.96, 4.76), ("Kuala Lumpur", 3.14, 101.69),
+          ("Lima", -12.02, -77.11), ("Sevilla", 37.39, -5.98), ("Riyadh", 24.7, 46.7),
+          ("Durban", -29.97, 30.95), ("Tromso", 69.65, 18.96)]}
+check("climate zones of known places", zones == {
+    "De Bilt": "Gematigd", "Den Helder": "Gematigd", "Kuala Lumpur": "Tropen", "Lima": "Koude kust",
+    "Sevilla": "Mediterraan", "Riyadh": "Droog", "Durban": "Subtropen", "Tromso": "Arctisch"}, zones)
+check("Koppen map checksum verified", KZ._kaart() is not None)
+
 # 5./6. corrigeer_dataframe with a fake archive -------------------------------
 import requests
 
@@ -235,6 +282,16 @@ try:
           (corr3 == 0).all() and not info3["toegepast"] and "not applied" in info3["melding"],
           info3["melding"][:80])
     ARCHIEF_FAALT = False
+
+    # 9b. a cold coast: no correction, a warning, and nothing fetched [2026-12-07]
+    AANVRAGEN.clear()
+    corr4, info4 = K.corrigeer_dataframe(df, -12.02, -77.11)       # Lima
+    check("cold coast: zone Koude kust, no correction, warning, no requests",
+          (corr4 == 0).all() and info4["zone"] == "Koude kust" and info4["waarschuwing"]
+          and "WARNING" in info4["melding"] and not AANVRAGEN, info4["melding"][:90])
+    corr5, info5 = K.corrigeer_dataframe(df, lat, lon, overslaan=df.from_forecast_api, zoneregels=False)
+    check("zoneregels=False: same as the Gematigd result here", np.array_equal(corr5.to_numpy(), corr.to_numpy()))
+    check("Netherlands: zone Gematigd", info.get("zone") == "Gematigd", info.get("zone"))
 
     # 7. Data Engine
     import Thermopoulos_Data_Engine as DE

@@ -8,6 +8,51 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-07] ERA5 land-sea correction: rules per climate zone; Klimatos calibrates and transfers
+
+Author's decisions, from the worldwide THALASSA test (versions 1.13-1.16) and
+the design document "Ontwerp: ERA5-kustcorrectie in Klimatos" of 7 December 2026.
+
+- **Rules per climate zone** (`era5_zoneregels.json`, applied by
+  `era5_kustcorrectie.corrigeer_dataframe`, keyword `zoneregels`, default on):
+  Gematigd (incl. the Netherlands) the frozen model unchanged; Subtropen,
+  Mediterraan and Droog the frozen model by day and no correction at night;
+  Tropen f_land + 1.5 degC and island term 0.4, no correction at night; Koude
+  kust no correction and a warning that ERA5 is unreliable on the warmest day;
+  Arctisch and locations without a zone the frozen model as before, marked as
+  untested. The values are provisional (THALASSA run 1.14) until the run of
+  version 1.15 confirms them.
+- **New `klimaatzone.py`**, shared by the Data Engine and Klimatos: the
+  Köppen–Geiger class (Beck et al. 2023, `data/koppen_geiger_0p1.tif`, checked
+  by SHA-256) and the cold-coast boxes, exactly as THALASSA (0 differences on
+  3,000 random points). On THALASSA's test world the suite with the zone rules
+  gives the same correction as THALASSA's own core for Tropen, Mediterraan,
+  Gematigd and Koude kust (maximum difference 0.0 degC).
+- **The Netherlands are unchanged**: the Gematigd rule is the frozen model
+  (checked bit for bit on the reference set and in the Data Engine test);
+  the frozen parameter file is unchanged.
+- **HESTIA and PYROX** get the rules through `process_weather_data`; nothing
+  else in them computes the correction. At a cold coast
+  `coastal_correction_reason` names the zone and the warning.
+- **Klimatos: calibrate and transfer** (`klimatos_kustcorrectie.py`, setting
+  `KUSTCORRECTIE` = "uit" / "scenario" / "aan", default "scenario"): the full
+  correction for the calibration seasons 2018-2022, summarised per local hour
+  x sea or land air x stable night x heat class (fixed limits in degC), with a
+  fallback to coarser keys and no extrapolation above the top class; water
+  vapour held fixed. In "scenario" the results stay uncorrected and the
+  annual maxima are also given with the correction (`*_kc`); the metadata
+  record which. The yearly fetch now includes `wind_direction_10m`. The table
+  is cached per site. Target: the land reference, not a station.
+- **Klimatos UI**: the suite run stays uncorrected; the coastal-correction
+  run now uses the transfer by default (one calibration per location), with
+  the full correction per year as an option to check it. The climate zone is
+  shown with the location. A cold coast no longer stops the full run as if
+  the archive had failed.
+- Tests: `test_era5_kustcorrectie.py` part 9 (zone rules, zones of known
+  places, cold coast without requests); new `test_klimatos_kustcorrectie.py`.
+- Not changed: THALASSA's own copy of the suite (it tests the suite of commit
+  e9bcdf2 and applies the zone rules in its own code).
+
 ## [2026-12-06] ERA5 land-sea correction: local hour instead of UTC hour outside the Netherlands
 
 - The hourly standard correction of the land reference (f_land) was fitted per

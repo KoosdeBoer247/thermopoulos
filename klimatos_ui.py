@@ -23,14 +23,19 @@ bestaande functies aan.
   Word-rapport ............ rapportpakket.maak (generate_klimatos_report + report_to_docx)
 
 BEOORDELINGSMODUS KUSTCORRECTIE (geen suitegedrag)
-  Klimatos past de ERA5 land-zeecorrectie van de Data Engine bewust NIET toe
-  (Known issue 14). Om het effect te kunnen beoordelen kan deze UI een tweede,
-  volledig gecorrigeerde run maken: per jaar era5_kustcorrectie.corrigeer_dataframe,
-  toegepast zoals Thermopoulos_Data_Engine.process_weather_data stap 0 dat doet
-  (dauwpunt vast, RH opnieuw berekend, voor de UHI). Die run kost veel
-  Open-Meteo-eenheden en loopt daardoor over meerdere dagen; de cache maakt hem
-  hervatbaar. De gecorrigeerde resultaten worden altijd apart getoond en nooit
-  met de suiteresultaten vermengd.
+  De suite-run van deze UI gebruikt ERA5 zonder kustcorrectie (KUSTCORRECTIE
+  'uit' per jaar). De kustcorrectie-run is een aparte run, nooit met de
+  suiteresultaten vermengd. [2026-12-07] Twee methoden:
+    overdracht (standaard)  kalibratie op 2018-2022 en een correctietabel over
+                            alle jaren (klimatos_kustcorrectie.py, zoals
+                            Klimatos_ClimateShift met KUSTCORRECTIE 'aan'); kost
+                            één kalibratie per plaats, daarna uit de cache
+    volledig (controle)     per jaar era5_kustcorrectie.corrigeer_dataframe; kost
+                            veel Open-Meteo-eenheden en loopt over meerdere dagen;
+                            de cache maakt hem hervatbaar. Bedoeld om de
+                            overdracht op dezelfde plaats te controleren.
+  Beide passen de regel van de klimaatzone toe (koude kust: geen correctie)
+  en houden het dauwpunt vast (RH opnieuw berekend).
 
 SNELLE VERKENNING
   Haalt alleen de laatste 30 jaar op (bij een evenement vanaf het begin van
@@ -110,6 +115,18 @@ class KustFout(RuntimeError):
     pass
 
 
+def kust_tabel(lat, lon, tz) -> dict:
+    """[2026-12-07] Correctietabel van de overdracht (klimatos_kustcorrectie);
+    de kalibratiejaren komen uit de ruwe cache van deze UI. KustFout bij een
+    fout in het archief (daglimiet, netwerk), zodat de run later hervat kan worden."""
+    import era5_kustcorrectie as ek
+    import klimatos_kustcorrectie as kk
+    try:
+        return kk.bouw_tabel(lat, lon, lambda j: ruw_jaar(lat, lon, tz, j)[0])
+    except ek.ArchiefFout as e:
+        raise KustFout(str(e)) from e
+
+
 def kust_jaar(lat, lon, jaar, ruw: pd.DataFrame) -> tuple[pd.Series, dict, bool]:
     """Correctie per uur voor een jaar (era5_kustcorrectie.corrigeer_dataframe).
     Alleen een geslaagde berekening wordt bewaard; bij een fout (daglimiet, netwerk)
@@ -123,7 +140,9 @@ def kust_jaar(lat, lon, jaar, ruw: pd.DataFrame) -> tuple[pd.Series, dict, bool]
         return corr, d["info"], True
     corr, info = ek.corrigeer_dataframe(ruw, lat, lon)
     melding = str(info.get("melding", ""))
-    if melding.startswith("ERA5 land-sea correction not applied"):
+    # [2026-12-07] 'no correction in this climate zone' (koude kust) is a result, not an error
+    if melding.startswith("ERA5 land-sea correction not applied") and \
+            not (info.get("regel") or {}).get("geen_correctie"):
         raise KustFout(melding)
     bewaar = {k: v for k, v in info.items() if k != "reden"}
     if isinstance(info.get("reden"), pd.Series):
@@ -163,6 +182,7 @@ class KlimInvoer:
     tempo: str = "5:30"            # min/km (mm:ss of decimaal)
     snel: bool = False
     kust: bool = False             # beoordelingsmodus kustcorrectie
+    kust_methode: str = "overdracht"   # [2026-12-07] 'overdracht' | 'volledig'
     ehs: bool = False
 
     @property
@@ -208,6 +228,15 @@ def zet_suite(ks, inv: KlimInvoer, eerste_jaar: Optional[int] = None):
     ks.EVENT_DURATION_MIN = inv.duur_min
     ks.EHS_MET_VALUE = ks._acsm_met_from_pace(inv.tempo_min)
     ks.ENABLE_EHS_EVOLUTION = bool(inv.ehs)
+    # [2026-12-07] the UI processes year by year and applies its own correction
+    # (kustcorrectie-run); Klimatos itself must not calibrate per year.
+    ks.KUSTCORRECTIE = "uit"
+    if inv.kust:
+        ks.KUSTCORRECTIE_INFO = ("ERA5 land-sea correction: UI assessment run, method "
+                                 + ("calibrate on 2018-2022 and transfer" if inv.kust_methode == "overdracht"
+                                    else "full correction per year") + "; zone rule applied.")
+    else:
+        ks.KUSTCORRECTIE_INFO = "ERA5 land-sea correction: off (UI suite run, uncorrected ERA5)."
     if inv.snel and eerste_jaar is not None:
         ks.REFERENCE_PERIOD = (eerste_jaar, eerste_jaar + 9)
 
@@ -536,6 +565,10 @@ def _start_ui(na_start=None):
             self.knop_kust = ttk.Button(r, text=vt("Kustcorrectie-run starten / hervatten (beoordeling)", "Start / resume coastal-correction run (assessment)"),
                                         command=lambda: self._start("kust"))
             self.knop_kust.pack(anchor="w", pady=(4, 0))
+            self.v["kust_vol"] = tk.BooleanVar(value=False)
+            ttk.Checkbutton(r, text=vt("volledige correctie per jaar (duur; ter controle van de overdracht)",
+                                       "full correction per year (expensive; to check the transfer)"),
+                            variable=self.v["kust_vol"]).pack(anchor="w", padx=(4, 0))
             toelichting(vt("Aparte run met ERA5-kustcorrectie, alleen om de correctie te beoordelen. Wordt nooit met "
                         "de suite-uitkomst gemengd; kies hem rechts bij 'Toon'.",
                            "Separate run with ERA5 coastal correction, only to assess the correction. Never mixed with "
@@ -723,7 +756,9 @@ def _start_ui(na_start=None):
             inv = KlimInvoer(city=dict(c), uhi=bool(self.v["uhi"].get() and (c.get("population") or 0) > 0),
                              evenement=bool(self.v["ev"].get()), naam=self.v["naam"].get().strip() or vt("Evenement", "Event"),
                              dag=dd, maand=mm, uur=hh, minuut=mi, afstand_km=km_, tempo=self.v["tempo"].get().strip(),
-                             snel=self.v["snel"].get() == "snel", kust=(variant == "kust"))
+                             snel=self.v["snel"].get() == "snel", kust=(variant == "kust"),
+                             kust_methode=("volledig" if (variant == "kust" and self.v["kust_vol"].get())
+                                           else "overdracht"))
             if inv.tempo_min <= 0:
                 raise ValueError("tempo")
             return inv
@@ -781,6 +816,20 @@ def _start_ui(na_start=None):
             else:
                 t = (vt(f"ERA5-cel {ld:.0%} land: ", f"ERA5 cell {ld:.0%} land: ") + (vt("KUST — absolute waarden kunnen te gunstig zijn (Known issue 14).", "COASTAL — absolute values may be too favourable (Known issue 14).")
                                                     if ld < 0.9 else "binnenland."))
+            try:   # [2026-12-07] climate zone and its land-sea rule
+                zi = ek._klimaatzone().zone(c["latitude"], c["longitude"])
+                rg = ek.zoneregel(zi.get("zone"))
+                if zi.get("zone"):
+                    t += vt(f" Klimaatzone {zi['zone']}", f" Climate zone {zi['zone']}")
+                    if rg.get("geen_correctie"):
+                        t += vt(": geen kustcorrectie; ERA5 onbetrouwbaar op de warmste dag.",
+                                ": no coastal correction; ERA5 unreliable on the warmest day.")
+                    elif not rg.get("onderzocht"):
+                        t += vt(": niet onderzocht in THALASSA.", ": not studied in THALASSA.")
+                    else:
+                        t += "."
+            except Exception:
+                pass
             self.lbl_kust.config(text=t)
             self.lbl_fase.config(text="")
 
@@ -794,7 +843,24 @@ def _start_ui(na_start=None):
                 return self._fout(vt(f"Invoer: {ex}", f"Input: {ex}"))
             if variant == "kust" and ek._globe() is None:
                 return self._fout(vt("Kustcorrectie niet mogelijk: global-land-mask ontbreekt (pip install global-land-mask).", "Coastal correction not possible: global-land-mask missing (pip install global-land-mask)."))
-            if variant == "kust":
+            if variant == "kust" and inv.kust_methode == "overdracht":
+                ld = ek.landdeel(inv.city["latitude"], inv.city["longitude"], 0.10)
+                if not messagebox.askyesno(
+                        vt("Kustcorrectie-run (beoordeling)", "Coastal-correction run (assessment)"),
+                        vt("Methode: kalibratie op 2018–2022 en overdracht naar alle jaren.\n\n"
+                           "Kosten: eenmalig per plaats ±2.000 Open-Meteo-eenheden voor de landcellen plus "
+                           "één kalibratie van vijf seizoenen; daarna komt de tabel uit de cache.\n\n"
+                           f"ERA5-cel: {'onbekend' if ld is None else f'{ld:.0%} land'}. Doel van de "
+                           "kalibratie is de landreferentie, niet een station; de regel van de klimaatzone "
+                           "geldt (koude kust: geen correctie).\n\nStarten?",
+                           "Method: calibrate on 2018–2022 and transfer to all years.\n\n"
+                           "Cost: once per location about 2,000 Open-Meteo units for the land cells plus "
+                           "one calibration of five seasons; after that the table comes from the cache.\n\n"
+                           f"ERA5 cell: {'unknown' if ld is None else f'{ld:.0%} land'}. The calibration "
+                           "targets the land reference, not a station; the climate-zone rule applies "
+                           "(cold coast: no correction).\n\nStart?")):
+                    return
+            elif variant == "kust":
                 ld = ek.landdeel(inv.city["latitude"], inv.city["longitude"], 0.10)
                 n_open = sum(not in_cache(inv.city["latitude"], inv.city["longitude"], j, "kust") for j in jaren(inv))
                 if not messagebox.askyesno(
@@ -805,14 +871,14 @@ def _start_ui(na_start=None):
                         "daardoor mogelijk over meerdere dagen. Bij de daglimiet stopt hij netjes; start hem "
                         "later opnieuw, hij gaat verder waar hij was.\n\n"
                         f"ERA5-cel: {'onbekend' if ld is None else f'{ld:.0%} land'}. "
-                        "De correctie is alleen op Nederlandse stations gefit.\n\nStarten?",
+                        "De correctie is op Nederlandse stations gefit; elders geldt de regel van de klimaatzone uit THALASSA.\n\nStarten?",
                            f"{n_open} of {len(jaren(inv))} years have no correction yet.\n\n"
                         "Cost (estimate from the Klimatos documentation): one-off about 2,000 Open-Meteo units "
                         "per location, then about 130–400 per year. The free daily limit is 10,000: the run may therefore "
                         "take several days. At the daily limit it stops cleanly; start it "
                         "again later, it continues where it was.\n\n"
                         f"ERA5 cell: {'unknown' if ld is None else f'{ld:.0%} land'}. "
-                        "The correction has only been fitted on Dutch stations.\n\nStart?")):
+                        "The correction was fitted on Dutch stations; elsewhere the climate-zone rule from THALASSA applies.\n\nStart?")):
                     return
             d = self.d[variant]
             if d["inv"] is None or asdict(d["inv"]) != asdict(inv):
@@ -839,6 +905,20 @@ def _start_ui(na_start=None):
             lat, lon, tz = c["latitude"], c["longitude"], c["timezone"]
             inv_d = asdict(inv)
             futs = []
+            tabel = None
+            if inv.kust and inv.kust_methode == "overdracht" and todo:
+                try:
+                    import klimatos_kustcorrectie as kk
+                    self.q.put(("log", vt("[kustcorrectie] kalibratie op 2018–2022 …",
+                                          "[coastal correction] calibration on 2018–2022 …")))
+                    tabel = kust_tabel(lat, lon, tz)
+                    self.q.put(("log", "[kustcorrectie] " + kk.beschrijving(tabel)))
+                except KustFout as ex:
+                    self.q.put(("log", vt(f"[kustcorrectie] kalibratie: {ex}", f"[coastal correction] calibration: {ex}")))
+                    self.q.put(("fout", vt(f"Kalibratie gestopt: {ex}  — start later opnieuw om te hervatten.",
+                                           f"Calibration stopped: {ex}  — start again later to resume.")))
+                    self.q.put(("opgehaald", variant, True))
+                    return
             for j in todo:
                 if self.stop.is_set():
                     break
@@ -846,7 +926,10 @@ def _start_ui(na_start=None):
                 try:
                     ruw, uit_cache = ruw_jaar(lat, lon, tz, j)
                     corr = None
-                    if inv.kust:
+                    if inv.kust and tabel is not None:
+                        import klimatos_kustcorrectie as kk
+                        corr = kk.correctie_uit_tabel(ruw, tabel, lat, lon)
+                    elif inv.kust:
                         corr, info, kc = kust_jaar(lat, lon, j, ruw)
                         uit_cache = uit_cache and kc
                         self.q.put(("kustinfo", variant, j, info))

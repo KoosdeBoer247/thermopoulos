@@ -112,7 +112,11 @@ logger = logging.getLogger(__name__)
 # km of land against the wind, a night rule for the coast and an island term.
 # Hot days (daily maximum of the land reference >= 24 C) are corrected in
 # full; since 2026-11-27 the correction fades out linearly to 0 at 20 C.
-# Not yet tested outside the Netherlands; see era5_kustcorrectie.py and
+# [2026-12-07] Outside the Netherlands the rule of the climate zone from the
+# THALASSA test applies (klimaatzone.py, era5_zoneregels.json): Gematigd
+# unchanged; Subtropen, Mediterraan, Droog no correction at night; Tropen a
+# shifted land reference; cold coasts no correction and a warning. HESTIA and
+# PYROX get this through process_weather_data. See era5_kustcorrectie.py and
 # Known issue 14 in the README.
 import era5_kustcorrectie
 
