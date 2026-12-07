@@ -349,6 +349,10 @@ def omgeving(interp, lat, lon, aqi_patch: Optional[int] = None,
         twbs = [e["twb_precomputed"] for e in interp]
     else:
         twbs = [hm.wet_bulb_tmp(tdb=t, rh=r) for t, r in zip(temps, rhs)]
+    # [2026-12-07] WBGT with the natural wet bulb (Liljegren); in the shade without sun
+    from thermal_env import natuurlijke_natte_bol
+    tnwb = natuurlijke_natte_bol(temps, rhs, pressures, wind_15, ghi, elev)
+    tnwb_schaduw = natuurlijke_natte_bol(temps, rhs, pressures, wind_15, np.zeros(len(temps)), elev)
     w_pre = [e.get("wbgt_precomputed") for e in interp]
     u_pre = [e.get("utci_precomputed") for e in interp]
     wbgts, wbgt_schaduw, utcis = [], [], []
@@ -357,13 +361,13 @@ def omgeving(interp, lat, lon, aqi_patch: Optional[int] = None,
             wv = w_pre[i]
         else:
             zon = bool(ghi[i] > 0 and elev[i] > 0)
-            a = {"twb": twbs[i], "tg": globe[i], "with_solar_load": zon, "round_output": True}
+            a = {"twb": float(tnwb[i]), "tg": globe[i], "with_solar_load": zon, "round_output": True}
             if zon:
                 a["tdb"] = temps[i]
             wv = float(wbgt(**a).wbgt)
         wbgts.append(float(wv))
         # Schaduw: bolthermometer = luchttemperatuur, zonder zonlast (WBGT binnen).
-        wbgt_schaduw.append(float(wbgt(twb=twbs[i], tg=temps[i], with_solar_load=False,
+        wbgt_schaduw.append(float(wbgt(twb=float(tnwb_schaduw[i]), tg=temps[i], with_solar_load=False,
                                        round_output=True).wbgt))
         utcis.append(float(u_pre[i]) if u_pre[i] is not None else
                      float(utci(tdb=temps[i], tr=mrts[i], v=wind_10m[i], rh=rhs[i]).utci))

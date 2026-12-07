@@ -60,10 +60,17 @@ df = pd.DataFrame({"T_air_urban": 25.0, "RH": 60.0, "RH_urban": 55.0, "pressure"
                    "T_wetbulb": 19.0, "WBGT": 22.0, "UTCI": 27.0}, index=idx)
 oud_meta = {"model_version": "Thermopoulos v3.0"}
 nieuw, ok = te.actualiseer_straling(df, oud_meta)
-tg_v = te._calculate_globe_scalar(25, 700, 2, 50, 1013, 10, 1, rh=55)
+# [2026-12-07] the 1.5 m wind is recomputed from wind_10m with the current profile, and
+# WBGT uses the natural wet bulb (Liljegren), not the stored psychrometric T_wetbulb
+w15_v = te.wind_speed_at_height(3.0, 10.0, 1.5, z0=0.1)
+tg_v = te._calculate_globe_scalar(25, 700, w15_v, 50, 1013, 10, 1, rh=55)
 check("old file recomputed", ok and abs(nieuw["T_globe"].iloc[0] - tg_v) < 1e-9, f"{nieuw['T_globe'].iloc[0]:.2f}")
-check("MRT follows ISO 7726", abs(nieuw["MRT"].iloc[0] - te._calculate_mrt_scalar(tg_v, 25, 2, 700, 50)) < 1e-9)
-check("WBGT = 0.7 twb + 0.2 tg + 0.1 ta", abs(nieuw["WBGT"].iloc[0] - (0.7 * 19 + 0.2 * tg_v + 2.5)) < 0.06)   # pythermalcomfort rounds to 0.1
+check("1.5 m wind recomputed", abs(nieuw["wind_1.5m"].iloc[0] - w15_v) < 1e-12, f"{nieuw['wind_1.5m'].iloc[0]:.3f}")
+check("MRT follows ISO 7726", abs(nieuw["MRT"].iloc[0] - te._calculate_mrt_scalar(tg_v, 25, w15_v, 700, 50)) < 1e-9)
+tn_v = float(te.natuurlijke_natte_bol(25, 55, 1013, w15_v, 700, 50))
+check("WBGT = 0.7 Tnwb + 0.2 tg + 0.1 ta (natural wet bulb)",
+      abs(nieuw["WBGT"].iloc[0] - (0.7 * tn_v + 0.2 * tg_v + 2.5)) < 1e-9 and tn_v > 19.0,
+      f"Tnwb {tn_v:.2f}")
 check("original frame untouched", df["T_globe"].iloc[0] == 30.0)
 _, ok2 = te.actualiseer_straling(df, dict(oud_meta, globe_model=te.GLOBE_MODEL))
 check("current file left alone", not ok2)

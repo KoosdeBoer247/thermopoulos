@@ -1343,7 +1343,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        4.5 / 10_000,           # 0.00045
         'n_obs':        4.5,
         'n_participants': 10_000,
-        'intercept_kal': -11.082597,  # [2026-11-04] HUTAS max. skin wettedness + dripping sweat; N=5000 seed 42 (was -9.130380)
+        'intercept_kal': -10.777930,  # [2026-12-07] natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
                                        # [2026-11-01]: -9.130380; heat acclimation in JOS-3 sweating + plasma volume; N=5000 seed 42 (was -9.567524)
                                        # [2026-10-31]: -9.567524; Liljegren globe + RH_urban; mean of seeds 42/43 (was -8.892508)
                                        # [2026-10-23]: -8.892508; rest core 37.0 + fitness/heat age curve; N=5000 seed 42 (was -9.210416)
@@ -1436,7 +1436,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
-        'intercept_kal': -10.660990,  # [2026-11-04] HUTAS max. skin wettedness + dripping sweat; mean of N=5000 seeds 42/43 (-10.553809/-10.768171; was -8.490417)
+        'intercept_kal': -10.414497,  # [2026-12-07] natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
                                        # [2026-11-01]: -8.490417; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-8.429063/-8.551770; was -8.677948)
                                        # [2026-10-31]: -8.677948; Liljegren globe + RH_urban (was -7.922109)
                                        # [2026-10-23] rest core 37.0 + fitness/heat age curve; mean of N=5000 seeds 42/43 (-7.506197/-7.514014; was -8.080096)
@@ -1518,7 +1518,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        150.0 / 35_000,         # 0.00429; central estimate
         'n_obs':        150.0,                   # uncertain: range 100-250
         'n_participants': 35_000,
-        'intercept_kal': -9.264148,  # [2026-11-04] HUTAS max. skin wettedness + dripping sweat; mean of N=5000 seeds 42/43 (-9.210233/-9.318062; was -7.262350)
+        'intercept_kal': -9.016232,  # [2026-12-07] natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
                                        # [2026-11-01]: -7.262350; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-7.231262/-7.293437; was -7.471756)
                                        # [2026-10-31]: -7.471756; Liljegren globe + RH_urban (was -6.771391)
                                        # [2026-10-23] rest core 37.0 + fitness/heat age curve; mean of N=5000 seeds 42/43 (-6.398324/-6.405754; was -6.926663)
@@ -1560,14 +1560,14 @@ COLLAPSE_ENDPOINTS = {
                          '(N=800). The sensitivity table below has NOT been '
                          're-run under sample_pace=True and should not be trusted '
                          'until it is.'),
-        'sensitivity': {   # [2026-11-04] HUTAS max. skin wettedness + dripping sweat: mean of N=5000 seeds 42/43, sample_pace=True (whole table refreshed; 2026-11-01 table had 150: -7.262350)
-            100: -9.789630,
-            125: -9.502286,
-            150: -9.264148,
-            175: -9.060112,
-            200: -8.881173,
-            225: -8.721521,
-            250: -8.577182,
+        'sensitivity': {   # [2026-12-07] natural wet bulb, power-law wind, GMT: mean of N=5000 seeds 42/43, sample_pace=True (whole table refreshed; 2026-11-04 table had 150: -9.264148)
+            100: -9.542306,
+            125: -9.254641,
+            150: -9.016232,
+            175: -8.811974,
+            200: -8.632863,
+            225: -8.473086,
+            250: -8.328666,
         },
     },
 }
@@ -1916,7 +1916,7 @@ EAC_SIGMA    = 0.35    # spread of individual tolerance (log units), model choic
 EAC_CORE_CAP = 38.3    # degC, upper end of the tested core range (Pearson 2017)
 EAC_BASE_P   = 0.0010  # heat-independent EAC probability per standing runner (model choice)
 EAC_WBGT_VALID_MAX = 28.0  # degC; above this (ACSM black flag, no field data) EAC is reported as "zeer hoog", not as a number. Name kept for compatibility: nothing below it is validated either.
-EAC_LN_K     = 3.972239  # [2026-11-04] HUTAS max. skin wettedness + dripping sweat, seeds 42 (3.972088) / 43 (3.972391); was 3.891821
+EAC_LN_K     = 3.905535  # [2026-12-07] natural wet bulb, power-law wind, GMT; seeds 42 (3.905280) / 43 (3.905789); was 3.972239
 # [2026-11-01]: 3.891821, heat acclimation (JOS-3 sweating + plasma volume), seeds 42 (3.891628) / 43 (3.892014); was 3.970524
 # [2026-10-31]: 3.970524; Liljegren globe + RH_urban (was 3.803705)
 # [2026-10-23] was 3.786865 = rest core 37.0 + fitness/heat age curve, seeds 42 (3.786517) / 43 (3.787212); was 3.808518
@@ -1945,11 +1945,12 @@ def eac_probability(stand_load_min: float) -> float:
 #  UTILITY FUNCTIONS (unchanged from rev09)
 # =============================================================================
 
-def wind_speed_at_height(v_ref, z_ref, z_target, z0=0.1):
-    """Converts wind speed from reference height to target height (log profile)."""
-    if z_ref <= 0 or z_target <= 0 or z0 <= 0:
-        raise ValueError("Heights and roughness length must be positive.")
-    return v_ref * (np.log(z_target / z0) / np.log(z_ref / z0))
+# [2026-12-07] HESTIA's own log-law wind_speed_at_height() is removed: it shadowed
+# the shared function imported above, so the HESTIA engine kept a neutral log law
+# (z0 = 0.1 m) while the Data Engine used the shared one. Now every path uses
+# thermal_env.wind_speed_at_height() (Liljegren / EPA power law; rural exponent
+# at the default z0 = 0.1 m: 1.5-m wind 0.75 x the 10-m wind, was 0.59 x).
+from thermal_env import wind_speed_at_height  # noqa: E402,F811
 
 
 # [2026-10-19, night] Heading-averaged relative wind (found during the
@@ -3680,9 +3681,11 @@ def interpolate_weather(weather_data, start_dt, end_dt, interval_minutes=10):
             interp_pressures, interp_clouds, 1, rh=interp_rhs_rural)
         rural_mrt = calculate_mrt_vectorized(
             rural_globe, _ta_r, _wind_1_5m_rural, interp_ghi, interp_solar_el)
-        rural_twb = wet_bulb_tmp(tdb=_ta_r, rh=interp_rhs_rural)
-        rural_wbgt_res = wbgt(twb=rural_twb, tg=rural_globe, tdb=_ta_r, with_solar_load=True)
-        rural_wbgt = rural_wbgt_res.wbgt if hasattr(rural_wbgt_res, 'wbgt') else rural_wbgt_res
+        # [2026-12-07] natural wet bulb (Liljegren) for WBGT, see thermal_env
+        from thermal_env import natuurlijke_natte_bol
+        rural_tnwb = natuurlijke_natte_bol(_ta_r, interp_rhs_rural, interp_pressures,
+                                           _wind_1_5m_rural, interp_ghi, interp_solar_el)
+        rural_wbgt = 0.7 * rural_tnwb + 0.2 * np.asarray(rural_globe, dtype=float) + 0.1 * _ta_r
         _wind_utci_rural = np.clip(interp_winds, 0.5, 17.0)
         rural_utci_res = utci(tdb=_ta_r, tr=rural_mrt, v=_wind_utci_rural, rh=interp_rhs_rural)
         rural_utci = rural_utci_res.utci if hasattr(rural_utci_res, 'utci') else rural_utci_res
@@ -4409,6 +4412,9 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
         twbs = [entry['twb_precomputed'] for entry in interp_data]
     else:
         twbs = [wet_bulb_tmp(tdb=t, rh=r) for t, r in zip(temps, rhs)]
+    # [2026-12-07] WBGT needs the NATURAL wet bulb (Liljegren), not twbs (psychrometric)
+    from thermal_env import natuurlijke_natte_bol
+    tnwbs = list(natuurlijke_natte_bol(temps, rhs, pressures, wind_1_5m, ghi, solar_elevations))
     # [fix] Same precomputed-preferred approach for the final WBGT/UTCI
     # values themselves -- verified that even with correct twb/tg/mrt
     # inputs, HESTIA's own wbgt()/utci() recalculation left a small
@@ -4792,7 +4798,7 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
             wbgt_val = wbgts_pre[i]
         else:
             with_solar = bool(ghi[i] > 0 and solar_elevations[i] > 0)
-            wbgt_args = {"twb": twbs[i],
+            wbgt_args = {"twb": tnwbs[i],
                          "tg": globe_temps[i],
                          "with_solar_load": with_solar,
                          "round_output": True}
@@ -5054,6 +5060,9 @@ def run_pediatric_simulation(interp_data, lat, lon, met_value, clo_value,
         twbs = [entry['twb_precomputed'] for entry in interp_data]
     else:
         twbs = [wet_bulb_tmp(tdb=t, rh=r) for t, r in zip(temps, rhs)]
+    # [2026-12-07] WBGT needs the NATURAL wet bulb (Liljegren), not twbs (psychrometric)
+    from thermal_env import natuurlijke_natte_bol
+    tnwbs = list(natuurlijke_natte_bol(temps, rhs, pressures, wind_1_5m, ghi, solar_elevations))
     wbgts_pre = [entry.get('wbgt_precomputed') for entry in interp_data]
     utcis_pre = [entry.get('utci_precomputed') for entry in interp_data]
     jos3_leeftijd.reset_person()   # [2026-10-23] children: no age decrement anyway; no stale factor
@@ -5113,7 +5122,7 @@ def run_pediatric_simulation(interp_data, lat, lon, met_value, clo_value,
             wbgt_val = wbgts_pre[i]
         else:
             with_solar = bool(ghi[i] > 0 and solar_elevations[i] > 0)
-            wbgt_args  = {"twb": twbs[i],
+            wbgt_args  = {"twb": tnwbs[i],
                           "tg": globe_temps[i],
                           "with_solar_load": with_solar,
                           "round_output": True}
@@ -6305,12 +6314,15 @@ def calculate_and_export_wbgt(city_name, lat, lon, apply_uhi=False, population=N
                            [en["pressure"] for en in interp_data],
                            [en["clouds"] for en in interp_data], lat, lon, aqi,
                            rhs=[en["rh"] for en in interp_data])
+    from thermal_env import natuurlijke_natte_bol   # [2026-12-07]
+    _tnwb = natuurlijke_natte_bol([en["temp"] for en in interp_data], [en["rh"] for en in interp_data],
+                                  [en["pressure"] for en in interp_data], _w15s, _rs[0], _rs[1])
     for _i, entry in enumerate(interp_data):
         wind_1_5m  = _w15s[_i]
         globe_temp = _rs[2][_i]
         mrt        = _rs[3][_i]
         with_solar = bool(_rs[0][_i] > 0 and _rs[1][_i] > 0)
-        wbgt_args  = {"twb": entry["twb"], "tg": globe_temp,
+        wbgt_args  = {"twb": float(_tnwb[_i]), "tg": globe_temp,
                       "with_solar_load": with_solar, "round_output": True}
         if with_solar:
             wbgt_args["tdb"] = entry["temp"]

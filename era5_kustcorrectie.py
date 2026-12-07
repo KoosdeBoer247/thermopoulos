@@ -53,7 +53,9 @@ section 5b, points 8 and 9; the warmest day decides):
   Subtropen, Mediterraan, Droog      the frozen model by day; no correction
                                      at night anywhere
   Tropen                             f_land + 1.5 C, island term 0.4 instead
-                                     of 0.68; no correction at night
+                                     of 0.68, only with sea within 10 km
+                                     (the tested range); no correction at
+                                     night
   Koude kust                         no correction; a warning that ERA5 is
                                      unreliable on the warmest day there
   Arctisch, no zone                  the frozen model, untested
@@ -431,6 +433,25 @@ def zoneregel(zone: Optional[str]) -> dict:
     return uit
 
 
+def zoneregel_plek(zone: Optional[str], lat: float, lon: float) -> dict:
+    """zoneregel() for a site. [2026-12-07] The zone's extra terms (f_extra_C,
+    c_island_per_100Wm2) only within the tested distance from the sea
+    ('alleen_kust_km'; THALASSA tested coastal stations, sea within 10 km);
+    further inland the frozen model by day with the zone's night rule, marked
+    'buiten_getoetst_bereik'."""
+    regel = zoneregel(zone)
+    km_kust = regel.get("alleen_kust_km")
+    if km_kust and (regel.get("f_extra_C") or regel.get("c_island_per_100Wm2") is not None):
+        try:
+            dicht = _klimaatzone().zee_binnen(lat, lon, float(km_kust))
+        except Exception:
+            dicht = None
+        if not dicht:
+            regel = dict(regel, f_extra_C=0.0, c_island_per_100Wm2=None,
+                         buiten_getoetst_bereik=True)
+    return regel
+
+
 def correctie(T_cel: pd.Series, T_land: Optional[pd.Series], ghi: pd.Series,
               bewolking: pd.Series, wind10: pd.Series, windrichting: pd.Series,
               tabel_F: np.ndarray, kust: bool, eiland: dict,
@@ -541,7 +562,7 @@ def corrigeer_dataframe(df: pd.DataFrame, lat: float, lon: float,
         except Exception:                            # never break the pipeline
             logger.exception("climate zone could not be determined")
             zi = dict(zone=None, koppen=None)
-        regel = zoneregel(zi.get("zone"))
+        regel = zoneregel_plek(zi.get("zone"), lat, lon)
         info.update(zone=zi.get("zone"), koppen=zi.get("koppen"), regel=regel,
                     waarschuwing=bool(regel.get("waarschuwing")))
         if regel.get("geen_correctie"):
@@ -605,7 +626,12 @@ def corrigeer_dataframe(df: pd.DataFrame, lat: float, lon: float,
                              f"{', narrow island' if eil['eiland'] else ''})."))
         if not (FIT_AREA["lat"][0] <= lat <= FIT_AREA["lat"][1]
                 and FIT_AREA["lon"][0] <= lon <= FIT_AREA["lon"][1]):
-            if regel is not None and regel.get("onderzocht"):
+            if regel is not None and regel.get("buiten_getoetst_bereik"):
+                info["melding"] += (f" Climate zone {regel['zone']}: more than "
+                                    f"{regel['alleen_kust_km']:g} km from the sea, outside the range "
+                                    "THALASSA tested; frozen model by day, no correction at night; "
+                                    "untested here.")
+            elif regel is not None and regel.get("onderzocht"):
                 info["melding"] += (f" Climate zone {regel['zone']}: rule of the THALASSA test "
                                     f"(warmest day, mean error about {regel['restfout_txx_C']:.1f} C "
                                     "on the test stations; provisional).")

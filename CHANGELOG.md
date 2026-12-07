@@ -8,6 +8,61 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-07, later] Fixes after an independent review: time zone, WBGT, wind at 1.5 m, tropical rule; HESTIA recalibrated
+
+Author's decision to carry out points 1-4 of the review summary. An independent
+reviewer (a separate agent that had not seen the project) found these; each was
+checked in the code before it was changed.
+
+- **Time zone of the weather requests (Data Engine).** Open-Meteo applies one
+  fixed UTC offset (the one on the day of the request) to a whole answer and
+  ignores daylight-saving changes inside it; the Data Engine read the times as
+  local wall-clock time, so a summer hindcast requested in winter was one hour
+  early and results depended on the date of the run. All requests (archive,
+  forecast, gap fill) now ask for GMT and convert (`_utc_naar_lokaal`); the
+  archive is asked one UTC day extra on each side and trimmed to the local
+  dates. New `test_tijdzone.py` (a hindcast across the end of summer time);
+  `test_hindcast_gat.py` fake now answers in GMT. The DtD 2024 calibration file
+  (requested in summer for a summer date) is not affected.
+- **WBGT with the natural wet bulb.** Every WBGT (Data Engine, Klimatos,
+  `thermal_env.actualiseer_straling`, HESTIA event, children, runner and WBGT
+  export, work mode incl. shade) used the psychrometric wet bulb, while ISO 7243
+  and pythermalcomfort's `wbgt()` expect the natural wet bulb. New
+  `thermal_env.natuurlijke_natte_bol()` after Liljegren et al. (2008),
+  re-implemented from the equations of the authors' C code `Twb()`; new column
+  `T_wetbulb_natural`; `T_wetbulb` stays the psychrometric wet bulb. In sun WBGT
+  rises by roughly 1.5-3.5 degC. Liljegren's C code itself could not be run
+  here; new `test_wbgt_liljegren.py` checks physical properties and frozen
+  reference values.
+- **Wind at 1.5 m.** `wind_speed_at_height()` now follows the power law of
+  Liljegren / EPA-454/5-99-005 (urban exponent for z0 >= 0.5 m, rural
+  otherwise, neutral class D, minimum 0.13 m/s) instead of a neutral log law
+  without displacement height, which kept only 10.5 % of the 10-m wind in dense
+  urban terrain (z0 1.2 m). Urban 1.5-m wind now 0.62 x the 10-m wind (was
+  0.105 x), rural 0.75 x (was 0.59 x). `hestia_model.py` had its own log-law
+  `wind_speed_at_height()` that shadowed the shared one, so the HESTIA engine,
+  the runner, work mode and the clinic reconstruction kept the log law; it is
+  removed, every path now uses `thermal_env.wind_speed_at_height()`. Globe model renamed
+  `liljegren2008_iso7726h_nwb_powerwind`: Data Engine files written before are
+  recomputed on loading (globe, MRT, 1.5-m wind, WBGT, UTCI).
+- **Tropical zone rule limited to the tested range.** The tropical terms
+  (f_land + 1.5 degC, island term 0.4) now apply only with sea within 10 km
+  (`alleen_kust_km` in `era5_zoneregels.json`, `zoneregel_plek()`); further
+  inland the frozen model by day with no correction at night, marked untested.
+  Before, a homogeneous inland tropical site got about +1.8 degC on every hot
+  daytime hour.
+- **HESTIA recalibrated** (the wind and radiation change the core temperature
+  distribution): N = 5000 (Boston seed 42, DtD seeds 42/43):
+  ehs -10.777930 (was -11.082597), hospitalisation -10.414497 (was
+  -10.660990), first_aid -9.016232 (was -9.264148; sensitivity table
+  refreshed), `EAC_LN_K` 3.905535 (was 3.972239). Population T_rect max P95
+  DtD 40.99 -> 40.93 degC, Boston 40.55 -> 40.46 degC; > 40.5 degC DtD
+  15.2-16.1 -> 13.4-14.1 %, Boston 5.66 -> 4.54 %. Raw results
+  `intercept_controle_2026-12-07.json`; TECHNICAL_REFERENCE section 4.4.5.
+  The clinic validation numbers were not rerun.
+- Tests: `test_globe_liljegren.py` adjusted (recomputed wind, natural wet
+  bulb); golden reference regenerated.
+
 ## [2026-12-07] ERA5 land-sea correction: rules per climate zone; Klimatos calibrates and transfers
 
 Author's decisions, from the worldwide THALASSA test (versions 1.13-1.16) and

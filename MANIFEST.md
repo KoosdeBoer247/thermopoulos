@@ -60,7 +60,8 @@ Every file in the release and what it does. History of individual files:
 | `hestia_werk.py` | work mode: a group of outdoor workers over a working day (own time loop on the engine's building blocks; work–rest schedule, occupational limits, WBGT against ISO 7243, PHS check) |
 | `hestia_werk_rapport.py` | Word report of the work mode |
 | `intercept_estimation.py` | calibration of the collapse-risk intercepts per endpoint (Boston, Dam tot Damloop 2024 with real weather) |
-| `intercept_controle_2026-11-04.json` | raw results of the current calibration |
+| `intercept_controle_2026-12-07.json` | raw results of the recalibration of 2026-12-07 (wind, WBGT, time zone) |
+| `intercept_controle_2026-11-04.json` | raw results of the calibration before the wind/WBGT fixes |
 | `intercept_controle_2026-11-01.json` | raw results of the previous calibration (before the HUTAS wettedness change) |
 | `intercept_controle_2026-10-31.json` | raw results of the calibration of 31 October |
 | `intercept_controle_2026-10-24.json` | raw results of the previous calibration |
@@ -150,6 +151,8 @@ on the start screen; see `taal.py`).
 | `test_aanmelding.py` | sign-up list conversion with invented names/addresses: column recognition, linking, codes, no personal data in outputs, tempo override |
 | `test_hindcast_gat.py` | Recent ERA5 gap (~5 days) in a hindcast is filled from the forecast API's recent analyses, without ERA5 land-sea correction; no network |
 | `test_era5_kustcorrectie.py` | ERA5 land-sea correction: frozen parameters, same result as the development script on a reference set, hot days only, night rule, island term, cache, failing archive, Data Engine integration, local hour, rules per climate zone; no network |
+| `test_tijdzone.py` | Data Engine weather requests in GMT, converted to local time; a hindcast across the end of summer time; no network |
+| `test_wbgt_liljegren.py` | natural wet bulb (Liljegren) for WBGT and the 1.5-m wind power law: physical properties and frozen reference values |
 | `test_klimatos_kustcorrectie.py` | Klimatos land-sea correction: a known pattern recovered and transferred, fixed heat classes, fallback, humidity, cold coast, cache, the modes uit/scenario/aan of build_annual_maxima; no network |
 | `test_klimatos_bron.py` | Klimatos requests one fixed reanalysis source (models=era5_seamless, cell_selection=land) for every year; no network |
 | `klimatos_bronnen_test.py` | diagnostic (needs internet): compares the archive default with ERA5, ERA5-Land and ERA5-Seamless per year for seven locations, 2007–2025 |

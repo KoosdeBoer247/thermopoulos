@@ -212,6 +212,15 @@ check("climate zones of known places", zones == {
     "De Bilt": "Gematigd", "Den Helder": "Gematigd", "Kuala Lumpur": "Tropen", "Lima": "Koude kust",
     "Sevilla": "Mediterraan", "Riyadh": "Droog", "Durban": "Subtropen", "Tromso": "Arctisch"}, zones)
 check("Koppen map checksum verified", KZ._kaart() is not None)
+r_kl = K.zoneregel_plek("Tropen", 3.14, 101.69)        # Kuala Lumpur, ~40 km from the sea
+r_dw = K.zoneregel_plek("Tropen", -12.42, 130.89)      # Darwin airport, coast
+check("Tropen inland (Kuala Lumpur): no extra terms, night off, marked untested",
+      r_kl["f_extra_C"] == 0 and r_kl["c_island_per_100Wm2"] is None and r_kl["nacht"] == "overal_uit"
+      and r_kl.get("buiten_getoetst_bereik"))
+check("Tropen coast (Darwin): +1.5 C and 0.4 kept",
+      r_dw["f_extra_C"] == 1.5 and r_dw["c_island_per_100Wm2"] == 0.4 and not r_dw.get("buiten_getoetst_bereik"))
+check("other zones unaffected by the distance rule",
+      K.zoneregel_plek("Mediterraan", 37.39, -5.98) == {**K.zoneregel("Mediterraan")})
 
 # 5./6. corrigeer_dataframe with a fake archive -------------------------------
 import requests

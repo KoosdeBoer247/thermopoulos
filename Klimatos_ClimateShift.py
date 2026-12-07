@@ -782,7 +782,7 @@ def _safe_plot(func, *args, **kwargs):
 from thermal_env import (geocode_city_candidates, select_city, calculate_solar_parameters,
                          wind_speed_at_height, calculate_uhi_oke, _calculate_globe_scalar,
                          _calculate_mrt_scalar, calculate_globe_vectorized, calculate_mrt_vectorized,
-                         GLOBE_MODEL)
+                         GLOBE_MODEL, natuurlijke_natte_bol)
 
 
 
@@ -821,8 +821,10 @@ REQUIRED_HOURLY_FIELDS = ["temperature_2m", "relative_humidity_2m", "surface_pre
                           "wind_speed_10m", "shortwave_radiation", "cloud_cover",
                           "wind_direction_10m"]
 # [2026-12-07] wind_direction_10m added for the land-sea correction table
-# (sea or land air; klimatos_kustcorrectie.py). Seven variables stay within
-# one Open-Meteo call unit per request; the thermal pipeline does not use it.
+# (sea or land air; klimatos_kustcorrectie.py). Seven variables stay under
+# Open-Meteo's threshold of ten variables above which a request costs more
+# (a one-year hourly request costs about 52 units either way); the thermal
+# pipeline does not use it.
 
 # [2026-12-07] ERA5 land-sea correction: calibrate on 2018-2022, transfer to
 # all years (klimatos_kustcorrectie.py; design document of 7 December 2026).
@@ -1200,9 +1202,12 @@ def process_weather_data(df: pd.DataFrame, city: Dict, lat: float, lon: float, t
     else:
         df["T_wetbulb"] = wet_bulb_temperature(tdb=df["T_air_urban"].values, rh=df["RH_urban"].values)
 
-    wbgt_res = wbgt(twb=df["T_wetbulb"].values, tg=df["T_globe"].values,
-                    tdb=df["T_air_urban"].values, with_solar_load=True)
-    df["WBGT"] = wbgt_res.wbgt if hasattr(wbgt_res, 'wbgt') else wbgt_res
+    # [2026-12-07] WBGT with the natural wet bulb (Liljegren), see thermal_env
+    df["T_wetbulb_natural"] = natuurlijke_natte_bol(
+        df["T_air_urban"].values, df["RH_urban"].values, df["pressure"].values,
+        df["wind_1.5m"].values, df["solar_radiation"].values, df["solar_elevation"].values)
+    df["WBGT"] = (0.7 * df["T_wetbulb_natural"] + 0.2 * df["T_globe"]
+                  + 0.1 * df["T_air_urban"])
 
     wind_clipped = np.clip(df["wind_10m"].values, 0.5, 17.0)
     utci_res = utci(tdb=df["T_air_urban"].values, tr=df["MRT"].values,

@@ -145,6 +145,54 @@ underlying code is English. This is not a translation gap.
 
 ### 2.3 Wind profile, terrain, and event distance (shared plumbing)
 
+[2026-12-07, after an independent review] **Wind at 1.5 m: power law after
+Liljegren.** `thermal_env.wind_speed_at_height()` now uses the power law of
+Liljegren et al. (2008) and EPA-454/5-99-005 §6.2.5, v(z) = v10 · (z/10)^p,
+with the urban exponent when z0 ≥ 0.5 m (terrains "voorstedelijk" and
+"stedelijk") and the rural one otherwise, for the neutral stability class D
+(p = 0.25 urban, 0.15 rural; Liljegren estimates the class from sun and wind,
+which most paths of the suite do not know), and a minimum of 0.13 m/s. The
+neutral log law used before is not valid inside the roughness sublayer: with
+z0 = 1.2 m it kept 10.5 % of the 10-m wind at 1.5 m (3 m/s became 0.3 m/s;
+in the DtD 2024 reference file the globe temperature then rose about 25 °C
+above air temperature under 97 % cloud). At 1.5 m the wind is now 0.62 × the
+10-m wind in urban terrain and 0.75 × in rural terrain (log law with
+z0 = 0.1 m: 0.59 ×). `hestia_model.py` had its own log-law copy of the function,
+which shadowed the shared one (engine, runner, work mode, clinic
+reconstruction); it is removed. Files written before are recomputed on loading
+(`actualiseer_straling`, globe model `liljegren2008_iso7726h_nwb_powerwind`).
+
+**WBGT with the natural wet bulb.** ISO 7243 defines WBGT with the natural
+wet-bulb temperature (a wetted wick exposed to sun and wind). Until
+2026-12-06 the suite passed the psychrometric wet bulb to pythermalcomfort's
+`wbgt()`, so WBGT came out too low in sun. Now `thermal_env.natuurlijke_natte_bol()`
+computes the natural wet bulb after Liljegren et al. (2008), re-implemented
+from the equations of the authors' C code `Twb()` (energy balance of a wick
+0.007 × 0.0254 m: convection after Bedingfield & Drew, evaporation with the
+Schmidt number, long-wave from sky and ground, direct and diffuse sun), and
+WBGT = 0.7 Tnwb + 0.2 Tg + 0.1 Ta (outdoor; 0.7 Tnwb + 0.3 Tg without sun where
+HESTIA distinguishes it). The column `T_wetbulb` stays the psychrometric wet
+bulb (reported as wet-bulb temperature); `T_wetbulb_natural` is new. In sun
+the natural wet bulb is on average about 2 °C warmer than the psychrometric
+one (up to 5 °C at low wind), so WBGT in sun rises by roughly 1.5–3.5 °C;
+at night it changes by less than 0.4 °C. Liljegren's C code itself was not
+run here (running downloaded code was not allowed in the build
+environment); `test_wbgt_liljegren.py` checks physical properties and frozen
+reference values of the implementation.
+
+[2026-12-07] **Time zone of the weather requests.** With timezone=<zone>
+Open-Meteo applies one fixed UTC offset, the one on the day of the request,
+to the whole answer, and ignores daylight-saving changes inside it. The Data
+Engine read those times as local wall-clock time, so a summer hindcast
+requested in winter was one hour early and results depended on the date of
+the run. All Data Engine requests (archive, forecast, gap fill) now ask for
+GMT and convert to local time (`_utc_naar_lokaal`), as Klimatos already did;
+the archive is asked one UTC day extra on each side and trimmed to the local
+dates. `test_tijdzone.py` checks a hindcast across the end of summer time.
+Results of hindcasts made in another season than the event change on rerun
+by up to one hour; the DtD 2024 calibration file (requested in summer time
+for a summer date) is not affected.
+
 [2026-09] `Thermopoulos_Data_Engine.py`'s `wind_speed_at_height()`
 (logarithmic 10m→1.5m wind-profile correction) divides by
 `ln(z_target/z0)`. `ROUGHNESS_Z0_TERRAIN`'s "Stedelijk/binnenstad"
@@ -279,9 +327,15 @@ flags the zone equals THALASSA's (0 differences).
 | Subtropen | frozen model by day; no correction at night | 1.35 |
 | Mediterraan | frozen model by day; no correction at night | 1.19 |
 | Droog | frozen model by day; no correction at night | 1.19 |
-| Tropen | f_land + 1.5 °C, island term 0.4 instead of 0.68; no correction at night | 1.63 |
+| Tropen | f_land + 1.5 °C, island term 0.4 instead of 0.68, only with sea within 10 km (the tested range; further inland the frozen model by day); no correction at night | 1.63 |
 | Koude kust | no correction; warning that ERA5 is unreliable on the warmest day | 5.55 |
 | Arctisch, no zone | frozen model as before; untested | – |
+
+Why the tropical terms stop 10 km from the sea [2026-12-07, after an independent
+review]: THALASSA tested them on coastal stations (sea within 10 km) and on one
+inland control 17 km from the sea. Applied everywhere they would add about
++1.8 °C to every hot daytime hour at a homogeneous inland site (against +0.5 °C
+for the frozen model): a general correction of ERA5 that THALASSA did not test.
 
 Why no correction at night outside Gematigd: the night values of f_land
 (about −1.5 to −2.6 °C) correct the known warm bias of the ECMWF model in
@@ -312,7 +366,7 @@ year falls more often in the low classes). A cell with fewer than 15 hours
 falls back to a coarser key (without stability, then without wind, then the
 heat class alone); above the top limit the top class is used. Water vapour
 is held fixed and RH recomputed. The Klimatos fetch now includes
-`wind_direction_10m` (seven variables, still one call unit per request).
+`wind_direction_10m` (seven variables, under Open-Meteo's threshold of ten above which a request costs more).
 
 Setting `KUSTCORRECTIE` in `Klimatos_ClimateShift.py`: `"uit"` (as before),
 `"scenario"` (default: results uncorrected, annual maxima also with the
@@ -1883,6 +1937,32 @@ evaporation is limited by the new wettedness cap, so the upper tail of the
 core distribution rises by about 0.5 °C and the intercepts fall by about 2
 to keep the observed rates. The first_aid sensitivity table was refreshed.
 Raw results: `intercept_controle_2026-11-04.json`.
+
+### 4.4.5 Recalibration after the wind, WBGT and time-zone fixes [2026-12-07]
+
+The wind at 1.5 m (power law after Liljegren, §2.3; HESTIA's own log-law copy
+removed), the natural wet bulb in WBGT and the GMT weather requests change
+the radiation and convection the runners get, so all endpoints were rerun
+with unchanged targets, N = 5000, as in §4.4.4 (Boston seed 42, DtD seeds
+42/43). JOS-3 itself does not use WBGT; the change in the core temperature
+comes from the wind (more convective cooling) and from the globe/MRT in the
+DtD reference file (recomputed with the new 1.5-m wind).
+
+| Endpoint | New | Was (2026-11-04) | Runs |
+|---|---|---|---|
+| ehs (Boston) | −10.777930 | −11.082597 | seed 42 |
+| hospitalisation (DtD) | −10.414497 | −10.660990 | seeds 42 / 43: −10.307661 / −10.521333 |
+| first_aid (DtD) | −9.016232 | −9.264148 | seeds 42 / 43: −8.961559 / −9.070904 |
+| `EAC_LN_K` (DtD) | 3.905535 | 3.972239 | seeds 42 / 43: 3.905280 / 3.905789 |
+
+Population T_rect max, DtD: P50 39.66 °C (was 39.75), P95 40.93 (was 40.99),
+> 40.5 °C 13.4–14.1 % (was 15.2–16.1 %). Boston: P50 39.35 °C (was 39.40),
+P95 40.46 (was 40.55), > 40.5 °C 4.54 % (was 5.66 %). More wind at 1.5 m
+cools the upper tail by about 0.1 °C, so the intercepts rise by 0.25–0.3 to
+keep the observed rates. The first_aid sensitivity table was refreshed. Raw
+results: `intercept_controle_2026-12-07.json`. The clinic reconstruction
+(`hestia_reconstructie.py`) also uses the new wind; its validation numbers in
+this section date from before this change and were not rerun.
 
 Emmen clinic (B3, cool day, cap not reached): core unchanged (peak +0.34,
 mean +0.20 °C), heart rate +0.4 → +0.5 /min, fluid loss −0.07 → +0.09

@@ -60,9 +60,11 @@ AANVRAGEN = []
 
 def nep_get(url, params=None, timeout=None, **kw):
     AANVRAGEN.append((url, dict(params or {})))
+    # [2026-12-07] the Data Engine asks for GMT; the fake answers in GMT like Open-Meteo
+    assert params.get("timezone") == "GMT"
     if "archive" in url:
-        t = _uren(pd.Timestamp(params["start_date"], tz=TZ), pd.Timestamp(params["end_date"], tz=TZ))
-        leeg = t >= GAT_VANAF.tz_localize(None)
+        t = pd.date_range(params["start_date"], pd.Timestamp(params["end_date"]) + pd.Timedelta(hours=23), freq="h")
+        leeg = t.tz_localize("UTC") >= GAT_VANAF
         h = {"time": [x.strftime("%Y-%m-%dT%H:%M") for x in t]}
         for v, w in (("temperature_2m", 20.0), ("relative_humidity_2m", 60.0), ("surface_pressure", 1013.0),
                      ("wind_speed_10m", 3.0), ("shortwave_radiation", 300.0), ("cloud_cover", 40.0)):
@@ -71,8 +73,9 @@ def nep_get(url, params=None, timeout=None, **kw):
     if FORECAST_FAALT:
         return _Resp({"error": True, "reason": "server"}, status=500)
     past = int(params["past_days"])
-    t = pd.date_range((VANDAAG - pd.Timedelta(days=past)).tz_localize(None),
-                      (VANDAAG + pd.Timedelta(days=1)).tz_localize(None) - pd.Timedelta(hours=1), freq="h")
+    t = pd.date_range((VANDAAG - pd.Timedelta(days=past)).tz_convert("UTC").tz_localize(None),
+                      (VANDAAG + pd.Timedelta(days=1)).tz_convert("UTC").tz_localize(None)
+                      - pd.Timedelta(hours=1), freq="h")
     h = {"time": [x.strftime("%Y-%m-%dT%H:%M") for x in t]}
     for v, w in (("temperature_2m", 25.0), ("relative_humidity_2m", 55.0), ("surface_pressure", 1010.0),
                  ("wind_speed_10m", 4.0), ("shortwave_radiation", 400.0), ("cloud_cover", 20.0)):

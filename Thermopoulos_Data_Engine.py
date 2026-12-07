@@ -186,12 +186,30 @@ def _lokaliseer(index: pd.DatetimeIndex, tz: str) -> pd.DatetimeIndex:
     except Exception:
         return index.tz_localize(tz, nonexistent="shift_forward", ambiguous=True)
 
+def _utc_naar_lokaal(index: pd.DatetimeIndex, tz: str) -> pd.DatetimeIndex:
+    """[2026-12-07] Open-Meteo times requested in GMT -> tz-aware local index.
+
+    With timezone=<zone> Open-Meteo uses ONE fixed UTC offset for the whole
+    answer: the offset in force on the day of the request; daylight-saving
+    changes inside the requested range are ignored (Open-Meteo API docs:
+    "Daylight saving time (DST) changes within the requested range are
+    ignored"). Reading those times as local wall-clock time (_lokaliseer) put
+    a summer hindcast requested in winter one hour early, so results depended
+    on the date of the run. Found in an independent review. All Data Engine
+    requests now ask for GMT and convert here, as Klimatos already did; the
+    autumn hour that occurs twice is then simply present twice, and the
+    result no longer depends on the request date."""
+    if index.tz is None:
+        index = index.tz_localize("UTC")
+    return index.tz_convert(tz)
+
+
 # [2026-10-25] Shared physics and location helpers now live in thermal_env.py
 # (one implementation for the Data Engine and Klimatos).
 from thermal_env import (geocode_city_candidates, select_city, calculate_solar_parameters,
                          wind_speed_at_height, calculate_uhi_oke, _calculate_globe_scalar,
                          _calculate_mrt_scalar, calculate_globe_vectorized, calculate_mrt_vectorized,
-                         GLOBE_MODEL)
+                         GLOBE_MODEL, natuurlijke_natte_bol)
 
 
 
@@ -256,7 +274,7 @@ def fill_recent_gap(df: pd.DataFrame, lat: float, lon: float, tz: str) -> pd.Dat
     eerste = df.index[recent][0]
     past = int(min(MAX_PAST_DAYS, (nu.normalize() - eerste.normalize()).days + 1))
     params = {"latitude": lat, "longitude": lon, "past_days": past, "forecast_days": 1,
-              "hourly": HOURLY_VARS, "timezone": tz, "wind_speed_unit": "ms"}
+              "hourly": HOURLY_VARS, "timezone": "GMT", "wind_speed_unit": "ms"}   # [2026-12-07]
     def _haal(extra):
         data = _forecast_request(params)["hourly"] if extra is None else None
         if extra is not None:   # second try: Open-Meteo's own model choice
@@ -266,8 +284,7 @@ def fill_recent_gap(df: pd.DataFrame, lat: float, lon: float, tz: str) -> pd.Dat
         fc = pd.DataFrame(data)
         fc["time"] = pd.to_datetime(fc["time"])
         fc = fc.set_index("time").rename(columns=OPEN_METEO_KOLOMMEN)
-        if fc.index.tz is None:
-            fc.index = _lokaliseer(fc.index, tz)
+        fc.index = _utc_naar_lokaal(fc.index, tz)
         return fc[~fc.index.duplicated()].reindex(df.index[recent])
 
     try:
@@ -325,7 +342,7 @@ def fetch_hourly_forecast(lat: float, lon: float, tz: str, days: int = 7) -> pd.
         "forecast_days": days,
         "hourly": ["temperature_2m", "relative_humidity_2m", "surface_pressure",
                    "wind_speed_10m", "shortwave_radiation", "cloud_cover"],
-        "timezone": tz,
+        "timezone": "GMT",        # [2026-12-07] see _utc_naar_lokaal
         "wind_speed_unit": "ms",  # explicit: Open-Meteo default is km/h; all
                                   # downstream code (wind_speed_at_height, globe,
                                   # MRT, JOS-3, UTCI) expects m/s. (v3.1 fix)
@@ -354,8 +371,7 @@ def fetch_hourly_forecast(lat: float, lon: float, tz: str, days: int = 7) -> pd.
     df["time"] = pd.to_datetime(df["time"])
     df.set_index("time", inplace=True)
     
-    if df.index.tz is None:
-        df.index = _lokaliseer(df.index, tz)
+    df.index = _utc_naar_lokaal(df.index, tz)    # [2026-12-07]
 
     df.rename(columns={
         "temperature_2m": "T_air_rural",
@@ -407,11 +423,13 @@ def fetch_historical_data(lat: float, lon: float, tz: str,
     params = {
         "latitude": lat,
         "longitude": lon,
-        "start_date": start_date,
-        "end_date": end_date,
+        # [2026-12-07] requested in GMT, one UTC day extra on each side, then
+        # converted to local time and trimmed to the local dates asked for
+        "start_date": (pd.Timestamp(start_date) - pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
+        "end_date": (pd.Timestamp(end_date) + pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
         "hourly": ["temperature_2m", "relative_humidity_2m", "surface_pressure",
                    "wind_speed_10m", "shortwave_radiation", "cloud_cover"],
-        "timezone": tz,
+        "timezone": "GMT",        # [2026-12-07] see _utc_naar_lokaal
         "wind_speed_unit": "ms",  # explicit: Open-Meteo default is km/h; all
                                   # downstream code (wind_speed_at_height, globe,
                                   # MRT, JOS-3, UTCI) expects m/s. (v3.1 fix)
@@ -456,8 +474,9 @@ def fetch_historical_data(lat: float, lon: float, tz: str,
     df["time"] = pd.to_datetime(df["time"])
     df.set_index("time", inplace=True)
     
-    if df.index.tz is None:
-        df.index = _lokaliseer(df.index, tz)
+    df.index = _utc_naar_lokaal(df.index, tz)    # [2026-12-07]
+    dag = df.index.normalize().tz_localize(None)
+    df = df[(dag >= pd.Timestamp(start_date)) & (dag <= pd.Timestamp(end_date))]
 
     df.rename(columns={
         "temperature_2m": "T_air_rural",
@@ -717,15 +736,16 @@ def process_weather_data(df: pd.DataFrame, city: Dict, lat: float, lon: float, t
             rh=df["RH_urban"].values
         )
     
-    # 6. WBGT
+    # 6. WBGT [2026-12-07] with the NATURAL wet bulb (Liljegren et al. 2008,
+    # thermal_env.natuurlijke_natte_bol), as ISO 7243 defines it; T_wetbulb
+    # above stays the psychrometric wet bulb (reported as wet-bulb temperature).
+    # Until 2026-12-06 the psychrometric wet bulb went into WBGT, too low in sun.
     logger.info("Calculating WBGT...")
-    wbgt_res = wbgt(
-        twb=df["T_wetbulb"].values,
-        tg=df["T_globe"].values,
-        tdb=df["T_air_urban"].values,
-        with_solar_load=True,
-    )
-    df["WBGT"] = wbgt_res.wbgt if hasattr(wbgt_res, 'wbgt') else wbgt_res
+    df["T_wetbulb_natural"] = natuurlijke_natte_bol(
+        df["T_air_urban"].values, df["RH_urban"].values, df["pressure"].values,
+        df["wind_1.5m"].values, df["solar_radiation"].values, df["solar_elevation"].values)
+    df["WBGT"] = (0.7 * df["T_wetbulb_natural"] + 0.2 * df["T_globe"]
+                  + 0.1 * df["T_air_urban"])
     
     # 7. UTCI (with input validation for pythermalcomfort limits)
     logger.info("Calculating UTCI...")

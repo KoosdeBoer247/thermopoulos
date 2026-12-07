@@ -1,7 +1,7 @@
 {
   "name": "ERA5 land-sea correction, rules per climate zone",
   "source": "THALASSA version 1.15/1.16 (github.com/KoosdeBoer247/THALASSA), ANALYSIS_PLAN section 5b points 8 and 9",
-  "status": "provisional: values from the THALASSA run of version 1.14 (report of 7 December 2026); to be confirmed with the run of version 1.15",
+  "status": "provisional: values from the THALASSA run of version 1.14 (report of 7 December 2026); to be confirmed with the run of version 1.15; Tropen extra terms limited to sites with sea within 10 km (independent review, 7 December 2026)",
   "decided_on": "2026-12-07",
   "explanation": {
     "suite": "the frozen model of era5_kustcorrectie_params.json",
@@ -10,18 +10,69 @@
     "c_island_per_100Wm2": "island term; null = the frozen value",
     "geen_correctie": "true = ERA5 as delivered",
     "waarschuwing": "true = ERA5 is unreliable on the warmest day here (best mean |TXx| error on the test stations above 3.0 C)",
-    "restfout_txx_C": "mean absolute TXx error on the THALASSA test stations with the rule applied (run 1.14); the error margin reported with the result"
+    "restfout_txx_C": "mean absolute TXx error on the THALASSA test stations with the rule applied (run 1.14); the error margin reported with the result",
+    "alleen_kust_km": "the zone's extra terms (f_extra_C, c_island_per_100Wm2) apply only where there is sea within this distance (km), the distance THALASSA tested; further inland the frozen model by day with this zone's night rule [2026-12-07, after the independent review]"
   },
   "zones": {
-    "Gematigd":    {"nacht": "kust_uit",   "f_extra_C": 0.0, "c_island_per_100Wm2": null, "geen_correctie": false, "waarschuwing": false, "restfout_txx_C": 1.45},
-    "Subtropen":   {"nacht": "overal_uit", "f_extra_C": 0.0, "c_island_per_100Wm2": null, "geen_correctie": false, "waarschuwing": false, "restfout_txx_C": 1.35},
-    "Mediterraan": {"nacht": "overal_uit", "f_extra_C": 0.0, "c_island_per_100Wm2": null, "geen_correctie": false, "waarschuwing": false, "restfout_txx_C": 1.19},
-    "Droog":       {"nacht": "overal_uit", "f_extra_C": 0.0, "c_island_per_100Wm2": null, "geen_correctie": false, "waarschuwing": false, "restfout_txx_C": 1.19},
-    "Tropen":      {"nacht": "overal_uit", "f_extra_C": 1.5, "c_island_per_100Wm2": 0.4,  "geen_correctie": false, "waarschuwing": false, "restfout_txx_C": 1.63},
-    "Koude kust":  {"nacht": "overal_uit", "f_extra_C": 0.0, "c_island_per_100Wm2": null, "geen_correctie": true,  "waarschuwing": true,  "restfout_txx_C": 5.55}
+    "Gematigd": {
+      "nacht": "kust_uit",
+      "f_extra_C": 0.0,
+      "c_island_per_100Wm2": null,
+      "geen_correctie": false,
+      "waarschuwing": false,
+      "restfout_txx_C": 1.45
+    },
+    "Subtropen": {
+      "nacht": "overal_uit",
+      "f_extra_C": 0.0,
+      "c_island_per_100Wm2": null,
+      "geen_correctie": false,
+      "waarschuwing": false,
+      "restfout_txx_C": 1.35
+    },
+    "Mediterraan": {
+      "nacht": "overal_uit",
+      "f_extra_C": 0.0,
+      "c_island_per_100Wm2": null,
+      "geen_correctie": false,
+      "waarschuwing": false,
+      "restfout_txx_C": 1.19
+    },
+    "Droog": {
+      "nacht": "overal_uit",
+      "f_extra_C": 0.0,
+      "c_island_per_100Wm2": null,
+      "geen_correctie": false,
+      "waarschuwing": false,
+      "restfout_txx_C": 1.19
+    },
+    "Tropen": {
+      "nacht": "overal_uit",
+      "f_extra_C": 1.5,
+      "c_island_per_100Wm2": 0.4,
+      "geen_correctie": false,
+      "waarschuwing": false,
+      "restfout_txx_C": 1.63,
+      "alleen_kust_km": 10.0
+    },
+    "Koude kust": {
+      "nacht": "overal_uit",
+      "f_extra_C": 0.0,
+      "c_island_per_100Wm2": null,
+      "geen_correctie": true,
+      "waarschuwing": true,
+      "restfout_txx_C": 5.55
+    }
   },
   "not_studied": {
     "_note": "Zone 'Arctisch' and locations without a zone were not part of THALASSA: the frozen model as before (Gematigd rule), with a note that the correction is untested there.",
-    "rule": {"nacht": "kust_uit", "f_extra_C": 0.0, "c_island_per_100Wm2": null, "geen_correctie": false, "waarschuwing": false, "restfout_txx_C": null}
+    "rule": {
+      "nacht": "kust_uit",
+      "f_extra_C": 0.0,
+      "c_island_per_100Wm2": null,
+      "geen_correctie": false,
+      "waarschuwing": false,
+      "restfout_txx_C": null
+    }
   }
 }

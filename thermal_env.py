@@ -42,23 +42,42 @@ ABSORPTIVITY = 0.95
 SIGMA = 5.67e-8       # W m-2 K-4
 
 
-def wind_speed_at_height(v_ref, z_ref, z_target, z0=0.1):
-    """Logarithmic wind-profile correction.
+# [2026-12-07] Wind at person height after Liljegren et al. (2008) / EPA-454/5-99-005
+# (section 6.2.5): power law from the 10-m wind with an urban or rural exponent per
+# Pasquill stability class, minimum 0.13 m/s. Until 2026-12-06 a neutral log law
+# with the terrain roughness z0 and no displacement height was used; for dense
+# urban terrain (z0 = 1.2 m) that kept only 10.5 % of the 10-m wind at 1.5 m (the
+# log law is not valid inside the roughness sublayer), so a 3 m/s wind became
+# 0.3 m/s and the globe temperature rose far above air temperature (found in an
+# independent review). Stability is not known on most paths of the suite, so the
+# neutral class D is used everywhere (exponent 0.15 rural, 0.25 urban); this is a
+# simplification of Liljegren, who estimates the class from sun and wind.
+LJ_MIN_SPEED = 0.13                                   # wbgt.h MIN_SPEED [m/s]
+LJ_EXP_URBAN = (0.15, 0.15, 0.20, 0.25, 0.30, 0.30)   # stability classes A-F
+LJ_EXP_RURAL = (0.07, 0.07, 0.10, 0.15, 0.35, 0.55)
+URBAN_Z0_MIN = 0.5                                    # z0 >= 0.5 m: urban exponents
+STABILITEIT_NEUTRAAL = 4                              # class D
 
-    Parameters: v_ref reference wind speed [m/s] (scalar or array), z_ref
-    reference height [m], z_target target height [m], z0 roughness length [m]
-    (0.1 rural ... 1.2 dense urban).
 
-    Neutral stability, no displacement height; valid in the surface layer only.
-    The log-law is only physically valid for z0 < z_target < z_ref: at
-    z0 == z_target the result would be exactly 0 m/s and above it negative.
-    Invalid parameters return the reference wind unchanged, with a warning.
+def wind_speed_at_height(v_ref, z_ref, z_target, z0=0.1, stabiliteit=STABILITEIT_NEUTRAAL):
+    """Wind speed [m/s] at z_target from the wind at z_ref (both in m).
+
+    [2026-12-07] Power law v * (z_target / z_ref) ** p (Liljegren et al. 2008;
+    EPA-454/5-99-005 6.2.5), p from the stability class (1-6 = A-F, default D)
+    and the terrain: urban exponents when z0 >= 0.5 m (terrain 'voorstedelijk'
+    and 'stedelijk'), rural otherwise. Result at least 0.13 m/s (Liljegren's
+    minimum). z0 now only selects urban or rural. Invalid heights return the
+    reference wind unchanged, with a warning.
     """
-    if z_ref <= 0 or z_target <= 0 or z0 <= 0 or z0 >= z_target or z0 >= z_ref:
-        logger.warning(f"Invalid wind profile parameters: z_ref={z_ref}, z_target={z_target}, "
-                       f"z0={z0}. Using reference wind.")
+    if z_ref <= 0 or z_target <= 0:
+        logger.warning(f"Invalid wind profile parameters: z_ref={z_ref}, z_target={z_target}. "
+                       "Using reference wind.")
         return v_ref
-    return v_ref * (np.log(z_target / z0) / np.log(z_ref / z0))
+    k = int(np.clip(stabiliteit, 1, 6)) - 1
+    p = (LJ_EXP_URBAN if (z0 is not None and z0 >= URBAN_Z0_MIN) else LJ_EXP_RURAL)[k]
+    v = np.asarray(v_ref, dtype=float) * (z_target / z_ref) ** p
+    v = np.where(np.isfinite(v), np.maximum(v, LJ_MIN_SPEED), v)
+    return float(v) if np.ndim(v) == 0 else v
 
 
 def calculate_uhi_oke(population: int, index: pd.DatetimeIndex) -> pd.Series:
@@ -111,7 +130,10 @@ def calculate_solar_parameters(df: pd.DataFrame, lat: float, lon: float, tz: str
 # 0.15 m globe, the same h_c that converts globe temperature into MRT below,
 # so globe and MRT stay consistent (Liljegren: 0.0508 m globe, h from a
 # sphere-in-air Nusselt correlation).
-GLOBE_MODEL = "liljegren2008_iso7726h"
+GLOBE_MODEL = "liljegren2008_iso7726h_nwb_powerwind"
+# [2026-12-07] was "liljegren2008_iso7726h": WBGT now with the natural wet bulb
+# and the 1.5 m wind from the Liljegren/EPA power law; files written before are
+# recomputed on loading (actualiseer_straling).
 LJ_ALB_GLOBE = 0.05      # wbgt.h ALB_GLOBE
 LJ_ALB_SFC = 0.45        # wbgt.h ALB_SFC (surface albedo, Liljegren default)
 LJ_EMIS_SFC = 0.999      # wbgt.h EMIS_SFC
@@ -148,6 +170,109 @@ def direct_fraction(ghi, solar_elev):
     ghi_used = s * toa
     fdir = float(np.clip(np.exp(3.0 - 1.34 * s - 1.65 / s), 0.0, 0.9)) if s > 0 else 0.0
     return ghi_used, fdir, cza
+
+
+# [2026-12-07] Natural wet-bulb temperature after Liljegren et al. (2008), for WBGT.
+# Until 2026-12-06 the suite passed the psychrometric wet bulb to pythermalcomfort's
+# wbgt(), which expects the NATURAL wet bulb (ISO 7243: a wetted wick exposed to sun
+# and wind). In sun the natural wet bulb is warmer, so WBGT came out too low (found
+# in an independent review). Re-implemented from the equations of Liljegren's C
+# code Twb() (UChicago Argonne 2008; as distributed with pywbgt 3.0.7,
+# src/liljegren_c.c) and checked against that code (test_wbgt_liljegren.py).
+LJ_EMIS_WICK, LJ_ALB_WICK, LJ_D_WICK, LJ_L_WICK = 0.95, 0.4, 0.007, 0.0254
+LJ_STEFANB = 5.6696e-8
+LJ_CP, LJ_M_AIR, LJ_M_H2O, LJ_R_GAS = 1003.5, 28.97, 18.015, 8314.34
+LJ_R_AIR = LJ_R_GAS / LJ_M_AIR
+LJ_RATIO = LJ_CP * LJ_M_AIR / LJ_M_H2O
+LJ_PR = LJ_CP / (LJ_CP + 1.25 * LJ_R_AIR)
+
+
+def _lj_esat(tk):
+    return 1.004 * 6.1121 * np.exp(17.502 * (tk - 273.15) / (tk - 32.18))
+
+
+def _lj_viscosity(tk):
+    omega = (tk / 97.0 - 2.9) / 0.4 * (-0.034) + 1.048
+    return 2.6693e-6 * np.sqrt(LJ_M_AIR * tk) / (3.617 * 3.617 * omega)
+
+
+def _lj_diffusivity(tk, p_hpa):
+    pcrit13 = (36.4 * 218.0) ** (1.0 / 3.0)
+    tcrit512 = (132.0 * 647.3) ** (5.0 / 12.0)
+    tcrit12 = np.sqrt(132.0 * 647.3)
+    mmix = np.sqrt(1.0 / LJ_M_AIR + 1.0 / LJ_M_H2O)
+    return 3.640e-4 * (tk / tcrit12) ** 2.334 * pcrit13 * tcrit512 * mmix / (p_hpa / 1013.25) * 1e-4
+
+
+def _lj_h_cylinder(tk, p_hpa, speed):
+    density = p_hpa * 100.0 / (LJ_R_AIR * tk)
+    re = speed * density * LJ_D_WICK / _lj_viscosity(tk)
+    nu = 0.281 * re ** 0.6 * LJ_PR ** 0.44
+    return nu * (LJ_CP + 1.25 * LJ_R_AIR) * _lj_viscosity(tk) / LJ_D_WICK
+
+
+def _twb_liljegren(t_c, rh, p_hpa, speed, ghi, solar_elev, straling=True):
+    """Liljegren wet bulb [degC]: natural (straling=True) or psychrometric.
+    rh in %, p in hPa, speed [m/s] at wick height (min 0.13), ghi [W/m2].
+    NaN when an input is missing or the iteration does not converge."""
+    if any(not np.isfinite(x) for x in (t_c, rh, p_hpa, speed, ghi, solar_elev)):
+        return np.nan
+    tair = t_c + 273.15
+    rhf = min(max(rh, 0.0), 100.0) / 100.0
+    speed = max(speed, LJ_MIN_SPEED)
+    solar, fdir, cza = direct_fraction(max(ghi, 0.0), solar_elev)
+    if cza < LJ_CZA_MIN:
+        solar, fdir, cza = 0.0, 0.0, max(cza, LJ_CZA_MIN)
+    eair = rhf * _lj_esat(tair)
+    if eair <= 0:
+        return np.nan
+    z = np.log(eair / (6.1121 * 1.004))
+    tdew = 273.15 + 240.97 * z / (17.502 - z)
+    tsfc = tair
+    sza = np.arccos(min(max(cza, -1.0), 1.0))
+    eps_a = 0.575 * eair ** 0.143
+    prev = tdew
+    for _ in range(50):
+        tref = 0.5 * (prev + tair)
+        warmte = 0.0
+        if straling:
+            fatm = (LJ_STEFANB * LJ_EMIS_WICK
+                    * (0.5 * (eps_a * tair ** 4 + LJ_EMIS_SFC * tsfc ** 4) - prev ** 4)
+                    + (1.0 - LJ_ALB_WICK) * solar
+                    * ((1.0 - fdir) * (1.0 + 0.25 * LJ_D_WICK / LJ_L_WICK)
+                       + fdir * ((np.tan(sza) / np.pi) + 0.25 * LJ_D_WICK / LJ_L_WICK)
+                       + LJ_ALB_SFC))
+            warmte = fatm / _lj_h_cylinder(tref, p_hpa, speed)
+        ewick = _lj_esat(prev)
+        density = p_hpa * 100.0 / (LJ_R_AIR * tref)
+        sc = _lj_viscosity(tref) / (density * _lj_diffusivity(tref, p_hpa))
+        evap = (313.15 - tref) / 30.0 * (-71100.0) + 2.4073e6
+        nieuw = (tair - evap / LJ_RATIO * (ewick - eair) / (p_hpa - ewick)
+                 * (LJ_PR / sc) ** 0.56 + warmte)
+        if abs(nieuw - prev) < 0.02:
+            return nieuw - 273.15
+        prev = 0.9 * prev + 0.1 * nieuw
+    return np.nan
+
+
+_twb_vec = np.vectorize(_twb_liljegren, otypes=[float])
+
+
+def natuurlijke_natte_bol(t_c, rh, p_hpa, speed, ghi, solar_elev):
+    """Natural wet-bulb temperature [degC] (Liljegren et al. 2008), vectorised.
+    Where the iteration fails, the psychrometric wet bulb of the same model."""
+    tn = _twb_vec(t_c, rh, p_hpa, speed, ghi, solar_elev, True)
+    if np.any(~np.isfinite(tn)):
+        tp = _twb_vec(t_c, rh, p_hpa, speed, ghi, solar_elev, False)
+        tn = np.where(np.isfinite(tn), tn, tp)
+    return tn
+
+
+def wbgt_buiten(t_c, rh, p_hpa, speed, ghi, solar_elev, t_globe):
+    """Outdoor WBGT [degC], ISO 7243: 0.7 Tnwb + 0.2 Tg + 0.1 Ta, with the
+    natural wet bulb of natuurlijke_natte_bol(). [2026-12-07]"""
+    tn = natuurlijke_natte_bol(t_c, rh, p_hpa, speed, ghi, solar_elev)
+    return 0.7 * tn + 0.2 * np.asarray(t_globe, dtype=float) + 0.1 * np.asarray(t_c, dtype=float)
 
 
 def _globe_liljegren(t_c, ghi, h_c, solar_elev, rh, alb_sfc=LJ_ALB_SFC):
@@ -248,7 +373,9 @@ def actualiseer_straling(df: pd.DataFrame, meta) -> tuple:
     up to the current globe model.
 
     Files written before 2026-10-31 carry globe/MRT values from the older
-    globe model (no 'globe_model' entry in their Metadata). Their input
+    globe model (no 'globe_model' entry in their Metadata). [2026-12-07] Files
+    written before 2026-12-07 carry a WBGT from the psychrometric wet bulb and
+    a 1.5 m wind from the old log law; they are recomputed too. Their input
     columns (urban air temperature, RH_urban, measured/forecast radiation,
     sun elevation, 1.5 m wind, cloud, pressure) are all stored, so the
     radiation chain can be recomputed exactly as the Data Engine now does it.
@@ -273,15 +400,18 @@ def actualiseer_straling(df: pd.DataFrame, meta) -> tuple:
     df = df.copy()
     rh = (df["RH_urban"] if "RH_urban" in df.columns else df["RH"]).to_numpy(dtype=float)
     ta = df["T_air_urban"].to_numpy(dtype=float)
-    if "wind_1.5m" in df.columns:
-        w15 = df["wind_1.5m"].to_numpy(dtype=float)
-    else:
+    if "wind_10m" in df.columns:
+        # [2026-12-07] the 1.5 m wind is recomputed with the current profile
         try:
             z0 = float(meta.get("roughness_z0", 0.1))
         except (TypeError, ValueError):
             z0 = 0.1
         w15 = np.asarray(wind_speed_at_height(df["wind_10m"].to_numpy(dtype=float), 10.0, 1.5,
                                               z0=z0 if np.isfinite(z0) else 0.1), dtype=float)
+        if "wind_1.5m" in df.columns:
+            df["wind_1.5m"] = w15
+    else:
+        w15 = df["wind_1.5m"].to_numpy(dtype=float)
     ghi = df["solar_radiation"].to_numpy(dtype=float)
     el = df["solar_elevation"].to_numpy(dtype=float)
     tg = calculate_globe_vectorized(ta, ghi, w15, el, df["pressure"].to_numpy(dtype=float),
@@ -290,13 +420,10 @@ def actualiseer_straling(df: pd.DataFrame, meta) -> tuple:
     df["T_globe"], df["MRT"] = tg, mrt
     from pythermalcomfort.models import utci, wbgt
     if "WBGT" in df.columns:
-        if "T_wetbulb" in df.columns:
-            twb = df["T_wetbulb"].to_numpy(dtype=float)
-        else:
-            from pythermalcomfort.utilities import wet_bulb_tmp
-            twb = wet_bulb_tmp(tdb=ta, rh=rh)
-        r = wbgt(twb=twb, tg=tg, tdb=ta, with_solar_load=True)
-        df["WBGT"] = r.wbgt if hasattr(r, "wbgt") else r
+        # [2026-12-07] natural wet bulb (Liljegren), not the psychrometric one
+        tn = natuurlijke_natte_bol(ta, rh, df["pressure"].to_numpy(dtype=float), w15, ghi, el)
+        df["T_wetbulb_natural"] = tn
+        df["WBGT"] = 0.7 * tn + 0.2 * tg + 0.1 * ta
     if "UTCI" in df.columns and "wind_10m" in df.columns:
         r = utci(tdb=ta, tr=mrt, v=np.clip(df["wind_10m"].to_numpy(dtype=float), 0.5, 17.0), rh=rh)
         df["UTCI"] = r.utci if hasattr(r, "utci") else r

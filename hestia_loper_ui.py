@@ -69,7 +69,7 @@ Bos (schaduw) en 'gedeeltelijk stad' kent de suite niet (README Known issue 11).
 
 Wind in de grafiek: de 10 m-wind van het weerbestand en de wind op 1,5 m die
 de fysiologie werkelijk krijgt (calculate_indices_jos3_adult rekent met
-wind_speed_at_height(w, 10, 1.5), vaste z0 = 0,1 m, los van het gekozen
+wind_speed_at_height(w, 10, 1.5) (machtswet Liljegren, landelijke exponent), los van het gekozen
 terrein). Daarbovenop telt het model per lid de eigen loopsnelheid mee
 (compute_relative_wind); die relatieve luchtstroom staat niet in de grafiek.
 

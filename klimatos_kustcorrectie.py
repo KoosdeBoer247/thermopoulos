@@ -256,7 +256,7 @@ def bouw_tabel(lat: float, lon: float, haal_jaar: Callable[[int], pd.DataFrame],
         except Exception:
             pass
     zi = ek._klimaatzone().zone(lat, lon)
-    regel = ek.zoneregel(zi.get("zone"))
+    regel = ek.zoneregel_plek(zi.get("zone"), lat, lon)
     basis = dict(versie=VERSIE, vingerafdruk=vinger, lat=lat, lon=lon, zone=zi.get("zone"),
                  koppen=zi.get("koppen"), regel=regel, doel="landreferentie",
                  kalibratie_jaren=list(KALIBRATIE_JAREN),
@@ -294,7 +294,10 @@ def beschrijving(tabel: Optional[dict], taal: str = "en") -> str:
              f"{KALIBRATIE_JAREN[-1]} ({tabel.get('n_uren', 0)} hours) and transferred to all years "
              f"by sun phase, wind, night stability and heat class. Target: land reference (ERA5 land "
              f"cells within 30 km), not a station. Climate zone {zone}")
-    if rest is not None:
+    if r.get("buiten_getoetst_bereik"):
+        tekst += (f"; more than {r.get('alleen_kust_km', 10):g} km from the sea, outside the range "
+                  "THALASSA tested: frozen model by day, no correction at night, untested here")
+    elif rest is not None:
         tekst += (f"; residual error on the warmest day about {rest:.1f} C on the THALASSA test "
                   "stations (provisional)")
     else:
