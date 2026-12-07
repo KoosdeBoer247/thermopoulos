@@ -364,7 +364,24 @@ land air, unknown) × stable night (GHI ≤ 10 W/m², cloud ≤ 30 %, wind ≤ 2
 points of the calibration day maxima; fixed limits in °C, so a cooler past
 year falls more often in the low classes). A cell with fewer than 15 hours
 falls back to a coarser key (without stability, then without wind, then the
-heat class alone); above the top limit the top class is used. Water vapour
+hour with three merged heat classes; the hour is always kept); above the top
+limit the top class is used. [2026-12-07b] Cell values are means (medians
+before: a cell where most hours have no correction got 0); no correction on
+days whose raw day maximum lies below the lowest day maximum at which the
+full correction was non-zero in the calibration.
+
+**Leave-one-year-out check** (`toets_weglaten`, run with every calibration, no
+extra Open-Meteo units): each calibration year is predicted by a table of the
+other four and compared with its full correction. Limits fixed before any real
+result: mean |difference| of the season's warmest day ≤ 0.5 °C and mean
+difference of the corrected daily maxima ≤ 0.3 °C. The result is stored in the
+table and printed with every run. On synthetic data the check passes for a
+correction that depends on the table's own keys (warmest day 0.45 °C: the
+binning into five heat classes alone costs that much) and fails for one that
+depends on something the table cannot see (daily cloud cover: 1.65 °C). It has
+not yet run on real data. The transfer assumes that the correction depends on
+the absolute heat class, not on the period, which steepens coastal trends;
+the scenario output prints the trend per decade with and without correction. Water vapour
 is held fixed and RH recomputed. The Klimatos fetch now includes
 `wind_direction_10m` (seven variables, under Open-Meteo's threshold of ten above which a request costs more).
 

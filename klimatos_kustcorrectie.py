@@ -16,7 +16,8 @@ in Klimatos" (7 December 2026).
      climate zone (era5_zoneregels.json). Season: May-September in the
      north, November-March in the south (as calendar months of the same
      years), the whole year in the tropics (Koppen A).
-  2. Table. The hourly correction is summarised (median) per combination of
+  2. Table. The hourly correction is summarised (mean; median until
+     2026-12-07b) per combination of
      the causes of the coastal error:
        local hour        UTC + round(lon / 15), 0-23 (sun phase)
        wind              'zee' when the air crossed less than 2 km of land
@@ -29,7 +30,8 @@ in Klimatos" (7 December 2026).
                          fixed limits: the 50, 75, 90 and 97.5 % points of the
                          day maxima of the calibration seasons (5 classes)
      A cell with fewer than N_MIN hours falls back to a coarser key: first
-     without stability, then without wind, then the heat class alone. Above
+     without stability, then without wind, then the hour with three merged
+     heat classes (the hour is always kept). Above
      the top limit the correction of the top class is used: no
      extrapolation.
   3. Transfer. Every hour of every year gets the correction of its cell.
@@ -37,6 +39,20 @@ in Klimatos" (7 December 2026).
      falls more often in the lower classes, where the correction is small.
   4. Humidity. Water vapour is held fixed; relative humidity is recomputed
      at the corrected temperature (Magnus, as Klimatos' adjust_rh_for_uhi).
+  5. [2026-12-07] Threshold. On days whose raw day maximum lies below the
+     lowest day maximum at which the full correction was non-zero in the
+     calibration, the correction is 0 (cool and winter hours).
+  6. [2026-12-07] Leave-one-year-out check (toets_weglaten): each calibration
+     year is predicted by a table of the other four and compared with its full
+     correction (warmest day, daily maxima, hours); limits fixed beforehand:
+     0.5 C on the warmest day, 0.3 C on the daily maxima. Costs no extra
+     Open-Meteo units; stored in the table and shown in every run.
+
+Assumption that is not tested here: the correction depends on the absolute
+heat class, not on the period. Warmer recent years then get more correction
+than cooler early years, which steepens the coastal trend. That is right if
+the ERA5 coastal error grows with heat (behaviour A in THALASSA) and wrong if
+it does not; Klimatos therefore prints the trend with and without correction.
 
 Target. The calibration steers ERA5 towards the land reference (land cells
 within 30 km plus f_land), not towards a station: the land reference itself
@@ -65,15 +81,23 @@ import era5_kustcorrectie as ek
 
 logger = logging.getLogger(__name__)
 
-VERSIE = "2026-12-07"
+VERSIE = "2026-12-07b"   # b: threshold, leave-one-year-out check, mean, hour in every level
 KALIBRATIE_JAREN = (2018, 2019, 2020, 2021, 2022)
 KWANTIELEN = (0.50, 0.75, 0.90, 0.975)
 N_MIN = 15                     # hours per cell before falling back to a coarser key
 ZEE_KM = 2.0                   # less land than this against the wind: sea air
 STABIEL_BEWOLKING = 30.0       # %
 STABIEL_WIND = 2.0             # m/s
+# [2026-12-07b] every level keeps the local hour: the correction is concentrated in
+# the afternoon, and a level without the hour (the former last level, heat class
+# alone) averaged it over the whole day; found with the leave-one-year-out check.
+# The last level merges the heat classes into three (below 75 %, 75-90 %, above 90 %).
 NIVEAUS = (("uur", "wind", "stabiel", "klasse"), ("uur", "wind", "klasse"),
-           ("uur", "klasse"), ("klasse",))
+           ("uur", "klasse"), ("uur", "klasse_grof"))
+
+
+def _grof(klasse: np.ndarray) -> np.ndarray:
+    return np.select([klasse <= 1, klasse == 2], [0, 1], 2)
 
 
 # ------------------------------------------------------------------ helpers
@@ -169,6 +193,8 @@ def kalibreer(lat: float, lon: float, ruw_per_jaar: Dict[int, pd.DataFrame]) -> 
                 raise ek.ArchiefFout(m)
             o = omstandigheden(stuk, lat, lon, tabel_F)
             o["correctie"] = corr.to_numpy()
+            o["T"] = stuk["T_air_rural"].to_numpy(dtype=float)
+            o["jaar"] = jaar
             delen.append(o)
     if not delen:
         raise ek.ArchiefFout("no calibration year available")
@@ -179,27 +205,35 @@ def maak_tabel(kal: pd.DataFrame) -> dict:
     """Correction table (median per cell, with hour counts) from kalibreer()."""
     dm = kal.groupby(pd.Index(kal.index.date))["dagmax"].max()
     grenzen = [float(np.nanquantile(dm, q)) for q in KWANTIELEN]
-    k = kal.assign(klasse=_klasse(kal["dagmax"].to_numpy(), grenzen))
+    kl = _klasse(kal["dagmax"].to_numpy(), grenzen)
+    k = kal.assign(klasse=kl, klasse_grof=_grof(kl))
     niveaus = []
     for sleutels in NIVEAUS:
-        g = k.groupby(list(sleutels))["correctie"].agg(["median", "count"]).reset_index()
+        # [2026-12-07b] mean, not median: most hours of a cell have no correction,
+        # and the median of such a cell is 0 even when part of its days need one
+        g = k.groupby(list(sleutels))["correctie"].agg(["mean", "count"]).reset_index()
         niveaus.append(dict(sleutels=list(sleutels),
                             cellen=[[*(r[s] if s == "wind" else int(r[s]) for s in sleutels),
-                                     float(r["median"]), int(r["count"])] for _, r in g.iterrows()]))
-    return dict(grenzen=grenzen, niveaus=niveaus, n_uren=int(len(kal)),
+                                     float(r["mean"]), int(r["count"])] for _, r in g.iterrows()]))
+    dag = pd.Index(kal.index.date)
+    actief = kal.assign(_d=dag).groupby("_d").agg(dm=("dagmax", "max"),
+                                                    c=("correctie", lambda x: float(np.abs(x).max())))
+    met = actief.loc[actief.c > 0.01, "dm"]
+    drempel = float(met.min()) if len(met) else float("inf")
+    return dict(grenzen=grenzen, niveaus=niveaus, n_uren=int(len(kal)), drempel_dagmax=drempel,
                 gemiddeld=float(kal["correctie"].mean()),
                 hoogste_klasse=float(k.loc[k.klasse == len(grenzen), "correctie"].mean())
                 if (k.klasse == len(grenzen)).any() else float("nan"))
 
 
-def correctie_uit_tabel(df: pd.DataFrame, tabel: dict, lat: float, lon: float) -> pd.Series:
-    """Correction (C) per hour of a raw ERA5 frame from the table."""
-    if tabel is None or tabel.get("geen_correctie"):
-        return pd.Series(0.0, index=df.index)
-    tabel_F = ek.land_tabel(lat, lon) if (ek._globe() is not None
-                                         and "wind_direction_10m" in df.columns) else None
-    o = omstandigheden(df, lat, lon, tabel_F)
-    o["klasse"] = _klasse(o["dagmax"].to_numpy(), tabel["grenzen"])
+def _opzoeken(o: pd.DataFrame, tabel: dict) -> np.ndarray:
+    """Correction per hour for causes o (omstandigheden()) from the table.
+    [2026-12-07] 0 on days whose raw day maximum lies below 'drempel_dagmax',
+    the lowest day maximum at which the full correction was non-zero in the
+    calibration (the correction ramps in from a land day maximum of 20 C);
+    so cool and winter hours get no correction from the median of a class."""
+    klasse = _klasse(o["dagmax"].to_numpy(), tabel["grenzen"])
+    o = o.assign(klasse=klasse, klasse_grof=_grof(klasse))
     waarde = np.full(len(o), np.nan)
     for niv in tabel["niveaus"]:
         sl = niv["sleutels"]
@@ -211,8 +245,74 @@ def correctie_uit_tabel(df: pd.DataFrame, tabel: dict, lat: float, lon: float) -
         v = np.array([opzoek.get(s, np.nan) for s in sleutels], dtype=float)
         leeg = ~np.isfinite(waarde)
         waarde[leeg] = v[leeg]
+    waarde = np.where(np.isfinite(waarde), waarde, 0.0)
+    drempel = tabel.get("drempel_dagmax")
+    if drempel is not None and np.isfinite(drempel):
+        waarde = np.where(o["dagmax"].to_numpy() >= drempel, waarde, 0.0)
+    return waarde
+
+
+def correctie_uit_tabel(df: pd.DataFrame, tabel: dict, lat: float, lon: float) -> pd.Series:
+    """Correction (C) per hour of a raw ERA5 frame from the table."""
+    if tabel is None or tabel.get("geen_correctie"):
+        return pd.Series(0.0, index=df.index)
+    tabel_F = ek.land_tabel(lat, lon) if (ek._globe() is not None
+                                         and "wind_direction_10m" in df.columns) else None
+    o = omstandigheden(df, lat, lon, tabel_F)
+    waarde = _opzoeken(o, tabel)
     T_ok = np.isfinite(df["T_air_rural"].to_numpy(dtype=float))
-    return pd.Series(np.where(np.isfinite(waarde) & T_ok, waarde, 0.0), index=df.index)
+    return pd.Series(np.where(T_ok, waarde, 0.0), index=df.index)
+
+
+# [2026-12-07] Acceptance limits of the leave-one-year-out check, fixed before any
+# real result was seen: the transfer counts as reproducing the full correction
+# when, over the left-out years, the mean |difference| of the season's warmest
+# day (TXx) is at most 0.5 C and the mean difference of the daily maxima on
+# corrected days at most 0.3 C in absolute value.
+LOYO_MAX_TXX_C = 0.5
+LOYO_MAX_BIAS_C = 0.3
+
+
+def toets_weglaten(kal: pd.DataFrame) -> dict:
+    """Leave-one-year-out check of the transfer against the full correction,
+    on the calibration data already fetched (no extra Open-Meteo units): for
+    each calibration year a table is made from the other years and applied to
+    the left-out year; compared with the full correction of that year:
+      mae_uur      mean |table - full| per hour on days with a correction
+      bias_dagmax  mean (table - full) of the corrected daily maxima on those days
+      d_txx        (table - full) of the season's warmest corrected day
+    plus the overall verdict against LOYO_MAX_TXX_C and LOYO_MAX_BIAS_C."""
+    if "jaar" not in kal.columns or "T" not in kal.columns or kal["jaar"].nunique() < 3:
+        return {"uitgevoerd": False, "reden": "fewer than three calibration years"}
+    per_jaar = {}
+    for jaar in sorted(kal["jaar"].unique()):
+        rest, deel = kal[kal.jaar != jaar], kal[kal.jaar == jaar]
+        t = maak_tabel(rest)
+        c_tab = _opzoeken(deel, t)
+        c_vol = deel["correctie"].to_numpy()
+        d = pd.Index(deel.index.date)
+        tt = pd.DataFrame({"d": d, "tab": deel["T"].to_numpy() + c_tab, "vol": deel["T"].to_numpy() + c_vol,
+                           "ctab": c_tab, "cvol": c_vol})
+        dm = tt.groupby("d").agg(tab=("tab", "max"), vol=("vol", "max"),
+                                 actief=("cvol", lambda x: float(np.abs(x).max()) > 0.01))
+        act = dm[dm.actief]
+        uren_act = tt.d.isin(act.index)
+        if not len(act):
+            continue
+        i_txx = act.vol.idxmax()
+        per_jaar[int(jaar)] = dict(
+            dagen=int(len(act)),
+            mae_uur=float(np.abs(tt.ctab - tt.cvol)[uren_act].mean()),
+            bias_dagmax=float((act.tab - act.vol).mean()),
+            d_txx=float(act.tab.loc[i_txx] - act.vol.loc[i_txx]))
+    if not per_jaar:
+        return {"uitgevoerd": False, "reden": "no corrected days in the calibration"}
+    txx = float(np.mean([abs(v["d_txx"]) for v in per_jaar.values()]))
+    bias = float(np.mean([v["bias_dagmax"] for v in per_jaar.values()]))
+    mae = float(np.mean([v["mae_uur"] for v in per_jaar.values()]))
+    return {"uitgevoerd": True, "per_jaar": per_jaar, "abs_d_txx": txx, "bias_dagmax": bias, "mae_uur": mae,
+            "geslaagd": bool(txx <= LOYO_MAX_TXX_C and abs(bias) <= LOYO_MAX_BIAS_C),
+            "grenzen": {"abs_d_txx": LOYO_MAX_TXX_C, "bias_dagmax": LOYO_MAX_BIAS_C}}
 
 
 def _es(t):
@@ -266,7 +366,7 @@ def bouw_tabel(lat: float, lon: float, haal_jaar: Callable[[int], pd.DataFrame],
         t = dict(basis, geen_correctie=True, grenzen=[], niveaus=[], n_uren=0)
     else:
         kal = kalibreer(lat, lon, {j: haal_jaar(j) for j in KALIBRATIE_JAREN})
-        t = dict(basis, geen_correctie=False, **maak_tabel(kal))
+        t = dict(basis, geen_correctie=False, **maak_tabel(kal), toets_weglaten=toets_weglaten(kal))
     pad.parent.mkdir(parents=True, exist_ok=True)
     tmp = pad.with_suffix(".tmp")
     tmp.write_text(json.dumps(t), encoding="utf-8")
@@ -302,6 +402,14 @@ def beschrijving(tabel: Optional[dict], taal: str = "en") -> str:
                   "stations (provisional)")
     else:
         tekst += "; zone not studied by THALASSA, correction untested here"
+    tw = tabel.get("toets_weglaten") or {}
+    if tw.get("uitgevoerd"):
+        tekst += (f". Leave-one-year-out check against the full correction: warmest day "
+                  f"{tw['abs_d_txx']:.2f} C mean |difference|, daily maxima {tw['bias_dagmax']:+.2f} C, "
+                  f"hourly {tw['mae_uur']:.2f} C: "
+                  + ("within the limits" if tw["geslaagd"] else
+                     "OUTSIDE the limits (0.5 C warmest day, 0.3 C daily maxima): the table does not reproduce "
+                     "the full correction well here"))
     return tekst + "."
 
 

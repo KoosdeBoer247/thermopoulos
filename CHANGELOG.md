@@ -8,6 +8,34 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-07, evening] Klimatos land-sea transfer: leave-one-year-out check, threshold, fallback fixed
+
+Author's decision, after the independent review's points on the transfer.
+
+- **Leave-one-year-out check** (`klimatos_kustcorrectie.toets_weglaten`), run
+  with every calibration at no extra Open-Meteo cost: each of 2018-2022 is
+  predicted by a table of the other four years and compared with its full
+  correction. Limits fixed before any real result: warmest day <= 0.5 degC mean
+  |difference|, daily maxima <= 0.3 degC. Stored in the table, printed in every
+  run and in the metadata text.
+- **Fallback fixed** (found with that check): the last fallback level used the
+  heat class alone and averaged the correction over the whole day, so the
+  warmest day lost its afternoon correction (-2.0 degC on synthetic data).
+  Every level now keeps the local hour; the last merges the heat classes into
+  three. Cell values are means instead of medians.
+- **No correction below the ramp**: 0 on days whose raw day maximum lies below
+  the lowest day maximum with a non-zero full correction in the calibration.
+- **Trend shown**: the scenario output prints the trend per decade of the
+  annual maximum with and without correction, since the transfer gives warmer
+  years more correction.
+- Tests: the earlier transfer test was partly circular (the fake correction
+  used the table's own keys); new checks show that the leave-one-year-out check
+  passes such a correction (warmest day 0.45 degC, the cost of binning into
+  five heat classes) and fails one driven by something the table cannot see
+  (daily cloud cover, 1.65 degC). The check has not yet run on real data: the
+  Open-Meteo daily limit was used up; it runs at the first calibration of each
+  site. Cached tables are rebuilt (method version 2026-12-07b).
+
 ## [2026-12-07, later] Fixes after an independent review: time zone, WBGT, wind at 1.5 m, tropical rule; HESTIA recalibrated
 
 Author's decision to carry out points 1-4 of the review summary. An independent

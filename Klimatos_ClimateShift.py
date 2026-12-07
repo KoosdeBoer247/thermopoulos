@@ -1672,6 +1672,18 @@ def print_kustcorrectie_scenario(annual: pd.DataFrame) -> None:
             if len(d):
                 delen.append(f"{naam} {d[var].mean():.1f} -> {d[var + '_kc'].mean():.1f}")
         print(f"    {var:<10} " + ";  ".join(delen))
+    # [2026-12-07] the transfer gives warmer years more correction (fixed heat
+    # classes); show what that does to the trend
+    ok = annual["valid"] if "valid" in annual.columns else pd.Series(True, index=annual.index)
+    d = annual.loc[ok.astype(bool)]
+    if len(d) >= 10:
+        jaren = d.index.to_numpy(dtype=float)
+        print("  Trend of the annual maximum per decade (least squares over valid years), without -> with:")
+        for var in ("T_air_max", "WBGT_max"):
+            if f"{var}_kc" in d.columns:
+                t0 = 10 * np.polyfit(jaren, d[var].to_numpy(dtype=float), 1)[0]
+                t1 = 10 * np.polyfit(jaren, d[var + "_kc"].to_numpy(dtype=float), 1)[0]
+                print(f"    {var:<10} {t0:+.2f} -> {t1:+.2f} C/decade")
 
 # =============================================================================
 # Window generation
