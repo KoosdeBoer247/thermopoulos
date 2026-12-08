@@ -92,8 +92,12 @@ def keuzes() -> list:
 KEUZES = keuzes()   # voor bestaande tests en scripts
 
 
-def _logo(naam: str, maat: int):
-    """Rond logo uit branding/<naam>.png (ring + teken), geschaald."""
+def _logo(naam: str, maat: int, master=None):
+    """Rond logo uit branding/<naam>.png (ring + teken), geschaald.
+
+    [2026-12-08] master = het eigen Tk-venster. Zonder master hangt het beeld aan
+    Tk's standaardvenster; in Spyder (runfile) is dat na een eerdere run een ander,
+    oud venster, en dan geeft het canvas 'image "pyimageN" doesn't exist'."""
     from PIL import Image, ImageTk
     pad = HIER / "branding" / f"{naam}.png"
     if not pad.exists():
@@ -105,7 +109,7 @@ def _logo(naam: str, maat: int):
     afstand = np.sqrt(((a - np.array([43, 53, 65])) ** 2).sum(axis=2))
     alfa = np.clip(afstand / 45.0, 0, 1)
     rgba = np.dstack([a, 255 * alfa]).astype("uint8")
-    return ImageTk.PhotoImage(Image.fromarray(rgba, "RGBA"))
+    return ImageTk.PhotoImage(Image.fromarray(rgba, "RGBA"), master=master)
 
 
 def _mix(a: str, b: str, t: float) -> str:
@@ -143,11 +147,11 @@ def _start_ui(na_start=None):
 
     cv = tk.Canvas(root, bg=PAGINA, highlightthickness=0)
     cv.pack(fill="both", expand=True)
-    beeld = {"kop": _logo("thermopoulos", 92)}
+    beeld = {"kop": _logo("thermopoulos", 92, master=root)}
     RIJEN = (len(KEUZES) + 1) // 2
     LOGO = 118 if RIJEN <= 2 else 92
     for k in staat_k["k"]:
-        beeld[k["sleutel"]] = _logo(k["logo"], LOGO)
+        beeld[k["sleutel"]] = _logo(k["logo"], LOGO, master=root)
     processen: dict[str, subprocess.Popen] = {}
     toestand = {"hover": None}
 

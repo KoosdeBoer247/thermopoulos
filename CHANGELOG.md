@@ -8,6 +8,14 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-08] Start screen: logos bound to their own window
+
+- **Fixed:** in Spyder, a second `runfile` of `thermopoulos_ui.py` stopped
+  with `TclError: image "pyimage7" doesn't exist`. The logos were made without
+  a `master`, so Tk attached them to its default window, which after an earlier
+  run in the same console is an old window. `_logo()` now takes `master=root`.
+- Display only; nothing recomputed.
+
 ## [2026-12-07, evening] Klimatos land-sea transfer: leave-one-year-out check, threshold, fallback fixed
 
 Author's decision, after the independent review's points on the transfer.
