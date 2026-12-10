@@ -32,6 +32,7 @@ SOORTEN = {
     "pyrox": "PYROX bevolkingsgroepen",
     "klimatos": "Klimatos klimaattrend",
     "fitloop": "FIT-loop nagerekend met HESTIA",
+    "fitroute": "FIT-loop met weer langs de GPS-route",
     "groep": "Groep lopers in een gekozen loop (wat-als)",
 }
 
@@ -152,6 +153,12 @@ def maak(bron, vraag_word: bool = True) -> list[str]:
         for x in groep_lopers.maak_uitvoer(g, Path(stam), per_loper=per):
             print(f"  {x}")
             uit.append(str(x))
+    elif soort == "fitroute":
+        import fit_route
+        fit_route.schrijf_figuren(g)
+        docx = fit_route.maak_rapport(g)
+        print(f"  Rapport: {docx}")
+        uit.append(str(docx))
     elif soort == "fitloop":
         import fit_loop
         docx = fit_loop.maak_rapport(g, Path(stam + ".docx"))

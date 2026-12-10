@@ -8,6 +8,32 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-10] FIT · route: supplied watch files with the weather along the GPS route
+
+- **Author's request:** the visual interface must analyse supplied FIT files,
+  with the GPS route linked to the ERA5 hindcast along that route. First case:
+  the three-day Sahara run of a Thermo Clinic participant.
+- **New:** `route_weer.py` (weather per minute from the 0.1° cell the runner
+  was in; cache per cell; land-sea correction skipped without sea within 30 km;
+  retries for dropped connections), `fit_route.py` (effort with surface factor
+  and uphill term, HESTIA with weather per minute, figures, Excel, Word report,
+  report package `fitroute`), `fit_analyse_ui.py` (sixth start-screen card
+  "FIT · ROUTE": several files at once, one tab per day, overview table),
+  `test_fit_route.py`. Details: TECHNICAL_REFERENCE.md §4.6.5.
+- **Changed:** `fit_lezer.lees_fit` gets `met_gps` (default off: clinics
+  unchanged) and keeps the watch temperature as `horloge_temp` (not an air
+  temperature). `hestia_reconstructie.reconstrueer_varianten` gets
+  `weer_minuut` and uses an entered VO2max first; without these arguments
+  runners, walkers and clinics are bit-identical (all tests pass).
+- **Found:** a distance spike on the last minute of a day (316 m in one minute
+  at heart rate 81) gave a cardiac reserve of −26.8 L/min; such minutes are
+  now replaced and counted. In the Sahara days the model sits at its maximum
+  heart rate for up to 47 min in the afternoons while the watch did not, and is
+  10–30 /min too low at rest; reported, not fitted. The time-zone database
+  and the watch both give Morocco UTC+0 for November 2026; the clock in the
+  figures follows that (the weather is matched in UTC, so the physics is not
+  affected).
+
 ## [2026-12-08] Start screen: logos bound to their own window
 
 - **Fixed:** in Spyder, a second `runfile` of `thermopoulos_ui.py` stopped

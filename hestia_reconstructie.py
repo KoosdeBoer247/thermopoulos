@@ -237,24 +237,36 @@ def _maak_band(T: np.ndarray, H: np.ndarray, index) -> pd.DataFrame:
 
 def reconstrueer_varianten(p: Persoon, minuten: pd.DataFrame, weer: pd.DataFrame,
                            start: pd.Timestamp, varianten, vo2max: dict, n_ensemble: int = 50,
-                           seed: int = 42, progress=None) -> dict:
+                           seed: int = 42, progress=None,
+                           weer_minuut: Optional[pd.DataFrame] = None) -> dict:
     """Alle gevraagde varianten. Varianten met dezelfde par-keuze (B2, B3)
     delen dezelfde JOS-3-runs; alleen de definitie van T_rect verschilt.
 
     minuten : DataFrame per minuut (index 0..n-1) met 'snelheid_ms' en 'met'
     weer    : uurweer van de Data Engine (index = lokale tijd)
     vo2max  : {'populatie': x, 'garmin': y | None, 'hestia': z | None}
+              [2026-12-10] optioneel 'ingevoerd' (door de gebruiker opgegeven);
+              die gaat dan voor bij de fitheidsschaling van het leeftijdseffect
+    weer_minuut : [2026-12-10] weer per minuut (kolommen T, RH, MRT, wind_1_5m,
+              index 0..n-1), bijv. langs een GPS-route (route_weer.py). Dan
+              worden weer en start niet gebruikt. Zonder: ongewijzigd.
     """
     met = minuten["met"].to_numpy(dtype=float)
     v = minuten["snelheid_ms"].fillna(0.0).to_numpy(dtype=float)
-    w = weer_per_minuut(weer, start, len(met))
+    if weer_minuut is not None:
+        w = weer_minuut[["T", "RH", "MRT", "wind_1_5m"]].reset_index(drop=True).astype(float)
+        if len(w) != len(met) or w.isna().any().any():
+            raise ValueError("weer_minuut moet per minuut van de registratie een volledige rij hebben.")
+    else:
+        w = weer_per_minuut(weer, start, len(met))
     trk = trekkingen(n_ensemble, seed, p.hitte_gewend)
     centr = Trekking(zweetfactor=0.8)
     # [2026-10-23] age decrement scaled by fitness and heat acclimatisation
     # (jos3_leeftijd.set_person). Fitness: the HESTIA estimate from heart rate
     # and speed, else Garmin, else the population mean (= factor 0 by definition).
     import jos3_leeftijd as _jl
-    _vo2 = vo2max.get("hestia") or vo2max.get("garmin") or vo2max.get("populatie")
+    _vo2 = (vo2max.get("ingevoerd") or vo2max.get("hestia") or vo2max.get("garmin")
+            or vo2max.get("populatie"))
     _jl.set_person(_vo2, p.leeftijd, p.sex, 1.0 if p.hitte_gewend else 0.0)
     uit = {}
     groepen = {}

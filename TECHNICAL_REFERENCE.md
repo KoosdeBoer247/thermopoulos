@@ -2359,6 +2359,58 @@ shift mean. A pre-registered test against field data (first candidate:
 Specht et al. 2025, 32 construction workers, 43 % ≥ 38.0 °C, 4 % ≥ 38.5 °C)
 is still to be written. Test: `tests/test_hestia_werk.py`.
 
+### 4.6.5 FIT · route: a supplied run with the weather along the GPS route [2026-12-10, author's request]
+
+`fit_analyse_ui.py` (start-screen card "FIT · ROUTE") analyses watch files
+someone supplied, for example the three days of a desert stage run. Unlike
+`fit_loop.py` (one weather file, the longest running stretch, clinics with a
+CORE sensor) it keeps the whole recording and the route.
+
+- **GPS only on request.** `fit_lezer.lees_fit(..., met_gps=True)` keeps
+  position (degrees) and absolute altitude; the default (clinic) still drops
+  them. Such an export shows where and when someone ran; the meta data and the
+  screen say so.
+- **Weather along the route** (`route_weer.py`). The route per minute is
+  mapped to 0.1° cells (ERA5-Land, the temperature source of
+  `era5_seamless`). Each visited cell is fetched once from the Data Engine
+  (`fetch_historical_data` + `process_weather_data`, no urban climate, z0 0.03)
+  and cached. Each minute takes the hourly values of its own cell, linearly
+  interpolated in time; cells are not blended, so the weather can step at a
+  cell edge (model choice). The land-sea correction is skipped when no sea lies
+  within 30 km (global-land-mask), since there is nothing to correct. Time
+  zone from the GPS position (timezonefinder), else the watch offset.
+- **Effort** (`fit_route.inspanning`): speed from the distance per minute;
+  Daniels & Gilbert / ACSM walking as in `inspanning_uit_fit`; optional ACSM
+  uphill term (altitude smoothed over 5 min, slope capped at 15 %); a surface
+  factor on the effort above rest (paved 1.0, path 1.1, sand 1.2, loose sand
+  1.5). Model choices, for the author to review.
+- **Distance spikes.** A minute above 3.5 m/s that is more than 2.5 times the
+  median of the five minutes before and after is replaced by that median and
+  counted in the report (found on the last minute of the 18-11 Sahara day:
+  316 m in one minute at heart rate 81, which gave a cardiac reserve of
+  −26.8 L/min).
+- **HESTIA** (`hestia_reconstructie.reconstrueer_varianten`, new argument
+  `weer_minuut`): variant B3, the measured speed, weather per minute; an
+  entered VO2max now takes precedence for the fitness scaling of the age
+  effect (`vo2max['ingevoerd']`). Without `weer_minuut` nothing changes.
+- **Comparison**: heart rate (mean difference, mean absolute difference, and
+  the minutes in which the model sits at its maximum heart rate while the watch
+  stays below 90 % of it); the watch temperature is set beside air and globe
+  temperature as an explanation, not as an air-temperature measurement.
+
+First use (exploratory, not a test): three Sahara days (El Gouera area,
+16–18 Nov 2026, 39–51 km, 9–10 h incl. 2–2.5 h still), runner 33 y, VO2max
+38.7 entered, sand 1.2. Air temperature up to 28.8–30.1 °C, globe up to
+44.6–52.6 °C, the watch up to 39.0–41.1 °C (in the sun on average 8.3–8.6 °C
+above the air, 5–6.6 °C below the globe). Model core up to 38.4–38.7 °C. Mean
+heart-rate difference −2 to +9 /min, but 17–22 /min per minute: in the
+afternoons the model sits at its maximum (185 /min) for up to 47 minutes while
+the watch stayed below 150–165 /min, and at rest the model is 10–30 /min below
+the watch. So the model computes more cardiovascular strain while running and
+less recovery at rest than this runner showed; open whether this is the
+surface factor, the VO2max, or the skin-blood-flow demand of the CVR model in
+the heat. Test: `test_fit_route.py`.
+
 ## 5. Klimatos.ClimateShift — climate-trend analysis
 
 ![Klimatos](branding/klimatos.png){width=1.3in}

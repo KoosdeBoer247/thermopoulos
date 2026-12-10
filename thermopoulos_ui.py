@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-thermopoulos_ui.py -- startscherm voor de vijf visuele UI's
-============================================================
+thermopoulos_ui.py -- startscherm voor de zes visuele UI's
+===========================================================
 
-Eén venster met vijf keuzes; elke keuze opent de bijbehorende UI in een eigen
+Eén venster met zes keuzes; elke keuze opent de bijbehorende UI in een eigen
 venster (eigen proces), en dit startscherm blijft open:
 
   HESTIA · één loper ........ hestia_loper_ui.py
@@ -11,6 +11,7 @@ venster (eigen proces), en dit startscherm blijft open:
   HESTIA · werk ............. hestia_werk_ui.py
   PYROX · hittegolf ......... pyrox_ui.py
   KLIMATOS · klimaat ........ klimatos_ui.py
+  FIT · route ............... fit_analyse_ui.py  [2026-12-10]
 
 De suite zelf blijft ongewijzigd; dit script start alleen de UI-scripts die
 naast de suite staan. Huisstijl en logo's uit branding/.
@@ -43,7 +44,7 @@ DONKERGRIJS = "#6E7D8C"
 VERLOOP = ["#1E7FD8", "#2FA66B", "#F7B733", "#F2611D", "#D62828"]
 
 def keuzes() -> list:
-    """De vijf kaarten in de gekozen taal (opnieuw opgevraagd bij elke taalwissel)."""
+    """De zes kaarten in de gekozen taal (opnieuw opgevraagd bij elke taalwissel)."""
     return [
     dict(sleutel="loper", script="hestia_loper_ui.py", logo="hestia", kleur="#2FA66B",
          label=vt("HESTIA  ·  ÉÉN LOPER", "HESTIA  ·  ONE RUNNER"),
@@ -86,6 +87,15 @@ def keuzes() -> list:
                   "75 years of ERA5: trends in annual maxima, warming stripes, liveability (HEAT-Lim) and "
                   "EHS evolution of a fixed event. With an assessment mode for the coastal correction."),
          tijd=vt("minuten (uren met EHS)", "minutes (hours with EHS)")),
+    dict(sleutel="fitroute", script="fit_analyse_ui.py", logo="hestia", kleur="#B8860B",
+         label=vt("FIT  ·  ROUTE", "FIT  ·  ROUTE"),
+         vraag=vt("Hoe zwaar was deze loop, met het weer langs de route?",
+                  "How hard was this run, with the weather along the route?"),
+         tekst=vt("Aangeleverde FIT-bestanden van een horloge: GPS-route gekoppeld aan de ERA5-hindcast, "
+                  "de loop nagerekend met HESTIA, hartslag van model en horloge naast elkaar.",
+                  "FIT files supplied from a watch: GPS route linked to the ERA5 hindcast, the run recomputed "
+                  "with HESTIA, heart rate of model and watch side by side."),
+         tijd=vt("minuten per dag", "minutes per day")),
     ]
 
 
@@ -334,7 +344,7 @@ def _start_ui(na_start=None):
         root.after(1500, peil)
 
     cv.bind("<Configure>", teken)
-    for _i in range(5):
+    for _i in range(len(staat_k["k"])):
         root.bind(f"<Key-{_i + 1}>", lambda e, i=_i: open_(staat_k["k"][i]))
     root.after(1500, peil)
     if na_start is not None:

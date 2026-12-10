@@ -35,6 +35,7 @@ TESTS = [  # (script, slow?)
     ("test_leefbaarheid_uren.py", False),
     ("test_koude_huid.py", False),
     ("test_fit_loop.py", False),
+    ("test_fit_route.py", False),
     ("test_groep_lopers.py", False),
     ("test_aanmelding.py", False),
     ("test_herladen.py", False),

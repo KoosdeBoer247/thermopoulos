@@ -86,6 +86,9 @@ TOEGESTAAN = {
     "skin_temperature":  "huid_temp",         # deg C (CORE-sensor)
     "core_data_quality": "core_kwaliteit",    # CORE-kwaliteitsindicator
     "heat_strain_index": "core_hsi",          # CORE's eigen hittebelastingsindex
+    # [2026-12-10] sensor in het horloge: opgewarmd door pols en zon, dus geen
+    # luchttemperatuur; alleen ter vergelijking met het weer (fit_route.py)
+    "temperature":       "horloge_temp",      # deg C
 }
 #: Uit 'session' alleen deze samenvattende, niet-herleidbare velden
 SESSIE_TOEGESTAAN = {"sport", "sub_sport", "total_timer_time", "total_distance"}
@@ -161,7 +164,18 @@ def _inspanningsdelen(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(uit)
 
 
-def lees_fit(pad: str | Path, code: str) -> FitRit:
+#: [2026-12-10] Alleen met met_gps=True: positie en absolute hoogte, voor het
+#: weer langs de route (fit_route.py). Standaard blijven ze weg (clinic).
+GPS_VELDEN = {"position_lat": "lat", "position_long": "lon"}
+SEMICIRKEL_NAAR_GRAAD = 180.0 / 2 ** 31
+
+
+def lees_fit(pad: str | Path, code: str, met_gps: bool = False) -> FitRit:
+    """Lees een FIT-bestand. met_gps=False (standaard, clinic): GPS-route en
+    absolute hoogte vallen weg. met_gps=True [2026-12-10, verzoek van de
+    auteur]: de route blijft (kolommen lat, lon in graden, hoogte_abs_m),
+    voor het weer langs de route; het Controleverslag zegt dat. Zo'n export
+    bevat dus waar en wanneer iemand liep."""
     if fitdecode is None:
         raise ImportError("Installeer eerst fitdecode:  pip install fitdecode")
     pad = Path(pad)
@@ -183,6 +197,8 @@ def lees_fit(pad: str | Path, code: str) -> FitRit:
                         d["timestamp"] = fd.value
                     elif fd.name in TOEGESTAAN and fd.value is not None:
                         d[TOEGESTAAN[fd.name]] = fd.value
+                    elif met_gps and fd.name in GPS_VELDEN and fd.value is not None:
+                        d[GPS_VELDEN[fd.name]] = fd.value * SEMICIRKEL_NAAR_GRAAD
                 rijen.append(d)
             elif f.name == "activity":
                 activity = {fd.name: fd.value for fd in f.fields}
@@ -220,6 +236,8 @@ def lees_fit(pad: str | Path, code: str) -> FitRit:
         q = df["core_kwaliteit"]
         df["core_niveau"] = (q % 16).where(q.notna())
         df["core_hartslag_gebruikt"] = (q >= 16).where(q.notna())
+    if met_gps and "hoogte_m" in df:
+        df["hoogte_abs_m"] = df["hoogte_m"]
     # hoogte relatief maken (absolute hoogte + parcours kan een locatie verraden)
     if "hoogte_m" in df and df["hoogte_m"].notna().any():
         df["hoogte_m"] = df["hoogte_m"] - df["hoogte_m"].dropna().iloc[0]
@@ -236,7 +254,8 @@ def lees_fit(pad: str | Path, code: str) -> FitRit:
     for bericht in sorted(gezien):
         velden = sorted(gezien[bericht])
         if bericht == "record":
-            over = sorted(v for v in velden if v in TOEGESTAAN or v == "timestamp")
+            over = sorted(v for v in velden if v in TOEGESTAAN or v == "timestamp"
+                          or (met_gps and v in GPS_VELDEN))
         elif bericht == "session":
             over = sorted(v for v in velden if v in SESSIE_TOEGESTAAN)
         elif bericht == "unknown_140":
@@ -258,6 +277,7 @@ def lees_fit(pad: str | Path, code: str) -> FitRit:
 
     meta = {
         "code": code,
+        "gps_overgenomen": bool(met_gps and "lat" in df and df["lat"].notna().any()),
         "datum": start_lokaal.strftime("%Y-%m-%d"),
         "starttijd_lokaal_afgerond": start_lokaal.strftime("%H:%M"),
         "utc_offset_uur": round(offset.total_seconds() / 3600, 2),
@@ -290,6 +310,10 @@ def lees_fit(pad: str | Path, code: str) -> FitRit:
             waarsch.append("meer dan 10% van de tijd kwaliteit 'slecht' of 'ongeldig'")
         meta["core_waarschuwing"] = "; ".join(waarsch) if waarsch else "geen"
 
+    if meta["gps_overgenomen"]:
+        meta["start_utc"] = t0.strftime("%Y-%m-%d %H:%M:%S")
+        meta["gps_let_op"] = ("GPS-route overgenomen voor het weer langs de route: deze export "
+                              "laat zien waar en wanneer gelopen is; niet doorsturen zonder toestemming")
     # per minuut
     pm = df.assign(minuut=(df.t_s // 60).astype(int)).groupby("minuut").agg(
         {c: "mean" for c in df.columns if c not in ("t_s", "t_min")})
