@@ -589,7 +589,8 @@ def samenvatting_regels(g: dict) -> list:
         f"Etappe: {_k(e['afstand_km'], 1)} km in {u(e['duur_min'])}, waarvan {u(e['stilstand_min'])} stil.",
         f"Hitte: lucht tot {_k(w['T_max'])} °C in de schaduw, in de zon (bolthermometer) tot {_k(w['bol_max'])} °C, "
         f"WBGT tot {_k(w['WBGT_max'])} °C. {u(rood)} met WBGT 23 of hoger (rode of zwarte vlag voor wedstrijden).",
-        f"Lichaam (model): kerntemperatuur tot {_k(m['kern_max'], 1)} °C (95 % van de runs tot "
+        f"Lichaam (model, {g['opties']['n_ensemble']} runs met wisselende aannames, zie hoofdstuk 4): "
+        f"kerntemperatuur tot {_k(m['kern_max'], 1)} °C (95 % van de runs tot "
         f"{_k(m['kern_max_hi'], 1)} °C), {u(kz[2] + kz[3])} boven 38,5 °C. Laagste hartreserve "
         f"{_k(m['co_reserve_min'], 1)} L/min; {u(krap)} onder 2 L/min.",
         (f"Vocht (model): zweten tot ongeveer {_k(zweet_max, 1)} liter per uur; gedronken {_k(drank / 1000, 1)} liter "
@@ -681,9 +682,22 @@ def maak_rapport(g: dict, pad=None) -> Path:
           "ervaart; dat zit in het model in de straling (bolthermometer, MRT), niet in de luchttemperatuur.")
 
     doc.add_heading("4. HESTIA: de loop nagerekend", 1)
-    P(f"HESTIA kreeg per minuut de gemeten snelheid (ook wandelen en stilstaan) en het weer van de plek. "
-      f"Variant {g['variant']}, {o['n_ensemble']} runs met andere aannames over zon/schaduw, windrichting, "
-      f"weer ter plekke en zweetsnelheid.")
+    P(f"HESTIA kreeg per minuut de gemeten snelheid (ook wandelen en stilstaan) en het weer van de plek "
+      f"(variant {g['variant']}).")
+    # [2026-12-11] uitleg van de herhaalde runs voor de lezer
+    vr = np.array(m.get("vocht_pct_runs") or [np.nan])
+    P(f"Dezelfde loper, dezelfde route en hetzelfde tempo zijn {o['n_ensemble']} keer doorgerekend. Bij elke run "
+      "verschuiven de dingen die we niet precies weten een beetje, door toeval gekozen binnen een redelijke marge: "
+      "de luchttemperatuur ter plekke (gemiddeld ±1 °C), de luchtvochtigheid (±5 procentpunt), hoeveel van de tijd "
+      "de loper in de zon of in de schaduw liep, uit welke richting de wind kwam ten opzichte van de looprichting, "
+      "wat extra kleding tijdens stilstand, en hoeveel deze persoon zweet. Zo voorkomt het rapport dat één "
+      "toevallige aanname de uitkomst bepaalt. De centrale run gebruikt de waarden zonder afwijkingen; de band "
+      "'95 % van de runs' laat zien waar de uitkomst ligt als die onzekerheden meetellen. Een smalle band betekent "
+      "dat de uitkomst weinig van die aannames afhangt; een brede band dat hij er gevoelig voor is.")
+    P(f"Wat níet varieert: de loper zelf (lengte, gewicht, leeftijd, VO2max), de gemeten snelheid en de opgegeven "
+      f"hoeveelheid drinken. Hartslag, hartreserve en het netto vochttekort komen uit de centrale run. Het "
+      f"zweetverlies loopt over de runs van {_k(np.nanpercentile(vr, 2.5), 1)} tot {_k(np.nanpercentile(vr, 97.5), 1)} % "
+      "van het lichaamsgewicht (95 %).", i=True)
     T([["Hoogste kerntemperatuur", f"{_k(m['kern_max'], 2)} °C (95 %: {_k(m['kern_max_lo'], 2)} – {_k(m['kern_max_hi'], 2)})"],
        *[[f"Minuten ≥ {_k(gr, 1)} °C (centrale run)", str(n)] for gr, n in m["minuten_boven"].items()],
        ["Zweetverlies (model)", f"{_k(m['vocht_pct'], 1)} % van het lichaamsgewicht"],
@@ -867,6 +881,9 @@ def maak_overzicht(gs: list, uitmap, code: Optional[str] = None) -> dict:
         f"Hoogste kerntemperatuur (model): {_k(df.loc[i_kern, 'kern_max'], 1)} °C op {df.loc[i_kern, 'datum']}.",
         f"Laagste hartreserve (model): {_k(df.loc[i_res, 'co_reserve_min'], 1)} L/min op {df.loc[i_res, 'datum']}.",
         f"Grootste netto vochttekort (model): {_k(df.loc[i_nt, 'netto_pct'], 1)} % op {df.loc[i_nt, 'datum']}.",
+        f"Elke dag is {gs[0]['opties']['n_ensemble']} keer doorgerekend met kleine, toevallige verschuivingen in "
+        "weer ter plekke, zon of schaduw, wind en zweten; de band bij de kerntemperatuur laat die spreiding zien "
+        "(uitleg in de dagrapporten, hoofdstuk 4).",
         "Let op: elke dag is los gerekend, met een uitgeruste loper met een normale vochtbalans aan de start. "
         "Vermoeidheid, slecht slapen en een vochttekort dat van de ene dag naar de volgende meegaat zitten er "
         "niet in. Bij een etappeloop is de werkelijke belasting op dag 2 en 3 daardoor eerder hoger dan hier staat.",

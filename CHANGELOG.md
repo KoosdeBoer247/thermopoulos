@@ -8,6 +8,19 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-11] FIT · route: the repeated runs explained in the report
+
+- **Author's question:** does the report say that the model runs the same
+  runner several times to absorb chance? It said so in one short sentence
+  only. Chapter 4 now explains in plain words that the same runner, route and
+  pace are run N times with small random shifts in local air temperature
+  (SD 1 °C), humidity (5 %-points), sun/shade, wind direction, extra clothing
+  at rest and sweat rate; what the central run and the 95 % band mean; what is
+  not varied (the runner, the measured speed, the stated drinking); that heart
+  rate, cardiac reserve and net deficit come from the central run; and the
+  95 % range of sweat loss over the runs. The summary and the multi-day
+  overview point to it. No calculation changed.
+
 ## [2026-12-11] FIT · route: summary, heat zones, sweat versus drinking, multi-day overview
 
 - **Author's request** (four additions to the reports):
