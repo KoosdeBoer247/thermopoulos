@@ -203,7 +203,9 @@ def hartslag(p: Persoon, snaps: list, vo2max: float) -> pd.DataFrame:
     uit = []
     for s in snaps:
         st = cvr.compute_step(s)
-        uit.append({"minuut": s.t_min, "hr": float(st.HR), "co_reserve": float(st.CO_reserve)})
+        uit.append({"minuut": s.t_min, "hr": float(st.HR), "co_reserve": float(st.CO_reserve),
+                    # [2026-12-11] voor de figuur hartreserve: vraag en plafond (in de hitte, met vochttekort)
+                    "co_vraag": float(st.CO_demand), "co_max": float(st.CO_max)})
     return pd.DataFrame(uit).set_index("minuut")
 
 

@@ -428,7 +428,8 @@ def _start_ui(na_start=None):
             sub = ttk.Notebook(tab)
             sub.pack(fill="both", expand=True)
             for naam, maak, maat in ((vt("Verloop", "Time course"), fr.figuur_verloop, (9, 6.5)),
-                                     (vt("Route", "Route"), fr.figuur_route, (9, 6.5))):
+                                     (vt("Route", "Route"), fr.figuur_route, (9, 6.5)),
+                                     (vt("Hartreserve", "Cardiac reserve"), fr.figuur_hartreserve, (9, 6.5))):
                 fr_ = ttk.Frame(sub)
                 sub.add(fr_, text=naam)
                 fig = Figure(figsize=maat)

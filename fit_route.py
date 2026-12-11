@@ -216,6 +216,9 @@ def _samenvatting(rit, route, weer, cellen, ins, rec, vo2, vo2_toel, persoon, p,
     for b, h in rc.hr.items():
         t[f"model_hartslag_{b}"] = h["hr"]
         t[f"model_co_reserve_{b}"] = h["co_reserve"]
+        if "co_vraag" in h:
+            t[f"model_co_vraag_{b}"] = h["co_vraag"]
+            t[f"model_co_max_{b}"] = h["co_max"]
 
     beweegt = t["snelheid_ms"] >= WANDEL_MS
     hr_m = t["hartslag"] if "hartslag" in t else pd.Series(np.nan, index=t.index)
@@ -403,10 +406,51 @@ def figuur_verloop(g: dict, fig=None):
     return fig
 
 
+def figuur_hartreserve(g: dict, fig=None):
+    """[2026-12-11] Twee panelen: wat het hart moet pompen tegen wat het in de hitte kan, en de
+    reserve daartussen (CO_reserve = plafond - vraag). Alles model; niets hiervan is gemeten.
+    Getoond als lopend gemiddelde over 5 minuten (wisselen tussen lopen en wandelen maakt de
+    minuutwaarden onrustig); het laagste minuutpunt staat als stip."""
+    import matplotlib.dates as mdates
+    t = g["tijdreeks"]
+    bron = g["vo2max_bron"]
+    x = pd.DatetimeIndex(t["tijd_lokaal"])
+    glad = lambda k: t[k].rolling(5, center=True, min_periods=1).mean()
+    fig = fig if fig is not None else _figuur(11, 8)
+    axs = fig.subplots(2, 1, sharex=True, gridspec_kw={"height_ratios": [1.2, 1]})
+    a = axs[0]
+    if f"model_co_max_{bron}" in t:
+        mx, vr = glad(f"model_co_max_{bron}"), glad(f"model_co_vraag_{bron}")
+        a.fill_between(x, vr, mx, where=mx >= vr, color="#1baf7a", alpha=0.18, lw=0, label="reserve")
+        a.plot(x, mx, color="#d03b3b", lw=2.2, label="plafond: wat het hart maximaal kan")
+        a.plot(x, vr, color="#2a78d6", lw=1.8, label="vraag: spieren + huid + rest")
+        a.set_ylim(0, float(np.nanmax(mx)) * 1.08)
+    a.set_ylabel("hartminuutvolume (L/min)")
+    a.set_title("Hartreserve (model): hoeveel ruimte het hart nog heeft", pad=34)
+    a.legend(fontsize=10, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
+    a = axs[1]
+    r = glad(f"model_co_reserve_{bron}")
+    a.fill_between(x, r, 0, where=r >= 0, color="#1baf7a", alpha=0.3, lw=0, label="ruimte over")
+    a.fill_between(x, r, 0, where=r < 0, color="#d03b3b", alpha=0.4, lw=0, label="vraag groter dan plafond")
+    a.plot(x, r, color="#2c2c2a", lw=1.6)
+    a.axhline(0, color="#d03b3b", lw=1.2)
+    rm = t[f"model_co_reserve_{bron}"]
+    i = int(np.nanargmin(rm.to_numpy()))
+    a.plot([x[i]], [rm.iat[i]], "o", color="#d03b3b", ms=6, label=f"laagste minuut: {rm.iat[i]:.1f}".replace(".", ","))
+    a.set_ylim(min(-1.0, float(rm.min()) - 0.5), None)
+    a.set_ylabel("hartreserve (L/min)")
+    a.legend(fontsize=10, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
+    a.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    a.set_xlabel(f"lokale tijd ({g['tz']}); lopend gemiddelde over 5 minuten")
+    fig.set_layout_engine("tight")
+    return fig
+
+
 def schrijf_figuren(g: dict) -> dict:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     uit = {}
-    for naam, maak in (("route", figuur_route), ("verloop", figuur_verloop)):
+    for naam, maak in (("route", figuur_route), ("verloop", figuur_verloop),
+                       ("hartreserve", figuur_hartreserve)):
         fig = maak(g)
         FigureCanvasAgg(fig)
         pad = Path(g["stam"] + f"_{naam}.png")
@@ -542,6 +586,30 @@ def maak_rapport(g: dict, pad=None) -> Path:
         if f and Path(f).exists():
             doc.add_picture(f, width=Cm(16.5))
             P(kop, i=True)
+
+    # [2026-12-11] hartreserve met uitleg voor de lezer
+    f = g.get("figuren", {}).get("hartreserve")
+    if f and Path(f).exists():
+        doc.add_heading("Hartreserve: hoeveel ruimte het hart nog heeft", 2)
+        P("Bij inspanning in de hitte moet het hart twee dingen tegelijk doen: bloed naar de werkende spieren "
+          "pompen, en bloed naar de huid om warmte kwijt te raken. Wat het hart per minuut rondpompt heet het "
+          "hartminuutvolume. Het model rekent uit hoeveel daarvan nodig is (de vraag) en hoeveel het hart op dat "
+          "moment maximaal kan (het plafond). Het verschil is de hartreserve.")
+        P("Het plafond is niet vast. Het zakt naarmate het lichaam warmer wordt en naarmate iemand meer vocht "
+          "verliest: bij uitdroging is er minder bloed, het hart vult zich minder goed en pompt per slag minder. "
+          "De vraag stijgt bij zwaardere inspanning en bij meer huiddoorbloeding in de hitte.")
+        P("Zo lees je de figuur. Groen: er is ruimte over; het lichaam kan de inspanning en de warmteafgifte "
+          "allebei aan. Dicht bij nul: het hart zit aan zijn grens; meer inspanning of meer warmte kan niet meer "
+          "allebei bediend worden. Rood (onder nul): het model rekent meer vraag dan het hart kan leveren. Een "
+          "echt lichaam kan dat niet volhouden: het gaat vertragen, of de doorbloeding van huid of spieren schiet "
+          "tekort, met risico op uitputting of flauwvallen, vooral bij een stilstand direct na de inspanning.")
+        P(f"Laagste hartreserve deze etappe: {_k(m['co_reserve_min'], 2)} L/min. Ter vergelijking: in rust heeft "
+          "een volwassene meestal 10 à 20 L/min reserve.")
+        doc.add_picture(f, width=Cm(16.5))
+        P("Figuur 3. Hartreserve volgens het model, als lopend gemiddelde over 5 minuten; de stip is de laagste "
+          "minuut. Dit is geen meting: het is berekend uit de inspanning, "
+          "het weer, de lichaamskenmerken, de VO2max en het netto vochttekort. Hoe goed het klopt hangt vooral af "
+          "van de VO2max en van hoeveel er gedronken is.", i=True)
 
     doc.add_heading("5. Wat deze berekening niet meeneemt", 1)
     for t in ["Een rugzak of extra bepakking (verhoogt de inspanning; kies dan een hogere ondergrondfactor of "

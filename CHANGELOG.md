@@ -8,6 +8,18 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-11] FIT · route: figure of the cardiac reserve, with an explanation
+
+- **Author's request:** the reports get a figure of CO_reserve with an
+  explanation for the reader. Figure 3 shows the cardiac-output demand
+  (muscles, skin, rest) against the ceiling in the heat (which falls with
+  warming and fluid deficit) and the reserve between them; 5-minute running
+  mean, the lowest minute as a dot. The report explains in plain words what
+  demand, ceiling and reserve mean and how to read green, near zero and red.
+  Also a tab "Hartreserve" in the FIT · ROUTE window.
+- `hestia_reconstructie.hartslag` also returns CO_demand and CO_max (as the
+  CVR module computes them); no calculation changed.
+
 ## [2026-12-11] FIT · route: sweat loss and net fluid deficit shown apart
 
 - **Fixed (label):** the report and screen called the sweat loss "fluid loss"
