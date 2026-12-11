@@ -161,6 +161,11 @@ def _start_ui(na_start=None):
             self.v_hitte = tk.BooleanVar(value=False)
             ttk.Checkbutton(g, text=vt("Aan warmte gewend", "Heat acclimatised"),
                             variable=self.v_hitte).grid(row=5, column=0, columnspan=2, sticky="w")
+            # [2026-12-11] vrije toelichting: waar komen VO2max en drinken vandaan (komt in het rapport)
+            ttk.Label(f, text=vt("Toelichting op de invoer (komt in het rapport)",
+                                 "Note on the inputs (goes into the report)")).pack(anchor="w", pady=(6, 0))
+            self.txt_toel = tk.Text(f, height=3, width=34, wrap="word", font=("TkDefaultFont", LETTER - 1))
+            self.txt_toel.pack(fill="x")
 
             f = ug.sectie(L, vt("Model", "Model"), "model", LETTER)
             g = ttk.Frame(f); g.pack(fill="x")
@@ -229,6 +234,15 @@ def _start_ui(na_start=None):
                 self.tv.heading(c, text=h)
                 self.tv.column(c, width=ug.px(r, breed.get(c, 80)), minwidth=ug.px(r, 60), anchor="center")
             self.tv.pack(fill="x", padx=6, pady=6)
+            # [2026-12-11] overzichtsrapport voor meerdere dagen
+            kb = ttk.Frame(ov); kb.pack(fill="x", padx=6)
+            self.knop_ov = ttk.Button(kb, text=vt("Overzichtsrapport (alle dagen)", "Overview report (all days)"),
+                                      command=self._maak_overzicht, state="disabled")
+            self.knop_ov.pack(side="left")
+            self.ov_rapport = None
+            self.knop_ov_open = ttk.Button(kb, text=vt("Overzicht openen", "Open overview"),
+                                           command=lambda: self.ov_rapport and _open(self.ov_rapport), state="disabled")
+            self.knop_ov_open.pack(side="left", padx=4)
             self.ov_tekst = tk.Text(ov, height=12, wrap="word", font=("TkDefaultFont", LETTER - 1),
                                     relief="flat", bg="#fbfbfa")
             self.ov_tekst.pack(fill="both", expand=True, padx=6, pady=(0, 6))
@@ -290,6 +304,7 @@ def _start_ui(na_start=None):
                 "hitte_gewend": bool(self.v_hitte.get()), "vo2max": self._getal("vo2max"),
                 "hr_max": self._getal("hr_max"), "hr_rust": self._getal("hr_rust"),
                 "drank_ml": self._getal("drank_ml"),
+                "toelichting": self.txt_toel.get("1.0", "end").strip() or None,
             }
 
         # ----------------------------------------------------------- rekenen
@@ -314,6 +329,8 @@ def _start_ui(na_start=None):
             self.stop.clear()
             self.knop.config(state="disabled")
             self.resultaten = []
+            if hasattr(self, "knop_ov"):
+                self.knop_ov.config(state="disabled"); self.knop_ov_open.config(state="disabled")
             for i in self.tv.get_children():
                 self.tv.delete(i)
             for t in self.nb.tabs()[1:]:
@@ -363,6 +380,9 @@ def _start_ui(na_start=None):
                                                        f"Done: {len(self.resultaten)} file(s). Output in "
                                                        f"{self.v['uitmap'].get()}"))
                         self._overzicht_tekst()
+                        if len(self.resultaten) >= 2:
+                            self.knop_ov.config(state="normal")
+                            self._maak_overzicht()
             except queue.Empty:
                 pass
             if self.root.winfo_exists():
@@ -429,7 +449,9 @@ def _start_ui(na_start=None):
             sub.pack(fill="both", expand=True)
             for naam, maak, maat in ((vt("Verloop", "Time course"), fr.figuur_verloop, (9, 6.5)),
                                      (vt("Route", "Route"), fr.figuur_route, (9, 6.5)),
-                                     (vt("Hartreserve", "Cardiac reserve"), fr.figuur_hartreserve, (9, 6.5))):
+                                     (vt("Hartreserve", "Cardiac reserve"), fr.figuur_hartreserve, (9, 6.5)),
+                                     (vt("Hittezones", "Heat zones"), fr.figuur_zones, (9, 4.6)),
+                                     (vt("Zweten/drinken", "Sweat/drink"), fr.figuur_vocht, (9, 5))):
                 fr_ = ttk.Frame(sub)
                 sub.add(fr_, text=naam)
                 fig = Figure(figsize=maat)
@@ -437,6 +459,20 @@ def _start_ui(na_start=None):
                 c = FigureCanvasTkAgg(fig, master=fr_)
                 c.get_tk_widget().pack(fill="both", expand=True)
                 c.draw_idle()
+
+        def _maak_overzicht(self):
+            """[2026-12-11] Eén rapport over alle geanalyseerde dagen."""
+            if len(self.resultaten) < 2:
+                return
+            try:
+                uit = fr.maak_overzicht(self.resultaten, self.v["uitmap"].get(),
+                                        code=self.v["code"].get().strip() or None)
+                self.ov_rapport = uit["rapport"]
+                self.knop_ov_open.config(state="normal")
+                self.lbl_status.config(text=vt(f"Overzichtsrapport: {Path(uit['rapport']).name}",
+                                               f"Overview report: {Path(uit['rapport']).name}"))
+            except Exception as fout:
+                messagebox.showerror("FIT", vt(f"Overzicht mislukt:\n{fout}", f"Overview failed:\n{fout}"))
 
         def _overzicht_tekst(self):
             if not self.resultaten:

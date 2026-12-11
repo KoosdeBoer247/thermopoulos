@@ -115,6 +115,18 @@ try:
 except ValueError:
     check("te kort weer wordt geweigerd", True)
 
+# ---- [2026-12-11] zones, vocht per uur, samenvatting, overzicht
+wz = fr.zone_minuten(pd.Series([10, 17.9, 18, 22.9, 23, 27.9, 28, 35]), fr.WBGT_ZONES)
+check("WBGT-zones: ondergrens telt mee", wz == [2, 2, 2, 2], str(wz))
+t_ = pd.DataFrame({"tijd_lokaal": pd.date_range("2026-11-17 07:30", periods=150, freq="min", tz=tz),
+                   "model_vocht_pct": np.linspace(0, 3.0, 150)})
+g_ = {"tijdreeks": t_, "persoon": {"gewicht_kg": 80, "drank_ml": 1500}}
+vu = fr.vocht_per_uur(g_)
+check("zweet per uur telt op tot het totaal", abs(vu["zweet_l"].sum() - 3.0 * 80 / 100) < 1e-6)
+check("drinken per uur telt op tot het opgegeven volume", abs(vu["drink_l"].sum() - 1.5) < 1e-6)
+check("netto tekort nooit negatief", bool((vu["netto_pct_eind"] >= 0).all()))
+check("netto tekort aan het eind klopt", abs(vu["netto_pct_eind"].iat[-1] - (3.0 - 150 / 80) ) < 0.01)
+
 # ---- echt bestand (optioneel)
 pad = os.environ.get("FIT_TEST_BESTAND")
 if pad and Path(pad).is_file():

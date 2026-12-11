@@ -8,6 +8,31 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-11] FIT · route: summary, heat zones, sweat versus drinking, multi-day overview
+
+- **Author's request** (four additions to the reports):
+  1. "In het kort" on the first page: six factual lines (stage, heat, body
+     according to the model, fluid, heart rate, what was measured and what
+     computed).
+  2. Time in heat: minutes per WBGT flag (ACSM road races, Armstrong et al.
+     2007: green < 18, yellow 18–23, red 23–28, black >= 28 °C, black as
+     elsewhere in the suite) and per model core zone (< 38, 38–38.5,
+     38.5–39.5, >= 39.5 °C), as horizontal bars.
+  3. Sweat (model) versus drinking per clock hour, with the cumulative net
+     deficit (drinking spread evenly, as the CVR module assumes; a surplus is
+     not counted as deficit). The text says that metabolic water and water
+     from glycogen are not included, so the real deficit in long events is
+     smaller.
+  4. Overview report for several days (`maak_overzicht`): Word, figure and
+     Excel with time per WBGT flag, peak core with 95 % band, lowest cardiac
+     reserve and fluid per day. States that each day is computed separately
+     (no carry-over of fatigue or fluid deficit). In the window it is made
+     automatically after analysing two or more files; buttons to remake and
+     open it.
+- Also: a free-text field "Toelichting op de invoer" that is printed in the
+  report; tabs "Hittezones" and "Zweten/drinken" per day. No calculation
+  changed. Tests added to `test_fit_route.py`.
+
 ## [2026-12-11] FIT · route: figure of the cardiac reserve, with an explanation
 
 - **Author's request:** the reports get a figure of CO_reserve with an

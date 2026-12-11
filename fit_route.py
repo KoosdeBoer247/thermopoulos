@@ -54,6 +54,38 @@ HELLING_VENSTER_MIN = 5
 WANDEL_MS, LOOP_MS, MET_STIL = 0.3, 1.8, 1.5
 GRENZEN_KERN = (38.5, 39.5, 40.5)
 
+# [2026-12-11] zones voor de staafjes "tijd in hitte"
+# WBGT: vlaggen van ACSM voor wegwedstrijden (Armstrong e.a. 2007), zoals elders in de suite (zwart vanaf 28)
+WBGT_ZONES = ((-99, 18, "groen: onder 18 °C", "#1baf7a"), (18, 23, "geel: 18–23 °C", "#e6a700"),
+              (23, 28, "rood: 23–28 °C", "#d03b3b"), (28, 99, "zwart: 28 °C en hoger", "#2c2c2a"))
+# kern (model, centrale run)
+KERN_ZONES = ((-99, 38.0, "onder 38,0 °C", "#9fd4c0"), (38.0, 38.5, "38,0–38,5 °C", "#e6a700"),
+              (38.5, 39.5, "38,5–39,5 °C", "#eb6834"), (39.5, 99, "39,5 °C en hoger", "#d03b3b"))
+
+
+def zone_minuten(reeks: pd.Series, zones) -> list:
+    """Minuten per zone (onder- en bovengrens: ondergrens telt mee)."""
+    v = pd.Series(reeks, dtype=float)
+    return [int(((v >= lo) & (v < hi)).sum()) for lo, hi, _, _ in zones]
+
+
+def vocht_per_uur(g: dict) -> pd.DataFrame:
+    """[2026-12-11] Zweetverlies (model) en drinken per klokuur, in liter; netto tekort cumulatief in %.
+    Drinken wordt gelijk over de etappe verdeeld, zoals de CVR-module het rekent."""
+    t = g["tijdreeks"]
+    kg = float(g["persoon"]["gewicht_kg"])
+    zweet_l = np.clip(np.diff(np.r_[0.0, t["model_vocht_pct"].to_numpy()]), 0, None) * kg / 100.0
+    drank_l = float(g["persoon"].get("drank_ml") or 0.0) / 1000.0
+    per_min_drink = drank_l / max(len(t), 1)
+    d = pd.DataFrame({"zweet_l": zweet_l, "drink_l": per_min_drink},
+                     index=pd.DatetimeIndex(t["tijd_lokaal"]))
+    uur = d.resample("1h").sum()
+    uur["minuten"] = d["zweet_l"].resample("1h").count()
+    cum = (d["zweet_l"] - d["drink_l"]).cumsum() / kg * 100.0
+    uur["netto_pct_eind"] = cum.resample("1h").last().clip(lower=0.0)   # een overschot telt niet als tekort
+    return uur
+
+
 
 @dataclass
 class Opties:
@@ -446,11 +478,64 @@ def figuur_hartreserve(g: dict, fig=None):
     return fig
 
 
+def figuur_zones(g: dict, fig=None):
+    """[2026-12-11] Tijd in hitte: minuten per WBGT-vlag en per kernzone (model), als liggende staven."""
+    t = g["tijdreeks"]
+    fig = fig if fig is not None else _figuur(11, 4.6)
+    axs = fig.subplots(2, 1)
+    for a, reeks, zones, titel in ((axs[0], t["weer_WBGT"], WBGT_ZONES, "WBGT langs de route (vlaggen ACSM)"),
+                                   (axs[1], t["model_kern"], KERN_ZONES, "Kerntemperatuur (model, centrale run)")):
+        mins = zone_minuten(reeks, zones)
+        links = 0
+        for (lo, hi, lab, kl), mn in zip(zones, mins):
+            if mn:
+                a.barh(0, mn, left=links, color=kl, height=0.6, label=lab)
+                if mn >= 25:
+                    a.text(links + mn / 2, 0, f"{mn // 60}:{mn % 60:02d}", ha="center", va="center", fontsize=11,
+                           color="white" if kl in ("#d03b3b", "#2c2c2a", "#eb6834") else "#2c2c2a")
+            links += mn
+        a.set_yticks([]); a.set_xlim(0, max(links, 1))
+        a.set_title(titel, fontsize=12, loc="left")
+        a.legend(fontsize=10, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.18), frameon=False)
+        a.grid(False)
+        a.set_xticks([])
+        for sp in ("top", "right", "left", "bottom"):
+            a.spines[sp].set_visible(False)
+    fig.set_layout_engine("tight")
+    return fig
+
+
+def figuur_vocht(g: dict, fig=None):
+    """[2026-12-11] Zweten tegenover drinken per uur, met het netto tekort."""
+    uur = vocht_per_uur(g)
+    fig = fig if fig is not None else _figuur(11, 5)
+    a = fig.subplots(1, 1)
+    x = np.arange(len(uur))
+    # deels gevulde uren omrekenen naar liter per uur
+    schaal = 60.0 / uur["minuten"].clip(lower=1)
+    a.bar(x - 0.2, uur["zweet_l"] * schaal, width=0.4, color="#2a78d6", label="zweten (model)")
+    a.bar(x + 0.2, uur["drink_l"] * schaal, width=0.4, color="#1baf7a",
+          label="drinken (opgegeven, gelijk verdeeld)" if g["persoon"].get("drank_ml") else "drinken (niet opgegeven)")
+    a.set_xticks(x); a.set_xticklabels([i.strftime("%H") + "u" for i in uur.index])
+    a.set_ylabel("liter per uur")
+    a2 = a.twinx()
+    a2.plot(x, uur["netto_pct_eind"], color="#d03b3b", lw=2, marker="o", label="netto tekort (rechts)")
+    a2.set_ylabel("netto tekort (% lichaamsgewicht)", color="#d03b3b")
+    a2.set_ylim(min(0, float(uur["netto_pct_eind"].min()) - 0.5), max(2.5, float(uur["netto_pct_eind"].max()) * 1.2))
+    a2.axhline(2, color="#d03b3b", lw=0.8, ls=":")
+    a2.grid(False)
+    h1, l1 = a.get_legend_handles_labels(); h2, l2 = a2.get_legend_handles_labels()
+    a.legend(h1 + h2, l1 + l2, fontsize=10, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
+    a.set_title("Zweten tegenover drinken, per uur", pad=30)
+    fig.set_layout_engine("tight")
+    return fig
+
+
 def schrijf_figuren(g: dict) -> dict:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     uit = {}
     for naam, maak in (("route", figuur_route), ("verloop", figuur_verloop),
-                       ("hartreserve", figuur_hartreserve)):
+                       ("hartreserve", figuur_hartreserve), ("zones", figuur_zones), ("vocht", figuur_vocht)):
         fig = maak(g)
         FigureCanvasAgg(fig)
         pad = Path(g["stam"] + f"_{naam}.png")
@@ -486,6 +571,41 @@ def _k(x, n=1, teken=False):
     return (f"{x:+.{n}f}" if teken else f"{x:.{n}f}").replace(".", ",")
 
 
+def samenvatting_regels(g: dict) -> list:
+    """[2026-12-11] Vijf à zes regels voor de eerste pagina: feiten, geen oordeel."""
+    e, w, m, h = g["etappe"], g["weer"], g["model"], g["hartslag"]
+    t = g["tijdreeks"]
+    wz = zone_minuten(t["weer_WBGT"], WBGT_ZONES)
+    rood = wz[2] + wz[3]
+    kz = zone_minuten(t["model_kern"], KERN_ZONES)
+    res = t[f"model_co_reserve_{g['vo2max_bron']}"]
+    krap = int((res < 2.0).sum())
+    uur = vocht_per_uur(g)
+    sch = 60.0 / uur["minuten"].clip(lower=1)
+    zweet_max = float((uur["zweet_l"] * sch).max())
+    drank = g["persoon"].get("drank_ml")
+    u = lambda mn: f"{mn // 60} u {mn % 60:02d} min"
+    r = [
+        f"Etappe: {_k(e['afstand_km'], 1)} km in {u(e['duur_min'])}, waarvan {u(e['stilstand_min'])} stil.",
+        f"Hitte: lucht tot {_k(w['T_max'])} °C in de schaduw, in de zon (bolthermometer) tot {_k(w['bol_max'])} °C, "
+        f"WBGT tot {_k(w['WBGT_max'])} °C. {u(rood)} met WBGT 23 of hoger (rode of zwarte vlag voor wedstrijden).",
+        f"Lichaam (model): kerntemperatuur tot {_k(m['kern_max'], 1)} °C (95 % van de runs tot "
+        f"{_k(m['kern_max_hi'], 1)} °C), {u(kz[2] + kz[3])} boven 38,5 °C. Laagste hartreserve "
+        f"{_k(m['co_reserve_min'], 1)} L/min; {u(krap)} onder 2 L/min.",
+        (f"Vocht (model): zweten tot ongeveer {_k(zweet_max, 1)} liter per uur; gedronken {_k(drank / 1000, 1)} liter "
+         f"(opgegeven). Netto tekort aan het eind {_k(m.get('netto_pct', m['vocht_pct']), 1)} % van het lichaamsgewicht."
+         if drank else
+         f"Vocht (model): zweten tot ongeveer {_k(zweet_max, 1)} liter per uur; drinken niet opgegeven, dus het "
+         f"tekort van {_k(m['vocht_pct'], 1)} % is een bovengrens."),
+        (f"Hartslag: het model ligt gemiddeld {_k(abs(h['bias']), 0)} slagen per minuut "
+         f"{'onder' if h['bias'] < 0 else 'boven'} het horloge; per minuut wijkt het gemiddeld {_k(h['mae'], 0)} slagen af "
+         "(meer na pauzes en vertragen, waar het model te snel herstelt)."),
+        "Gemeten: route, snelheid, hoogte, hartslag en de temperatuur van het horloge. Berekend: het weer (ERA5), "
+        "de kerntemperatuur, de hartreserve en het vochtverlies.",
+    ]
+    return r
+
+
 def maak_rapport(g: dict, pad=None) -> Path:
     from docx import Document
     from docx.shared import Pt, Cm
@@ -514,6 +634,16 @@ def maak_rapport(g: dict, pad=None) -> Path:
     P(f"Gemaakt met de HESTIA-PYROX-Klimatos-suite op {datetime.now():%d-%m-%Y}. Weer: ERA5-hindcast "
       "(Open-Meteo, era5_seamless) per roostercel langs de GPS-route. De loper staat onder een code.", i=True)
     P("Dit rapport is een modelberekening, geen medisch advies.", i=True)
+
+    # [2026-12-11] samenvatting op de eerste pagina
+    doc.add_heading("In het kort", 1)
+    for regel in samenvatting_regels(g):
+        doc.add_paragraph(regel, style="List Bullet")
+    for naam, kop in (("zones", "Tijd in hitte: hoeveel van de dag in welke zone zat (WBGT boven, model-kern onder)."),):
+        f = g.get("figuren", {}).get(naam)
+        if f and Path(f).exists():
+            doc.add_picture(f, width=Cm(16.5))
+            P(kop, i=True)
 
     doc.add_heading("1. De etappe", 1)
     T([["Start – eind (lokale tijd)", f"{g['start']} – {g['eind']} ({g['tz']})"],
@@ -570,6 +700,8 @@ def maak_rapport(g: dict, pad=None) -> Path:
        ["VO2max gebruikt", f"{_k(vo[bron], 1)} mL/kg/min ({bron})"]])
     P("VO2max-bronnen: " + "; ".join(f"{k} {_k(v, 1)}" for k, v in vo.items()) +
       f". Uit de route: {g['vo2max_route_toelichting']}.", i=True)
+    if ps.get("toelichting"):          # [2026-12-11] vrije toelichting op de invoer (gebruiker)
+        P("Toelichting op de invoer: " + str(ps["toelichting"]))
     if h.get("model_op_max_min"):
         P(f"Het model zet de hartslag {h['model_op_max_min']} minuten (bijna) op het maximum van "
           f"{_k(h['model_max'], 0)} /min; het horloge kwam {h.get('gemeten_boven_90pct_max_min', 0)} minuten boven "
@@ -611,6 +743,20 @@ def maak_rapport(g: dict, pad=None) -> Path:
           "het weer, de lichaamskenmerken, de VO2max en het netto vochttekort. Hoe goed het klopt hangt vooral af "
           "van de VO2max en van hoeveel er gedronken is.", i=True)
 
+    # [2026-12-11] zweten tegenover drinken
+    f = g.get("figuren", {}).get("vocht")
+    if f and Path(f).exists():
+        doc.add_heading("Zweten en drinken", 2)
+        P("Het model rekent per minuut hoeveel vocht het lichaam door zweten verliest. De blauwe staven tonen dat "
+          "per uur, de groene wat er gedronken is (als één totaal opgegeven en gelijk over de dag verdeeld). De rode "
+          "lijn is het netto tekort: wat er sinds de start meer gezweet dan gedronken is, als percentage van het "
+          "lichaamsgewicht. Boven ongeveer 2 % (stippellijn) gaan bij korte inspanning in de hitte hartslag en "
+          "kerntemperatuur merkbaar omhoog. Bij urenlange inspanning ligt dat minder scherp: het lichaam maakt "
+          "zelf water vrij uit brandstof en glycogeen, en dat zit niet in deze berekening, zodat het echte tekort "
+          "kleiner is dan de rode lijn.")
+        doc.add_picture(f, width=Cm(16.5))
+        P("Figuur 4. Zweten (model) tegenover drinken per uur, en het netto tekort.", i=True)
+
     doc.add_heading("5. Wat deze berekening niet meeneemt", 1)
     for t in ["Een rugzak of extra bepakking (verhoogt de inspanning; kies dan een hogere ondergrondfactor of "
               "geef het gewicht inclusief bepakking op).",
@@ -624,6 +770,131 @@ def maak_rapport(g: dict, pad=None) -> Path:
         doc.add_paragraph(t, style="List Bullet")
     doc.save(pad)
     return pad
+
+
+# -----------------------------------------------------------------------------
+# [2026-12-11] Overzicht van meerdere dagen (etappeloop)
+# -----------------------------------------------------------------------------
+def figuur_overzicht(gs: list, fig=None):
+    """Vier panelen per dag: tijd per WBGT-vlag, kern (model) met band, laagste hartreserve, netto tekort."""
+    gs = sorted(gs, key=lambda g: g["datum"])
+    lab = [f"{int(g['datum'][8:10])}-{int(g['datum'][5:7])}" for g in gs]
+    x = np.arange(len(gs))
+    fig = fig if fig is not None else _figuur(11, 9)
+    axs = fig.subplots(2, 2)
+    a = axs[0, 0]
+    onder = np.zeros(len(gs))
+    for i, (lo, hi, l, kl) in enumerate(WBGT_ZONES):
+        v = np.array([zone_minuten(g["tijdreeks"]["weer_WBGT"], WBGT_ZONES)[i] for g in gs]) / 60.0
+        a.bar(x, v, bottom=onder, color=kl, label=l, width=0.6)
+        onder += v
+    a.set_xticks(x); a.set_xticklabels(lab); a.set_ylabel("uren"); a.set_title("Tijd per WBGT-vlag", loc="left", pad=40)
+    a.set_xlim(-0.6, len(gs) - 0.4)
+    a.legend(fontsize=9, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
+    a = axs[0, 1]
+    km = [g["model"]["kern_max"] for g in gs]
+    lo = [g["model"]["kern_max_lo"] for g in gs]
+    hi = [g["model"]["kern_max_hi"] for g in gs]
+    a.errorbar(x, km, yerr=[np.array(km) - np.array(lo), np.array(hi) - np.array(km)], fmt="o", color="#2a78d6",
+               capsize=6, ms=8, lw=2)
+    for gr, kl in zip(GRENZEN_KERN, ("#e6a700", "#eb6834", "#d03b3b")):
+        a.axhline(gr, color=kl, lw=1, ls=":")
+    a.set_xticks(x); a.set_xticklabels(lab); a.set_ylabel("°C")
+    a.set_title("Hoogste kern (model) en 95 %-band", loc="left", pad=40)
+    a.set_xlim(-0.5, len(gs) - 0.5)
+    a = axs[1, 0]
+    r = [g["model"]["co_reserve_min"] for g in gs]
+    a.bar(x, r, color=["#d03b3b" if v < 0 else "#1baf7a" for v in r], width=0.6)
+    a.axhline(0, color="#d03b3b", lw=1.2)
+    a.set_xticks(x); a.set_xticklabels(lab); a.set_ylabel("L/min"); a.set_title("Laagste hartreserve (model)", loc="left")
+    a = axs[1, 1]
+    nt = [g["model"].get("netto_pct", g["model"]["vocht_pct"]) for g in gs]
+    zw = [g["model"]["vocht_pct"] for g in gs]
+    a.bar(x - 0.18, zw, width=0.36, color="#2a78d6", label="zweetverlies")
+    a.bar(x + 0.18, nt, width=0.36, color="#d03b3b", label="netto tekort")
+    a.axhline(2, color="#d03b3b", lw=0.8, ls=":")
+    a.set_xticks(x); a.set_xticklabels(lab); a.set_ylabel("% lichaamsgewicht")
+    a.set_title("Vocht (model)", loc="left"); a.legend(fontsize=9)
+    fig.set_layout_engine("tight")
+    return fig
+
+
+def maak_overzicht(gs: list, uitmap, code: Optional[str] = None) -> dict:
+    """Overzichtsrapport (Word + figuur + Excel) voor meerdere dagen van één loper."""
+    from docx import Document
+    from docx.shared import Pt, Cm
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    gs = sorted(gs, key=lambda g: g["datum"])
+    code = code or gs[0]["code"]
+    uitmap = Path(uitmap); uitmap.mkdir(parents=True, exist_ok=True)
+    stam = uitmap / f"FITroute_{code}_overzicht_{gs[0]['datum']}_{gs[-1]['datum']}"
+    fig = figuur_overzicht(gs); FigureCanvasAgg(fig)
+    fpad = Path(str(stam) + ".png"); fig.savefig(fpad, dpi=130)
+
+    rijen = []
+    for g in gs:
+        e, w, m, h = g["etappe"], g["weer"], g["model"], g["hartslag"]
+        wz = zone_minuten(g["tijdreeks"]["weer_WBGT"], WBGT_ZONES)
+        rijen.append({
+            "datum": g["datum"], "start": g["start"], "eind": g["eind"],
+            "afstand_km": round(e["afstand_km"], 1), "duur_min": e["duur_min"], "stil_min": e["stilstand_min"],
+            "lucht_max": round(w["T_max"], 1), "bol_max": round(w["bol_max"], 1), "WBGT_max": round(w["WBGT_max"], 1),
+            "WBGT_23plus_min": wz[2] + wz[3], "kern_max": round(m["kern_max"], 2),
+            "kern_max_hi": round(m["kern_max_hi"], 2), "kern_38_5plus_min": int((g["tijdreeks"]["model_kern"] >= 38.5).sum()),
+            "co_reserve_min": round(m["co_reserve_min"], 2), "zweet_pct": round(m["vocht_pct"], 1),
+            "netto_pct": round(m.get("netto_pct", m["vocht_pct"]), 1),
+            "hr_gemeten_gem": round(h["gemeten_gem"]), "hr_bias": round(h["bias"], 1), "hr_mae": round(h["mae"], 1),
+        })
+    df = pd.DataFrame(rijen)
+    xpad = Path(str(stam) + ".xlsx"); df.to_excel(xpad, index=False)
+
+    doc = Document()
+    st = doc.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(12)
+    for sec in doc.sections:
+        sec.left_margin = sec.right_margin = Cm(2.0)
+    P = lambda t, i=False: doc.add_paragraph().add_run(t).__setattr__("italic", i)
+    doc.add_heading(f"Loper {code}: {len(gs)} dagen van {gs[0]['datum']} tot {gs[-1]['datum']}", 0)
+    P(f"Overzicht gemaakt met de HESTIA-PYROX-Klimatos-suite op {datetime.now():%d-%m-%Y}. Per dag staat er een "
+      "apart rapport met de details. Dit is een modelberekening, geen medisch advies.", True)
+    doc.add_heading("In het kort", 1)
+    tot_km = df["afstand_km"].sum(); tot_min = int(df["duur_min"].sum())
+    i_kern = int(df["kern_max"].idxmax()); i_res = int(df["co_reserve_min"].idxmin()); i_nt = int(df["netto_pct"].idxmax())
+    for regel in [
+        f"Samen {_k(tot_km, 1)} km in {tot_min // 60} u {tot_min % 60:02d} min.",
+        f"Heetste dag: {df.loc[df['WBGT_max'].idxmax(), 'datum']} (WBGT tot {_k(df['WBGT_max'].max())} °C); "
+        f"in totaal {int(df['WBGT_23plus_min'].sum()) // 60} u {int(df['WBGT_23plus_min'].sum()) % 60:02d} min met "
+        "WBGT 23 of hoger.",
+        f"Hoogste kerntemperatuur (model): {_k(df.loc[i_kern, 'kern_max'], 1)} °C op {df.loc[i_kern, 'datum']}.",
+        f"Laagste hartreserve (model): {_k(df.loc[i_res, 'co_reserve_min'], 1)} L/min op {df.loc[i_res, 'datum']}.",
+        f"Grootste netto vochttekort (model): {_k(df.loc[i_nt, 'netto_pct'], 1)} % op {df.loc[i_nt, 'datum']}.",
+        "Let op: elke dag is los gerekend, met een uitgeruste loper met een normale vochtbalans aan de start. "
+        "Vermoeidheid, slecht slapen en een vochttekort dat van de ene dag naar de volgende meegaat zitten er "
+        "niet in. Bij een etappeloop is de werkelijke belasting op dag 2 en 3 daardoor eerder hoger dan hier staat.",
+    ]:
+        doc.add_paragraph(regel, style="List Bullet")
+    doc.add_picture(str(fpad), width=Cm(16.5))
+    P("Figuur. Per dag: tijd per WBGT-vlag (ACSM, wegwedstrijden), hoogste kerntemperatuur (model, met 95 % van "
+      "de runs), laagste hartreserve (model) en het vochtverlies (model). Gestippeld: kern 38,5 / 39,5 / 40,5 °C en "
+      "een netto tekort van 2 %.", True)
+    doc.add_heading("Per dag", 1)
+    kop = ["Datum", "Km", "Duur", "Lucht max", "WBGT max", "Kern max", "Reserve min", "Netto vocht", "HR model−horloge"]
+    tb = doc.add_table(rows=1, cols=len(kop)); tb.style = "Light Grid Accent 1"
+    for i, k in enumerate(kop):
+        tb.rows[0].cells[i].text = k
+    for r in rijen:
+        c = tb.add_row().cells
+        for i, v in enumerate([r["datum"][5:], _k(r["afstand_km"], 1), f"{r['duur_min'] // 60}:{r['duur_min'] % 60:02d}",
+                               _k(r["lucht_max"]), _k(r["WBGT_max"]), _k(r["kern_max"], 1), _k(r["co_reserve_min"], 1),
+                               _k(r["netto_pct"], 1) + " %", f"{_k(r['hr_bias'], 0, True)} (±{_k(r['hr_mae'], 0)})"]):
+            c[i].text = v
+    doc.add_paragraph()
+    ps = gs[0]["persoon"]
+    P(f"Invoer: {ps.get('geslacht')}, {ps.get('leeftijd')} jaar, {ps.get('lengte_cm')} cm, {ps.get('gewicht_kg')} kg; "
+      f"VO2max {_k(gs[0]['vo2max'][gs[0]['vo2max_bron']], 1)} ({gs[0]['vo2max_bron']}); ondergrond "
+      f"{gs[0]['opties'].get('ondergrond')}; drinken "
+      + (f"{_k(ps['drank_ml'] / 1000, 1)} liter per etappe." if ps.get("drank_ml") else "niet opgegeven."), True)
+    dpad = Path(str(stam) + ".docx"); doc.save(dpad)
+    return {"rapport": str(dpad), "figuur": str(fpad), "excel": str(xpad)}
 
 
 def maak_uitvoer(g: dict) -> dict:
