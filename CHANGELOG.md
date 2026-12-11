@@ -8,6 +8,21 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-11] FIT · route: sweat loss and net fluid deficit shown apart
+
+- **Fixed (label):** the report and screen called the sweat loss "fluid loss"
+  and said drinking was included. The number is the sweat loss (as at the
+  clinic, where weight loss plus drinking is compared); drinking only entered
+  the cardiovascular model. Report, tile and table now show the sweat loss and
+  the net deficit (sweat − drunk, spread evenly as in the CVR). No calculation
+  changed.
+- **Found (Sahara days, exploratory):** without drinking the model heart rate
+  pointed to a higher VO2max (45); with 4.5 L per stage the model heart rate
+  falls 10–20 /min and the clinic value 38.7 fits best. In the model heart rate
+  responds more to the fluid deficit than to VO2max, so without a known fluid
+  intake VO2max cannot be read from heart rate. The model core temperature does
+  not change with the fluid deficit; recorded as open.
+
 ## [2026-12-10] FIT · route: supplied watch files with the weather along the GPS route
 
 - **Author's request:** the visual interface must analyse supplied FIT files,

@@ -273,6 +273,11 @@ def _samenvatting(rit, route, weer, cellen, ins, rec, vo2, vo2_toel, persoon, p,
             "kern_max_hi": float(t["model_kern_hi"].max()),
             "minuten_boven": {g: int((kern >= g).sum()) for g in GRENZEN_KERN},
             "vocht_pct": float(t["model_vocht_pct"].iat[-1]),
+            # [2026-12-11] vocht_pct is het zweetverlies (zoals bij de clinic: gewichtsverlies + drinken).
+            # Het netto tekort trekt het gedronken volume eraf (gelijk verdeeld, zoals de CVR het rekent).
+            "drank_pct": float(persoon.get("drank_ml") or 0.0) / 1000.0 / float(persoon["gewicht_kg"]) * 100.0,
+            "netto_pct": max(0.0, float(t["model_vocht_pct"].iat[-1])
+                             - float(persoon.get("drank_ml") or 0.0) / 1000.0 / float(persoon["gewicht_kg"]) * 100.0),
             "vocht_pct_runs": [float(x) for x in rc.vocht_pct_runs],
             "co_reserve_min": float(t[f"model_co_reserve_{bron}"].min()),
         },
@@ -507,9 +512,10 @@ def maak_rapport(g: dict, pad=None) -> Path:
       f"weer ter plekke en zweetsnelheid.")
     T([["Hoogste kerntemperatuur", f"{_k(m['kern_max'], 2)} °C (95 %: {_k(m['kern_max_lo'], 2)} – {_k(m['kern_max_hi'], 2)})"],
        *[[f"Minuten ≥ {_k(gr, 1)} °C (centrale run)", str(n)] for gr, n in m["minuten_boven"].items()],
-       ["Vochtverlies (model)", f"{_k(m['vocht_pct'], 1)} % van het lichaamsgewicht"
-                                + (f", gedronken {ps.get('drank_ml'):.0f} ml meegerekend" if ps.get("drank_ml") else
-                                   ", zonder drinken (niet opgegeven)")],
+       ["Zweetverlies (model)", f"{_k(m['vocht_pct'], 1)} % van het lichaamsgewicht"],
+       ["Netto vochttekort (model)", (f"{_k(m.get('netto_pct', m['vocht_pct']), 1)} % (gedronken "
+                                      f"{ps.get('drank_ml'):.0f} ml = {_k(m.get('drank_pct', 0), 1)} %)")
+        if ps.get("drank_ml") else f"{_k(m['vocht_pct'], 1)} %, zonder drinken (niet opgegeven)"],
        ["Laagste hartreserve (model)", f"{_k(m['co_reserve_min'], 2)} L/min"]])
     doc.add_heading("Hartslag: model en meting", 2)
     vo, bron = g["vo2max"], g["vo2max_bron"]

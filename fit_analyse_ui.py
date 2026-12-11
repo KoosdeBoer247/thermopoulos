@@ -222,7 +222,7 @@ def _start_ui(na_start=None):
             kop = (vt("Datum", "Date"), "Code", "km", vt("Duur", "Duration"), vt("Stil (min)", "Still (min)"),
                    vt("Lucht max", "Air max"), "WBGT max", vt("Horloge max", "Watch max"),
                    vt("Kern max (model)", "Core max (model)"), vt("HR model−meting", "HR model−measured"),
-                   vt("Vocht %", "Fluid %"))
+                   vt("Netto vocht %", "Net fluid %"))
             self.tv = ttk.Treeview(ov, columns=kol, show="headings", height=8)
             breed = {"kern": 150, "hr": 130, "horloge": 105, "datum": 100}
             for c, h in zip(kol, kop):
@@ -376,7 +376,7 @@ def _start_ui(na_start=None):
                 f"{e['duur_min'] // 60}:{e['duur_min'] % 60:02d}", e["stilstand_min"],
                 nl(w["T_max"], 1), nl(w["WBGT_max"], 1), nl(ho.get("max", float("nan")), 1),
                 f"{nl(m['kern_max'], 2)} ({nl(m['kern_max_lo'], 1)}–{nl(m['kern_max_hi'], 1)})",
-                f"{nl(h['bias'], 0)} (±{nl(h['mae'], 0)})", nl(m["vocht_pct"], 1)))
+                f"{nl(h['bias'], 0)} (±{nl(h['mae'], 0)})", nl(m.get("netto_pct", m["vocht_pct"]), 1)))
             tab = ttk.Frame(self.nb)
             self.nb.add(tab, text=f"{g['datum']} · {g['code']}")
             kop = ttk.Frame(tab)
@@ -412,9 +412,12 @@ def _start_ui(na_start=None):
                            f"mean; per minute ±{nl(h['mae'], 0)}. Model {h.get('model_op_max_min', 0)} min "
                            f"at its maximum"),
                  "kleur": "#1baf7a"},
-                {"titel": vt("Vochtverlies (model)", "Fluid loss (model)"), "waarde": f"{nl(m['vocht_pct'], 1)} %",
-                 "sub": vt("met opgegeven drinken" if g["persoon"].get("drank_ml") else "zonder drinken",
-                           "with stated drinking" if g["persoon"].get("drank_ml") else "without drinking"),
+                {"titel": vt("Netto vochttekort (model)", "Net fluid deficit (model)"),
+                 "waarde": f"{nl(m.get('netto_pct', m['vocht_pct']), 1)} %",
+                 "sub": vt(f"zweet {nl(m['vocht_pct'], 1)} % − gedronken {nl(m.get('drank_pct', 0), 1)} %"
+                           if g["persoon"].get("drank_ml") else "zonder drinken (niet opgegeven)",
+                           f"sweat {nl(m['vocht_pct'], 1)} % − drunk {nl(m.get('drank_pct', 0), 1)} %"
+                           if g["persoon"].get("drank_ml") else "without drinking (not stated)"),
                  "kleur": "#4a3aa7"},
             ], vt(f"Weer: {len(w['cellen'])} roostercel(len), kustcorrectie: "
                   f"{w['cellen'][0]['kustcorrectie'] if w['cellen'] else '–'}. VO2max {g['vo2max_bron']} "
