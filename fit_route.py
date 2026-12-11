@@ -96,6 +96,8 @@ class Opties:
     seed: int = 42
     varianten: tuple = ("B3",)
     cache: Optional[str] = None      # cachemap voor het weer per cel
+    kaart: bool = True               # [2026-12-11] echte kaart onder de route (tegels van internet, bewaard)
+    kaartbron: str = "osm"           # "osm" of "opentopomap"
 
 
 # -----------------------------------------------------------------------------
@@ -531,11 +533,146 @@ def figuur_vocht(g: dict, fig=None):
     return fig
 
 
+# -----------------------------------------------------------------------------
+# [2026-12-11] Echte kaart onder de route
+# -----------------------------------------------------------------------------
+KAART_HAAL = None      # testen: een functie url -> bytes; None = internet
+
+
+def _kaart_cache(g: dict) -> Path:
+    return Path(g["stam"]).parent / "kaart_cache"
+
+
+def _kaart_voor(lat, lon, g: dict) -> Optional[dict]:
+    import kaart_tegels as kt
+    o = g.get("opties", {})
+    if not o.get("kaart", True):
+        return None
+    try:
+        return kt.kaart_beeld(float(np.nanmin(lat)), float(np.nanmax(lat)), float(np.nanmin(lon)),
+                              float(np.nanmax(lon)), cache=_kaart_cache(g), bron=o.get("kaartbron", "osm"),
+                              haal=KAART_HAAL)
+    except Exception:
+        return None
+
+
+def _assen_kaart(ax, xs, ys, kaart):
+    """Zelfde uitsnede met en zonder kaart; zonder kaart een lichte achtergrond met een melding."""
+    import kaart_tegels as kt
+    dx = (np.nanmax(xs) - np.nanmin(xs)) or 1000.0
+    dy = (np.nanmax(ys) - np.nanmin(ys)) or 1000.0
+    m = 0.08 * max(dx, dy)
+    xlim = (np.nanmin(xs) - m, np.nanmax(xs) + m)
+    ylim = (np.nanmin(ys) - m, np.nanmax(ys) + m)
+    if kaart is not None:
+        kt.teken_achtergrond(ax, kaart, xlim, ylim)
+    else:
+        ax.set_facecolor("#f4f3ee"); ax.set_xlim(*xlim); ax.set_ylim(*ylim); ax.set_aspect("equal")
+        ax.text(0.5, 0.01, "kaart niet beschikbaar (geen internetverbinding of kaartdienst weigerde)",
+                transform=ax.transAxes, ha="center", va="bottom", fontsize=9, color="#888")
+    ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
+    # schaalstreep (mercator-meters zijn op deze breedte cos(lat) keer te groot)
+    lat_mid = math.degrees(2 * math.atan(math.exp(np.nanmean(ys) / kt.R)) - math.pi / 2)
+    schaal = math.cos(math.radians(lat_mid))
+    echt = (xlim[1] - xlim[0]) * schaal
+    stap = next(v for v in (100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000) if v >= echt / 6)
+    x0, y0 = xlim[0] + 0.04 * (xlim[1] - xlim[0]), ylim[0] + 0.05 * (ylim[1] - ylim[0])
+    ax.plot([x0, x0 + stap / schaal], [y0, y0], color="#2c2c2a", lw=4, solid_capstyle="butt", zorder=11)
+    ax.text(x0 + stap / schaal / 2, y0 + 0.015 * (ylim[1] - ylim[0]),
+            f"{stap // 1000} km" if stap >= 1000 else f"{stap} m", ha="center", va="bottom", fontsize=10,
+            zorder=11, bbox=dict(facecolor="white", alpha=0.7, lw=0, pad=1))
+
+
+def _coord(lat: float, lon: float) -> str:
+    """52,123° N 4,567° O / 29,800° N 6,150° W."""
+    return (f"{abs(lat):.3f}° {'N' if lat >= 0 else 'Z'}, {abs(lon):.3f}° {'O' if lon >= 0 else 'W'}"
+            .replace(".", ","))
+
+
+def figuur_kaart(g: dict, fig=None):
+    """Route van één dag op een echte kaart, gekleurd naar WBGT, met start, einde en de hele uren."""
+    import kaart_tegels as kt
+    t = g["tijdreeks"].dropna(subset=["lat", "lon"])
+    xs, ys = kt.naar_mercator(t["lat"].to_numpy(), t["lon"].to_numpy())
+    kaart = _kaart_voor(t["lat"], t["lon"], g)
+    dx, dy = (np.ptp(xs) or 1.0), (np.ptp(ys) or 1.0)
+    fig = fig if fig is not None else _figuur(10, float(np.clip(10 * dy / dx + 0.8, 4.0, 10.0)))
+    ax = fig.subplots(1, 1)
+    _assen_kaart(ax, xs, ys, kaart)
+    ax.plot(xs, ys, color="white", lw=5.5, zorder=4, solid_capstyle="round")
+    sc = ax.scatter(xs, ys, c=t["weer_WBGT"], cmap="YlOrRd", s=9, zorder=5, vmin=15, vmax=30)
+    from mpl_toolkits.axes_grid1 import make_axes_locatable
+    cax = make_axes_locatable(ax).append_axes("right", size="2.5%", pad=0.1)
+    fig.colorbar(sc, cax=cax, label="WBGT (°C)")
+    lok = pd.DatetimeIndex(t["tijd_lokaal"])
+    heel = np.where((lok.minute == 0) & (np.arange(len(lok)) > 5) & (np.arange(len(lok)) < len(lok) - 5))[0]
+    for i in heel:
+        ax.annotate(lok[i].strftime("%H"), (xs[i], ys[i]), xytext=(0, 9), textcoords="offset points",
+                    ha="center", fontsize=9, zorder=7,
+                    bbox=dict(boxstyle="round,pad=0.15", facecolor="white", alpha=0.8, lw=0))
+        ax.plot(xs[i], ys[i], "o", ms=4, color="#2c2c2a", zorder=6)
+    ax.plot(xs[0], ys[0], "o", ms=11, color="#1baf7a", mec="white", mew=2, zorder=8)
+    ax.plot(xs[-1], ys[-1], "s", ms=10, color="#d03b3b", mec="white", mew=2, zorder=8)
+    ax.set_title(f"Route {g['datum']}: start {g['start']} (groen), einde {g['eind']} (rood); "
+                 f"getallen = hele uren", fontsize=12)
+    fig.set_layout_engine("tight")
+    return fig
+
+
+def figuur_kaart_overzicht(gs: list, fig=None):
+    """Het hele parcours van alle dagen op één kaart, met de etappepunten."""
+    import kaart_tegels as kt
+    gs = sorted(gs, key=lambda g: g["datum"])
+    kleuren = ["#2a78d6", "#eb6834", "#1baf7a", "#8e44ad", "#d03b3b", "#2c2c2a", "#e6a700"]
+    lat = np.concatenate([g["tijdreeks"]["lat"].dropna().to_numpy() for g in gs])
+    lon = np.concatenate([g["tijdreeks"]["lon"].dropna().to_numpy() for g in gs])
+    xs_all, ys_all = kt.naar_mercator(lat, lon)
+    kaart = _kaart_voor(lat, lon, gs[0])
+    dx, dy = (np.ptp(xs_all) or 1.0), (np.ptp(ys_all) or 1.0)
+    fig = fig if fig is not None else _figuur(10, float(np.clip(10 * dy / dx + 1.2, 4.5, 10.0)))
+    ax = fig.subplots(1, 1)
+    _assen_kaart(ax, xs_all, ys_all, kaart)
+    punten = []          # (x, y, label)
+    for k, g in enumerate(gs):
+        t = g["tijdreeks"].dropna(subset=["lat", "lon"])
+        xs, ys = kt.naar_mercator(t["lat"].to_numpy(), t["lon"].to_numpy())
+        kl = kleuren[k % len(kleuren)]
+        ax.plot(xs, ys, color="white", lw=6, zorder=4, solid_capstyle="round")
+        ax.plot(xs, ys, color=kl, lw=3, zorder=5, solid_capstyle="round",
+                label=f"etappe {k + 1}: {int(g['datum'][8:10])}-{int(g['datum'][5:7])}, "
+                      f"{_k(g['etappe']['afstand_km'], 1)} km")
+        punten.append((xs[0], ys[0], "start", k))
+        punten.append((xs[-1], ys[-1], "eind", k))
+    # etappepunten: einde van etappe k en start van k+1 samen als ze binnen 2 km liggen
+    getekend = []
+    for x, y, soort, k in punten:
+        lab = f"S{k + 1}" if soort == "start" else f"F{k + 1}"
+        samen = [i for i, (gx, gy, gl) in enumerate(getekend) if math.hypot(gx - x, gy - y) * math.cos(
+            math.radians(np.nanmean(lat))) < 2000]
+        if samen:
+            i = samen[0]
+            gx, gy, gl = getekend[i]
+            getekend[i] = (gx, gy, gl + "/" + lab)
+        else:
+            getekend.append((x, y, lab))
+    for x, y, lab in getekend:
+        ax.plot(x, y, "o", ms=12, color="#2c2c2a", mec="white", mew=2, zorder=8)
+        ax.annotate(lab, (x, y), xytext=(10, 8), textcoords="offset points", fontsize=11, fontweight="bold",
+                    zorder=9, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.85, lw=0))
+    totaal = sum(g["etappe"]["afstand_km"] for g in gs)
+    ax.set_title(f"Parcours: {len(gs)} etappes, samen {_k(totaal, 1)} km. S = start, F = finish van een etappe",
+                 fontsize=12)
+    ax.legend(fontsize=10, loc="upper center", bbox_to_anchor=(0.5, -0.01), ncol=min(len(gs), 3), frameon=False)
+    fig.set_layout_engine("tight")
+    return fig
+
+
 def schrijf_figuren(g: dict) -> dict:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     uit = {}
     for naam, maak in (("route", figuur_route), ("verloop", figuur_verloop),
-                       ("hartreserve", figuur_hartreserve), ("zones", figuur_zones), ("vocht", figuur_vocht)):
+                       ("hartreserve", figuur_hartreserve), ("zones", figuur_zones), ("vocht", figuur_vocht),
+                       ("kaart", figuur_kaart)):
         fig = maak(g)
         FigureCanvasAgg(fig)
         pad = Path(g["stam"] + f"_{naam}.png")
@@ -640,7 +777,9 @@ def maak_rapport(g: dict, pad=None) -> Path:
     doc.add_heading("In het kort", 1)
     for regel in samenvatting_regels(g):
         doc.add_paragraph(regel, style="List Bullet")
-    for naam, kop in (("zones", "Tijd in hitte: hoeveel van de dag in welke zone zat (WBGT boven, model-kern onder)."),):
+    for naam, kop in (("kaart", "De route op de kaart, gekleurd naar de WBGT van het moment; de getallen zijn de hele "
+                                "uren (lokale tijd)."),
+                      ("zones", "Tijd in hitte: hoeveel van de dag in welke zone zat (WBGT boven, model-kern onder)."),):
         f = g.get("figuren", {}).get(naam)
         if f and Path(f).exists():
             doc.add_picture(f, width=Cm(16.5))
@@ -844,6 +983,10 @@ def maak_overzicht(gs: list, uitmap, code: Optional[str] = None) -> dict:
     stam = uitmap / f"FITroute_{code}_overzicht_{gs[0]['datum']}_{gs[-1]['datum']}"
     fig = figuur_overzicht(gs); FigureCanvasAgg(fig)
     fpad = Path(str(stam) + ".png"); fig.savefig(fpad, dpi=130)
+    kpad = None
+    if all("lat" in g["tijdreeks"] for g in gs):
+        kf = figuur_kaart_overzicht(gs); FigureCanvasAgg(kf)
+        kpad = Path(str(stam) + "_kaart.png"); kf.savefig(kpad, dpi=130)
 
     rijen = []
     for g in gs:
@@ -889,6 +1032,16 @@ def maak_overzicht(gs: list, uitmap, code: Optional[str] = None) -> dict:
         "niet in. Bij een etappeloop is de werkelijke belasting op dag 2 en 3 daardoor eerder hoger dan hier staat.",
     ]:
         doc.add_paragraph(regel, style="List Bullet")
+    if kpad is not None:
+        doc.add_picture(str(kpad), width=Cm(16.5))
+        etappes = []
+        for k, g in enumerate(gs):
+            t = g["tijdreeks"].dropna(subset=["lat", "lon"])
+            etappes.append(f"etappe {k + 1} ({g['datum']}): {_k(g['etappe']['afstand_km'], 1)} km, start "
+                           f"{g['start']} bij {_coord(t['lat'].iat[0], t['lon'].iat[0])}, finish {g['eind']} bij "
+                           f"{_coord(t['lat'].iat[-1], t['lon'].iat[-1])}")
+        P("Het parcours. S1, S2 … zijn de starts, F1, F2 … de finishes van de etappes; een finish en de volgende "
+          "start binnen 2 km van elkaar staan als één punt (bijvoorbeeld F1/S2). " + "; ".join(etappes) + ".", True)
     doc.add_picture(str(fpad), width=Cm(16.5))
     P("Figuur. Per dag: tijd per WBGT-vlag (ACSM, wegwedstrijden), hoogste kerntemperatuur (model, met 95 % van "
       "de runs), laagste hartreserve (model) en het vochtverlies (model). Gestippeld: kern 38,5 / 39,5 / 40,5 °C en "
@@ -911,7 +1064,7 @@ def maak_overzicht(gs: list, uitmap, code: Optional[str] = None) -> dict:
       f"{gs[0]['opties'].get('ondergrond')}; drinken "
       + (f"{_k(ps['drank_ml'] / 1000, 1)} liter per etappe." if ps.get("drank_ml") else "niet opgegeven."), True)
     dpad = Path(str(stam) + ".docx"); doc.save(dpad)
-    return {"rapport": str(dpad), "figuur": str(fpad), "excel": str(xpad)}
+    return {"rapport": str(dpad), "figuur": str(fpad), "kaart": str(kpad) if kpad else None, "excel": str(xpad)}
 
 
 def maak_uitvoer(g: dict) -> dict:

@@ -8,6 +8,28 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-11] FIT · route: the route on a real map
+
+- **Author's request:** a real map with the route in the reports, and in the
+  summary the whole course with the stage points.
+- **New `kaart_tegels.py`:** fetches map tiles (default OpenStreetMap;
+  option OpenTopoMap) for the area of the route, stitches them and returns an
+  image in Web-Mercator metres; tiles are cached in `kaart_cache` next to the
+  output, at most 64 tiles per map, with a recognisable User-Agent and the
+  attribution "© OpenStreetMap-bijdragers" on every map (OSM tile policy:
+  light, non-commercial use). Without internet the map falls back to a plain
+  background with a note; nothing else fails.
+- **Day report:** the route on the map directly under "In het kort",
+  coloured by WBGT, start (green) and finish (red), full hours marked, scale
+  bar. Also a tab "Kaart" in the window.
+- **Overview report:** the whole course in the summary, one colour per stage,
+  stage points S1, F1/S2 … (a finish and the next start within 2 km merge),
+  total distance, and per stage start and finish time and position.
+- Tile maths tested (a point lands at the right fraction of its tile), the
+  fallback and the cache too (`test_fit_route.py`). Real tiles could not be
+  fetched in the development environment (map servers blocked there), so the
+  first run with real tiles is on the author's PC.
+
 ## [2026-12-11] FIT · route: the repeated runs explained in the report
 
 - **Author's question:** does the report say that the model runs the same

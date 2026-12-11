@@ -447,7 +447,8 @@ def _start_ui(na_start=None):
                   f"{nl(g['vo2max'][g['vo2max_bron']], 1)}."))
             sub = ttk.Notebook(tab)
             sub.pack(fill="both", expand=True)
-            for naam, maak, maat in ((vt("Verloop", "Time course"), fr.figuur_verloop, (9, 6.5)),
+            for naam, maak, maat in ((vt("Kaart", "Map"), fr.figuur_kaart, (9, 6.5)),
+                                     (vt("Verloop", "Time course"), fr.figuur_verloop, (9, 6.5)),
                                      (vt("Route", "Route"), fr.figuur_route, (9, 6.5)),
                                      (vt("Hartreserve", "Cardiac reserve"), fr.figuur_hartreserve, (9, 6.5)),
                                      (vt("Hittezones", "Heat zones"), fr.figuur_zones, (9, 4.6)),

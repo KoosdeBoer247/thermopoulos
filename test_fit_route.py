@@ -127,6 +127,26 @@ check("drinken per uur telt op tot het opgegeven volume", abs(vu["drink_l"].sum(
 check("netto tekort nooit negatief", bool((vu["netto_pct_eind"] >= 0).all()))
 check("netto tekort aan het eind klopt", abs(vu["netto_pct_eind"].iat[-1] - (3.0 - 150 / 80) ) < 0.01)
 
+# ---- [2026-12-11] kaart: tegelrekening en terugval zonder internet
+import kaart_tegels as kt
+xt_, yt_ = kt.tegel_van(29.8, -6.0, 12)
+x0_, x1_, y0_, y1_ = kt.tegel_rand_mercator(int(xt_), int(yt_), 12)
+mx_, my_ = kt.naar_mercator(29.8, -6.0)
+check("punt valt op de juiste plek in zijn tegel",
+      abs((mx_ - x0_) / (x1_ - x0_) - xt_ % 1) < 1e-6 and abs((y1_ - my_) / (y1_ - y0_) - yt_ % 1) < 1e-6)
+check("zoom past het gebied in het beeld", kt.kies_zoom(29.7, 29.9, -6.3, -5.7, 1400) >= 9)
+check("geen tegels: geen kaart (terugval)", kt.kaart_beeld(29.7, 29.9, -6.3, -5.7, haal=lambda u: 1 / 0) is None)
+import io as _io
+from PIL import Image as _Im
+def _nep(u):
+    b = _io.BytesIO(); _Im.new("RGB", (256, 256), (200, 190, 160)).save(b, "PNG"); return b.getvalue()
+with tempfile.TemporaryDirectory() as d:
+    k_ = kt.kaart_beeld(29.7, 29.9, -6.3, -5.7, cache=Path(d), haal=_nep)
+    check("kaart met nep-tegels", k_ is not None and k_["beeld"].shape[2] == 3 and k_["volledig"])
+    k2 = kt.kaart_beeld(29.7, 29.9, -6.3, -5.7, cache=Path(d), haal=lambda u: 1 / 0)
+    check("tweede keer uit de kaart-cache", k2 is not None and k2["volledig"])
+check("coördinaten west/zuid", fr._coord(-33.9, -6.15) == "33,900° Z, 6,150° W")
+
 # ---- echt bestand (optioneel)
 pad = os.environ.get("FIT_TEST_BESTAND")
 if pad and Path(pad).is_file():
