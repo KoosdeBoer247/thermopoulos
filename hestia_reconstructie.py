@@ -145,13 +145,23 @@ def _veld(h, naam: str, standaard: float = float("nan")) -> float:
 
 
 def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
-              variant: str, tr: Trekking) -> tuple[pd.DataFrame, list]:
+              variant: str, tr: Trekking,
+              drink_g_per_min: Optional[np.ndarray] = None) -> tuple[pd.DataFrame, list]:
+    """One JOS-3 run. Drinking: p.drank_ml spread evenly, or drink_g_per_min
+    (grams per minute, one value per minute) when given. [2026-12-12] The net
+    deficit (sweat - drinking) acts on JOS-3's thermoregulation, so drinking
+    now changes the body temperatures too, not only the CVR."""
     cfg = VARIANTEN[variant]
     m = maak_jos3(height=p.lengte_cm / 100.0, weight=p.gewicht_kg, age=int(round(p.leeftijd)),
                   sex=p.sex)
     bmr = float(m.bmr)                         # W/m2
     n = len(met)
-    drank_per_min_g = (p.drank_ml or 0.0) / n
+    if drink_g_per_min is None:
+        drank = np.full(n, (p.drank_ml or 0.0) / n)
+    else:
+        drank = np.asarray(drink_g_per_min, dtype=float)
+        if drank.size != n:
+            raise ValueError(f"drink_g_per_min has {drank.size} values for {n} minutes")
     rijen, snaps = [], []
     zweet_cum = 0.0                            # g, na zweetfactor
     netto_cum = 0.0                            # g, zweet - drinken (voor de CVR)
@@ -163,6 +173,7 @@ def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
         v_lucht = max(0.1, _relatieve_wind(float(w["wind_1_5m"].iat[i]), float(v_loop[i]), tr.hoek))
         clo = p.clo + (tr.clo_rust_extra if met[i] < 2.0 else 0.0)
         m.par, m.tdb, m.tr, m.rh, m.v, m.clo = par, T, t_r, rh, v_lucht, clo
+        _jl.set_deficit(netto_cum / 1000.0 / p.gewicht_kg * 100.0)   # [2026-12-12]
         m.simulate(times=1, dtime=60)
         _drip_g_s = _jl.drip_take_rate(1)   # [2026-11-04] dripped sweat (HUTAS)
         h = m._history[-1]
@@ -171,7 +182,7 @@ def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
         g_per_s = _veld(h, "weight_loss_by_evap_and_res") + _drip_g_s
         zweet = g_per_s * 60.0 * tr.zweetfactor
         zweet_cum += zweet
-        netto_cum = max(0.0, netto_cum + zweet - drank_per_min_g)
+        netto_cum = max(0.0, netto_cum + zweet - float(drank[i]))
         gem17 = float(tc.mean()) + 0.5
         bekken = float(tc[SEG_BEKKEN])
         rijen.append({
@@ -181,6 +192,8 @@ def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
             "t_bekken": bekken, "t_gem17_05": gem17,
             "huid_borst": float(ts[SEG_BORST]), "huid_gem": float(m.t_skin_mean),
             "zweet_g_cum": zweet_cum,
+            "netto_g_cum": netto_cum,
+            "drempel_verschuiving_c": _jl.last_effect()[0],
         })
         snaps.append(JOS3Outputs(
             t_min=i, cardiac_output=_veld(h, "cardiac_output"), t_core_mean=float(tc.mean()),

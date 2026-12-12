@@ -1277,7 +1277,9 @@ def main():
     # ------------------------------------------------------------------ #
     #  7. Optional: bootstrap CI on EP1 (ehs) -- against ehs's own ref_out #
     # ------------------------------------------------------------------ #
-    run_boot = ('n' if os.environ.get('HESTIA_CAL_NONINTERACTIVE') else
+    # [2026-12-12] also 'n' without a terminal (was: EOFError at the very end, before the JSON was written)
+    run_boot = ('n' if (os.environ.get('HESTIA_CAL_NONINTERACTIVE') or os.environ.get('HESTIA_NONINTERACTIVE')
+                        or not sys.stdin.isatty()) else
                 input("\nCompute a bootstrap 95% CI for EP1? "
                       "(takes ~2-5 extra min, y/n, default=n): ").strip().lower())
     if run_boot in ('y', 'yes'):

@@ -1009,6 +1009,68 @@ flatter. The model gives about half the collapses at WBGT 22–26 °C, because
 the older runners in the population no longer run 0.8 °C hotter than the
 younger ones. EAC hardly changes: its core term stops at 38.3 °C.
 
+#### 4.1.4 Net fluid deficit acts on thermoregulation [2026-12-12, author's decision]
+
+Until 2026-12-12 drinking acted only on the CVR module (via the net deficit);
+JOS-3 did not see it. The author approved the coupling after a literature
+review (research doc "Vochttekort en kerntemperatuur: onderbouwing voor
+HESTIA", decision points 1–6, all accepted).
+
+**Evidence.** Laboratory, fixed load: core +0.12 °C per % body-mass deficit
+(range 0.1–0.25), linear over 1–4 %, independent of intensity (Montain &
+Coyle 1992, J Appl Physiol 73:1340, r = 0.98; Montain et al. 1998).
+Mechanism: the core thresholds for sweating and skin vasodilation shift up
+(+0.06 °C per %) and sweat sensitivity falls (Montain et al. 1995),
+mainly through plasma hyperosmolality (Montain & Coyle 1992, J Appl Physiol
+73:903: an infusion that kept blood volume up did not lower the core;
+drinking did). Larger with a warm skin, small with a cool one (Kenefick et
+al. 2010). Field races show no relation between mass loss and post-race core
+(Noakes et al. 1991; Sharwood et al. 2002), explained by self-pacing and
+metabolic rate; this is why the effect is not made larger.
+
+**Implementation** (`jos3_leeftijd.py`, `DEHYD_*` constants):
+
+```
+D_eff = max(0, min(D, 5) − 1)                    D = net deficit, % body mass
+g     = clip((T_sk,mean − 28) / (34 − 28), 0, 1)
+shift = 0.06 · D_eff · g      °C, subtracted from err_cr in sweating and skin blood flow
+sweat gain × (1 − 0.06 · D_eff · g)
+```
+
+- Threshold 1 %, cap 5 % (edge of the laboratory data), deficit only.
+- Applied inside the evaporation and skin-blood-flow functions; shivering,
+  AVA flow and the stored `cr_set_point` are untouched, so a cold, dehydrated
+  person does not start to shiver. The skin factor uses the BSA-weighted mean
+  skin temperature of the step. The 28/34 °C limits are a model choice.
+- The engines pass the current net deficit (sweat − drinking) with
+  `jos3_leeftijd.set_deficit()` before each JOS-3 step: main event engine,
+  finish zone, child path, work mode (`hestia_werk.py`), clinic/FIT
+  reconstruction (`hestia_reconstructie.py`). `maak_jos3()` resets it. The
+  MET search for a target temperature (`run_single_simulation_for_temp`) has
+  no fluid bookkeeping and runs with deficit 0.
+- `hestia_reconstructie._jos3_run()` takes an optional drinking series per
+  minute; the drinking advice (§4.6.6) uses it.
+- `DEHYD_ENABLED = False` gives the previous results bit-identically.
+
+**Effect in the model** (JOS-3, 35 y, 72 kg, VO2max 50, 8 MET, 90 min,
+50 % RH, 3 m/s, fixed deficit; change of T_rect against deficit 0):
+
+| Air °C | Mean skin °C | 2 % | 3 % | 4 % | 5 % |
+|---|---|---|---|---|---|
+| 15 | 33.4 | +0.05 | +0.11 | +0.18 | +0.26 |
+| 22 | 34.7 | +0.08 | +0.15 | +0.24 | +0.33 |
+| 28 | 37.2 | +0.03 | +0.06 | +0.09 | +0.13 |
+| 31 | 38.7 | +0.02 | +0.05 | +0.07 | +0.10 |
+
+In moderate warmth the model gives about 0.08 °C per % above the 1 %
+threshold, below the laboratory 0.12 °C per % counted from 0 %. In hot
+conditions the effect gets smaller, because the model skin is then at its
+maximum wettedness (§4.2.2): sweating is limited by evaporation, not by the
+threshold, so a shifted threshold changes little. The literature finds the
+opposite (largest effect in the heat). This is recorded as README Known
+issue 15 and not tuned; the Radboudumc pill data are the planned check.
+Test: `test_jos3_vochttekort.py`.
+
 ### 4.2 The cardiovascular response (CVR) module
 
 `HESTIA_CVR_Module_v2.py` implements Lloyd et al. (2022)'s cardiovascular
@@ -1987,6 +2049,30 @@ mean +0.20 °C), heart rate +0.4 → +0.5 /min, fluid loss −0.07 → +0.09
 unchanged. No field data in humid heat exist yet to check the cap itself
 (README, Known issue 13).
 
+### 4.4.6 Recalibration after the fluid-deficit coupling [2026-12-12]
+
+The net fluid deficit now acts on JOS-3 (§4.1.4), so all endpoints were rerun
+with unchanged targets, N = 5000, as in §4.4.5 (Boston seed 42, DtD seeds
+42/43).
+
+| Endpoint | New | Was (2026-12-07) | Runs |
+|---|---|---|---|
+| ehs (Boston) | −10.844525 | −10.777930 | seed 42 |
+| hospitalisation (DtD) | −10.425385 | −10.414497 | seeds 42 / 43: −10.318059 / −10.532711 |
+| first_aid (DtD) | −9.028366 | −9.016232 | seeds 42 / 43: −8.972976 / −9.083756 |
+| `EAC_LN_K` (DtD) | 3.912308 | 3.905535 | seeds 42 / 43: 3.911979 / 3.912638 |
+
+Population T_rect max, Boston (4 h, end deficit P50 2.5 %, P95 4.6 %):
+P50 39.49 °C (was 39.35), P95 40.48 (was 40.46), > 40.5 °C 4.80 % (was
+4.54 %). DtD (1.6 h, end deficit P50 1.6 %, P95 2.1 %): P50 39.68 / 39.68 °C
+(was 39.66), P95 40.93 / 40.94 (was 40.93), > 40.5 °C 14.2 / 13.5 % (was
+13.4–14.1 %). The intercepts change by 0.01–0.07: the coupling matters most
+in the longer Boston race, where deficits pass 1 %. The first_aid
+sensitivity table was refreshed. The calibration script stopped at its final
+interactive question (no terminal) before writing its JSON; the values were
+read from its console output into `intercept_controle_2026-12-12.json`, and
+the script now skips that question without a terminal.
+
 ### 4.5 The Thermoregulatory Control Failure (TCF) metric
 
 `HESTIA_ControlFailure_Module.py` implements an experimental, mechanistic
@@ -2424,17 +2510,25 @@ the archive for a past day, or the weather of a chosen other day.
 - **Requirements** (author, 2026-12-12): cardiac reserve > 0 and T_rect <
   40.5 °C throughout (model); net fluid deficit <= 2 % of body mass (guideline,
   ACSM, adjustable or off). Heart rate at its maximum is a warning only.
-- **Why the fluid limit:** in HESTIA drinking acts only on the cardiovascular
-  model, via the net deficit; JOS-3 (core temperature) does not see it.
-  Without the limit the model allows large deficits (a desert stage: no
-  drinking for 7 h, 6–7 % deficit) because the reserve stays just above zero.
+- **Why the fluid limit:** when this was built, drinking acted only on the
+  cardiovascular model; without the limit the model allowed large deficits (a
+  desert stage: no drinking for 7 h, 6–7 % deficit) because the reserve stayed
+  just above zero. Since §4.1.4 (same day) the deficit also acts on JOS-3, but
+  only weakly in humid heat, so the guideline limit stays.
 - **Search:** JOS-3 once per run (30 runs); then, per run, the smallest
   fraction of that run's own sweat loss per half hour (bisection, capped at
   1 L/h) that meets the requirements. The advice is the median over the runs
   that can meet them, with the 10–90 % range ("low – high sweat"); given only
   if at least 90 % of the runs can. Never more than the run's own sweat loss.
-  If the core exceeds 40.5 °C, drinking cannot help in the model: "not
-  feasible", advice to slow down, start earlier or shorten.
+  [2026-12-12, §4.1.4] Drinking now also changes the core, so each schedule
+  is checked by rerunning JOS-3 with it: first a fast search on the
+  cardiovascular model alone (the JOS-3 run without drinking), then a JOS-3
+  rerun at the fraction found; if that fails, bisection between that fraction
+  and 1 with reruns. The fast search leaves out the cooling effect of
+  drinking, so the advice can be slightly on the generous side. If the core
+  exceeds 40.5 °C even with the most drinking allowed: "not feasible", advice
+  to slow down, start earlier or shorten. The report shows the core with and
+  without the advice.
 - **Test case:** Sahara stage 2 (17-11-2026 weather, 7 km/h, sand, 33 y man,
   83 kg, no VO2max): advice 3.7 L (low – high sweat 2.5–5.3 L) for a modelled
   sweat loss of 5.4 L; the runner reported 3–6 L. The same course with the

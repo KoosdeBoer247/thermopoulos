@@ -245,6 +245,111 @@ def _drip(raw_sweat, w_seg_uncapped, e_max, e_sweat_eff, bsa) -> None:
     _DRIP["w"] += max(s_req - float(np.sum(e_sweat_eff)), 0.0)
 
 
+# -----------------------------------------------------------------------------
+# [2026-12-12] NET FLUID DEFICIT -> THERMOREGULATION (author's decision
+# 2026-12-12, points 1-6 of the research doc "Vochttekort en kerntemperatuur:
+# onderbouwing voor HESTIA").
+# Until now JOS-3 did not see the fluid balance: drinking acted only on the CVR
+# module. In the laboratory a net deficit raises core temperature by about
+# 0.12 degC per % body mass (range 0.1-0.25), linearly and independent of
+# exercise intensity (Montain & Coyle 1992, J Appl Physiol 73:1340: 1.1-4.2 %,
+# r = 0.98; Montain et al. 1998). The mechanism is a shift of the core
+# thresholds for sweating and skin vasodilation (+0.06 degC per %) plus a lower
+# sweat sensitivity (Montain et al. 1995, 3 and 5 %, 25-65 % VO2max), mainly by
+# plasma hyperosmolality (Montain & Coyle 1992, J Appl Physiol 73:903: keeping
+# blood volume up by infusion did not lower Tes, drinking did). The effect is
+# large with a warm skin and small with a cool one (Kenefick et al. 2010).
+# Implementation (no new fit; literature values):
+#   D_eff = max(0, min(D, DEHYD_CAP_PCT) - DEHYD_THRESHOLD_PCT)   [% body mass]
+#   g     = 0 at mean skin <= DEHYD_TSK_ZERO_C, 1 at >= DEHYD_TSK_FULL_C, linear
+#   threshold shift  dT = DEHYD_SETPOINT_C_PER_PCT x D_eff x g   (degC)
+#   sweat gain       x (1 - DEHYD_SWEAT_GAIN_PER_PCT x D_eff x g)
+# The shift is applied by lowering err_cr in the sweating and skin-blood-flow
+# functions only (= raising their core set point); shivering, AVA flow and the
+# stored cr_set_point are untouched, so a cold, dehydrated person does not
+# start to shiver. Only a deficit counts (no effect of a positive balance,
+# Sawka 1996). The engine passes the CURRENT net deficit (sweat - drinking,
+# % body mass) with set_deficit() before each JOS-3 step; maak_jos3() resets it
+# to 0. The skin factor g uses the BSA-weighted mean skin temperature of the
+# step being computed. The 28/34 degC skin limits are a model choice between
+# Kenefick's cool and hot conditions, not fitted.
+# DEHYD_ENABLED = False gives the previous behaviour (bit-identical).
+DEHYD_ENABLED = True
+DEHYD_THRESHOLD_PCT = 1.0
+DEHYD_CAP_PCT = 5.0
+DEHYD_SETPOINT_C_PER_PCT = 0.06
+DEHYD_SWEAT_GAIN_PER_PCT = 0.06
+DEHYD_TSK_ZERO_C = 28.0
+DEHYD_TSK_FULL_C = 34.0
+_HYD = {"pct": 0.0, "shift": 0.0, "gain": 1.0}
+
+
+def set_deficit(pct) -> None:
+    """Current net fluid deficit, % body mass (sweat minus drinking; <= 0 = none)."""
+    try:
+        v = float(pct)
+    except (TypeError, ValueError):
+        v = 0.0
+    _HYD["pct"] = v if np.isfinite(v) else 0.0
+
+
+def reset_deficit() -> None:
+    _HYD["pct"], _HYD["shift"], _HYD["gain"] = 0.0, 0.0, 1.0
+
+
+def current_deficit() -> float:
+    return _HYD["pct"]
+
+
+def deficit_effect(pct: float, t_skin_mean: float) -> tuple:
+    """(threshold shift degC, sweat-gain factor) for a deficit and a mean skin temperature."""
+    if not DEHYD_ENABLED:
+        return 0.0, 1.0
+    d_eff = max(0.0, min(float(pct), DEHYD_CAP_PCT) - DEHYD_THRESHOLD_PCT)
+    if d_eff <= 0.0:
+        return 0.0, 1.0
+    span = max(1e-6, DEHYD_TSK_FULL_C - DEHYD_TSK_ZERO_C)
+    g = float(np.clip((float(t_skin_mean) - DEHYD_TSK_ZERO_C) / span, 0.0, 1.0))
+    return DEHYD_SETPOINT_C_PER_PCT * d_eff * g, 1.0 - DEHYD_SWEAT_GAIN_PER_PCT * d_eff * g
+
+
+def last_effect() -> tuple:
+    """(shift degC, sweat-gain factor) applied in the most recent JOS-3 step."""
+    return _HYD["shift"], _HYD["gain"]
+
+
+def _local_bsa():
+    from pythermalcomfort.jos3_functions.parameters import Default
+    return np.asarray(Default.local_bsa, dtype=float)
+
+
+def _hyd_wrap(fn, sets_effect: bool):
+    """Wrap evaporation (sets_effect=True: computes the effect from t_skin) or
+    skin_blood_flow (uses the effect evaporation computed for the same step;
+    JOS-3 calls evaporation first). err_cr is the first argument."""
+    def wrapped(*args, **kwargs):
+        if sets_effect:
+            ts = kwargs.get("t_skin", args[2] if len(args) > 2 else None)
+            if ts is None or _HYD["pct"] <= DEHYD_THRESHOLD_PCT or not DEHYD_ENABLED:
+                _HYD["shift"], _HYD["gain"] = 0.0, 1.0
+            else:
+                ts = np.asarray(ts, dtype=float)
+                a = _local_bsa()
+                tsk = float((ts * a).sum() / a.sum()) if ts.size == a.size else float(ts.mean())
+                _HYD["shift"], _HYD["gain"] = deficit_effect(_HYD["pct"], tsk)
+        d = _HYD["shift"]
+        if d:
+            if "err_cr" in kwargs:
+                kwargs["err_cr"] = np.asarray(kwargs["err_cr"], dtype=float) - d
+            elif args:
+                args = list(args)
+                args[0] = np.asarray(args[0], dtype=float) - d
+        return fn(*args, **kwargs)
+    wrapped.__name__ = getattr(fn, "__name__", "wrapped")
+    wrapped.__wrapped__ = fn
+    return wrapped
+
+
 def drip_reset() -> None:
     _DRIP["w"] = 0.0
 
@@ -288,8 +393,9 @@ def reset_person() -> None:
 
 
 def sweat_gain() -> float:
-    """[2026-11-01] Multiplier on the JOS-3 sweat signal for heat acclimation."""
-    return 1.0 + ACCLIM_SWEAT_GAIN * _PERSON["acc"]
+    """[2026-11-01] Multiplier on the JOS-3 sweat signal for heat acclimation;
+    [2026-12-12] times the fluid-deficit sensitivity factor of this step."""
+    return (1.0 + ACCLIM_SWEAT_GAIN * _PERSON["acc"]) * _HYD["gain"]
 
 
 def current_person_factor() -> float:
@@ -380,8 +486,8 @@ def enable() -> bool:
         raise RuntimeError("jos3_leeftijd: the JOS-3 age patch could not be built -- "
                            + _STATE["reason"] + f" (pythermalcomfort {_PTC_VERSION}). "
                            "Install pythermalcomfort==" + REQUIRED_PTC_VERSION + ".")
-    _threg.evaporation = _cold_wrap(_EVAP)
-    _threg.skin_blood_flow = _cold_wrap(_SBF)
+    _threg.evaporation = _hyd_wrap(_cold_wrap(_EVAP), True)
+    _threg.skin_blood_flow = _hyd_wrap(_cold_wrap(_SBF), False)
     _cons.bfb_rate = _bfb_rate
     _STATE["active"] = True
     return True
@@ -389,8 +495,10 @@ def enable() -> bool:
 
 def disable() -> None:
     """Restore JOS-3's original age steps."""
-    _threg.evaporation = _cold_wrap(_ORIG["evaporation"])
-    _threg.skin_blood_flow = _cold_wrap(_ORIG["skin_blood_flow"])
+    # [2026-12-12] the fluid-deficit threshold shift stays (it is not part of
+    # the age patch); the sweat-sensitivity factor needs the patched function.
+    _threg.evaporation = _hyd_wrap(_cold_wrap(_ORIG["evaporation"]), True)
+    _threg.skin_blood_flow = _hyd_wrap(_cold_wrap(_ORIG["skin_blood_flow"]), False)
     _cons.bfb_rate = _ORIG["bfb_rate"]
     _STATE["active"] = False
 

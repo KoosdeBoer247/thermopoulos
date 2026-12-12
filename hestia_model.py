@@ -914,6 +914,7 @@ def _to_bij_pmv_nul(met: float, v: float = 0.1, rh: float = 50.0, clo: float = 0
 
 def maak_jos3(**kwargs) -> JOS3:
     """JOS3(**kwargs) with the set-point repair described above."""
+    jos3_leeftijd.reset_deficit()   # [2026-12-12] a new body starts without a fluid deficit
     model = JOS3(**kwargs)
     sp = float(model.cr_set_point[4])
     if not (sp >= JOS3_SETPOINT_MIN):
@@ -1343,7 +1344,8 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        4.5 / 10_000,           # 0.00045
         'n_obs':        4.5,
         'n_participants': 10_000,
-        'intercept_kal': -10.777930,  # [2026-12-07] natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
+        'intercept_kal': -10.844525,  # [2026-12-12] fluid deficit acts on JOS-3 thermoregulation; N=5000 seed 42 (was -10.777930)
+                                       # [2026-12-07]: -10.777930; natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
                                        # [2026-11-01]: -9.130380; heat acclimation in JOS-3 sweating + plasma volume; N=5000 seed 42 (was -9.567524)
                                        # [2026-10-31]: -9.567524; Liljegren globe + RH_urban; mean of seeds 42/43 (was -8.892508)
                                        # [2026-10-23]: -8.892508; rest core 37.0 + fitness/heat age curve; N=5000 seed 42 (was -9.210416)
@@ -1436,7 +1438,8 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
-        'intercept_kal': -10.414497,  # [2026-12-07] natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
+        'intercept_kal': -10.425385,  # [2026-12-12] fluid deficit acts on JOS-3 thermoregulation; mean of N=5000 seeds 42/43 (-10.318059/-10.532711; was -10.414497)
+                                       # [2026-12-07]: -10.414497; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
                                        # [2026-11-01]: -8.490417; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-8.429063/-8.551770; was -8.677948)
                                        # [2026-10-31]: -8.677948; Liljegren globe + RH_urban (was -7.922109)
                                        # [2026-10-23] rest core 37.0 + fitness/heat age curve; mean of N=5000 seeds 42/43 (-7.506197/-7.514014; was -8.080096)
@@ -1518,7 +1521,8 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        150.0 / 35_000,         # 0.00429; central estimate
         'n_obs':        150.0,                   # uncertain: range 100-250
         'n_participants': 35_000,
-        'intercept_kal': -9.016232,  # [2026-12-07] natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
+        'intercept_kal': -9.028366,  # [2026-12-12] fluid deficit acts on JOS-3 thermoregulation; mean of N=5000 seeds 42/43 (-8.972976/-9.083756; was -9.016232)
+                                       # [2026-12-07]: -9.016232; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
                                        # [2026-11-01]: -7.262350; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-7.231262/-7.293437; was -7.471756)
                                        # [2026-10-31]: -7.471756; Liljegren globe + RH_urban (was -6.771391)
                                        # [2026-10-23] rest core 37.0 + fitness/heat age curve; mean of N=5000 seeds 42/43 (-6.398324/-6.405754; was -6.926663)
@@ -1560,14 +1564,14 @@ COLLAPSE_ENDPOINTS = {
                          '(N=800). The sensitivity table below has NOT been '
                          're-run under sample_pace=True and should not be trusted '
                          'until it is.'),
-        'sensitivity': {   # [2026-12-07] natural wet bulb, power-law wind, GMT: mean of N=5000 seeds 42/43, sample_pace=True (whole table refreshed; 2026-11-04 table had 150: -9.264148)
-            100: -9.542306,
-            125: -9.254641,
-            150: -9.016232,
-            175: -8.811974,
-            200: -8.632863,
-            225: -8.473086,
-            250: -8.328666,
+        'sensitivity': {   # [2026-12-12] fluid deficit acts on JOS-3: mean of N=5000 seeds 42/43, sample_pace=True (2026-12-07 table had 150: -9.016232)
+            100: -9.553954,
+            125: -9.266551,
+            150: -9.028366,
+            175: -8.824304,
+            200: -8.645366,
+            225: -8.485745,
+            250: -8.341466,
         },
     },
 }
@@ -1916,7 +1920,8 @@ EAC_SIGMA    = 0.35    # spread of individual tolerance (log units), model choic
 EAC_CORE_CAP = 38.3    # degC, upper end of the tested core range (Pearson 2017)
 EAC_BASE_P   = 0.0010  # heat-independent EAC probability per standing runner (model choice)
 EAC_WBGT_VALID_MAX = 28.0  # degC; above this (ACSM black flag, no field data) EAC is reported as "zeer hoog", not as a number. Name kept for compatibility: nothing below it is validated either.
-EAC_LN_K     = 3.905535  # [2026-12-07] natural wet bulb, power-law wind, GMT; seeds 42 (3.905280) / 43 (3.905789); was 3.972239
+EAC_LN_K     = 3.912308  # [2026-12-12] fluid deficit acts on JOS-3; seeds 42 (3.911979) / 43 (3.912638); was 3.905535
+# [2026-12-07]: 3.905535; natural wet bulb, power-law wind, GMT; seeds 42 (3.905280) / 43 (3.905789); was 3.972239
 # [2026-11-01]: 3.891821, heat acclimation (JOS-3 sweating + plasma volume), seeds 42 (3.891628) / 43 (3.892014); was 3.970524
 # [2026-10-31]: 3.970524; Liljegren globe + RH_urban (was 3.803705)
 # [2026-10-23] was 3.786865 = rest core 37.0 + fitness/heat age curve, seeds 42 (3.786517) / 43 (3.787212); was 3.808518
@@ -3777,6 +3782,7 @@ def simulate_post_finish_jos3(jos3_model, cvr_model, weather_steps, *, t_rect_fi
         jos3_model.tdb, jos3_model.tr, jos3_model.rh = tdb, mrt, rh
         jos3_model.v = max(0.1, float(wind) + (0.8 if walking else 0.0))
         jos3_model.clo = clo_value
+        jos3_leeftijd.set_deficit((water / 1000.0) / weight_kg * 100.0)   # [2026-12-12]
         jos3_model.simulate(times=1, dtime=int(round(dt * 60)))
         _drip_g_s = jos3_leeftijd.drip_take_rate(1)   # [2026-11-04] dripped sweat
         t_rect = jos3_t_rect(jos3_model)
@@ -4661,6 +4667,9 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
         )
         jos3_model.clo = clo_value
         if i > 0:
+            # [2026-12-12] net deficit so far (sweat - drinking) acts on the
+            # JOS-3 sweating and vasodilation thresholds (jos3_leeftijd)
+            jos3_leeftijd.set_deficit((cumulative_water_loss / 1000.0) / weight * 100.0)
             jos3_model.simulate(times=int(round(dt_i)), dtime=60)
         # [2026-11-04] dripping sweat (HUTAS), g/s over this step
         drip_g_per_s = jos3_leeftijd.drip_take_rate(int(round(dt_i)) if i > 0 else 1)
@@ -5099,6 +5108,7 @@ def run_pediatric_simulation(interp_data, lat, lon, met_value, clo_value,
         jos3_model.v   = max(0.1, wind_1_5m[i])
         jos3_model.clo = clo_value
         if i > 0:
+            jos3_leeftijd.set_deficit((cumulative_water_loss / 1000.0) / weight * 100.0)   # [2026-12-12]
             jos3_model.simulate(times=int(round(time_steps_minutes[i])), dtime=60)
         t_core_avg = jos3_model.t_core.mean()
 

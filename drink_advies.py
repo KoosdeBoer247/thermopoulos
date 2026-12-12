@@ -239,36 +239,76 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
     grens_g = (plan.max_tekort_pct / 100.0 * p.gewicht_kg * 1000.0) if plan.max_tekort_pct else None
 
     def toets_run(r: int, schema_l: np.ndarray) -> tuple:
-        """(voldoet, laagste reserve, minuten hartslag op max, hoogste netto tekort %) voor één run."""
+        """SNELLE toets: CVR over de JOS-3-run zonder drinken, met het netto tekort van dit schema.
+        Kijkt niet naar de kern (die verandert sinds 2026-12-12 met het drinken mee)."""
         d, sn = runs[r]
         sn2, hoogst = _netto_snaps(sn, zweet[r], drink_per_minuut(schema_l, n))
         h = hr.hartslag(p, sn2, vo2)
         rm = float(h["co_reserve"].min())
-        ok = rm > CO_GRENS and kern_max[r] < T_RECT_GRENS and (grens_g is None or hoogst <= grens_g)
+        ok = rm > CO_GRENS and (grens_g is None or hoogst <= grens_g)
         return ok, rm, int((h["hr"] >= 0.98 * p.hr_max).sum()), hoogst / 1000.0 / p.gewicht_kg * 100.0
+
+    # [2026-12-12] Het netto vochttekort werkt nu ook op de JOS-3-temperatuurregeling
+    # (jos3_leeftijd, drempelverschuiving). Een drinkschema verandert dus de kern; de
+    # echte toets rekent JOS-3 opnieuw door met dat schema. r = -1 is de centrale run.
+    _cache = {}
+
+    def herrun(r: int, schema_l: np.ndarray) -> tuple:
+        sch = np.asarray(schema_l, dtype=float)
+        key = (r, tuple(np.round(sch, 5)))
+        if key not in _cache:
+            if not sch.any():
+                _cache[key] = (df_c, sn_c) if r < 0 else runs[r]
+            else:
+                tr = hr.Trekking(zweetfactor=0.8) if r < 0 else trk[r]
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    _cache[key] = hr._jos3_run(p, met, v, w, "B3", tr,
+                                               drink_g_per_min=drink_per_minuut(sch, n))
+        return _cache[key]
+
+    def toets_echt(r: int, schema_l: np.ndarray) -> tuple:
+        """(voldoet, laagste reserve, minuten hartslag op max, hoogste netto tekort %, hoogste kern)."""
+        d, sn = herrun(r, schema_l)
+        h = hr.hartslag(p, sn, vo2)
+        rm = float(h["co_reserve"].min())
+        hoogst = float(d["netto_g_cum"].max())
+        kern = float(d["t_rect"].max())
+        ok = rm > CO_GRENS and kern < T_RECT_GRENS and (grens_g is None or hoogst <= grens_g)
+        return ok, rm, int((h["hr"] >= 0.98 * p.hr_max).sum()), hoogst / 1000.0 / p.gewicht_kg * 100.0, kern
 
     # Per run: de kleinste fractie f van het eigen zweetverlies per half uur (begrensd op wat de maag kan)
     # waarmee die run aan de eisen voldoet. Nooit meer dan het eigen zweetverlies: geen overdrinken.
+    # Eerst snel zoeken (CVR alleen), dan met een herberekening van JOS-3 controleren; faalt die,
+    # dan verder halveren tussen die fractie en 1 met herberekeningen. Het snelle zoeken laat het
+    # koelende effect van drinken op de kern weg, dus f kan iets aan de ruime kant liggen.
     zeg(0.87, "drinkschema zoeken")
     nr = len(runs)
     f_nodig = np.full(nr, np.nan)
-    nul = [toets_run(r, np.zeros(nb)) for r in range(nr)]
+    nul = [toets_echt(r, np.zeros(nb)) for r in range(nr)]
     for r in range(nr):
-        if kern_max[r] >= T_RECT_GRENS:
-            continue                                   # drinken helpt in het model niet tegen de kern
         if nul[r][0]:
             f_nodig[r] = 0.0
             continue
         vol = np.minimum(zweet_blok[r], cap)
-        if not toets_run(r, vol)[0]:
+        if not toets_echt(r, vol)[0]:
             continue                                   # ook maximaal drinken is niet genoeg
         lo, hi = 0.0, 1.0
-        for _ in range(7):                             # halveren: op ~1 % nauwkeurig
-            mid = (lo + hi) / 2
-            if toets_run(r, np.minimum(mid * zweet_blok[r], cap))[0]:
-                hi = mid
-            else:
-                lo = mid
+        if toets_run(r, vol)[0]:
+            for _ in range(7):                         # halveren: op ~1 % nauwkeurig
+                mid = (lo + hi) / 2
+                if toets_run(r, np.minimum(mid * zweet_blok[r], cap))[0]:
+                    hi = mid
+                else:
+                    lo = mid
+        if not toets_echt(r, np.minimum(hi * zweet_blok[r], cap))[0]:
+            lo, hi = hi, 1.0
+            for _ in range(5):
+                mid = (lo + hi) / 2
+                if toets_echt(r, np.minimum(mid * zweet_blok[r], cap))[0]:
+                    hi = mid
+                else:
+                    lo = mid
         f_nodig[r] = hi
         zeg(0.87 + 0.1 * (r + 1) / nr, f"drinkschema run {r + 1}/{nr}")
     haalbaar = np.isfinite(f_nodig)
@@ -276,7 +316,10 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
     liters = schemas.sum(axis=1)
     status = ("niet_haalbaar" if haalbaar.mean() < plan.zekerheid else
               ("geen_drinken" if np.nanquantile(np.where(haalbaar, liters, np.nan), 0.9) < 0.05 else "advies"))
-    frac_kern = float((kern_max >= T_RECT_GRENS).mean())
+    frac_kern = float((kern_max >= T_RECT_GRENS).mean())          # zonder drinken
+    # [2026-12-12] ook met het maximaal toegestane drinken te heet (uit de herberekeningen)
+    frac_kern_vol = float(np.mean([toets_echt(r, np.minimum(zweet_blok[r], cap))[4] >= T_RECT_GRENS
+                                   for r in range(nr)]))
     # het advies: per half uur de mediaan van de haalbare runs; bandbreedte P10-P90
     hs = schemas[haalbaar] if haalbaar.any() else schemas
     eind = np.median(hs, axis=0)
@@ -285,18 +328,20 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
     blok_lo, blok_hi = np.quantile(hs, 0.1, axis=0), np.quantile(hs, 0.9, axis=0)
     med_run = int(np.argmin(np.abs(np.where(haalbaar, liters, 1e9) - np.median(liters[haalbaar])))) \
         if haalbaar.any() else 0
-    toets_med = toets_run(med_run, schemas[med_run])
+    toets_med = toets_echt(med_run, schemas[med_run])
     r0 = np.array([x[1] for x in nul]); tekort0 = np.array([x[3] for x in nul])
-    hrh_e = [toets_run(r, schemas[r])[2] for r in np.where(haalbaar)[0][:10]] or [0]
+    hrh_e = [toets_echt(r, schemas[r])[2] for r in np.where(haalbaar)[0][:10]] or [0]
     ok_e = haalbaar
     ok0 = np.array([x[0] for x in nul])
-    tekort_e = np.array([toets_run(r, schemas[r])[3] for r in np.where(haalbaar)[0][:10]] or [np.nan])
-    res_e = np.array([toets_run(r, schemas[r])[1] for r in np.where(haalbaar)[0][:10]] or [np.nan])
+    tekort_e = np.array([toets_echt(r, schemas[r])[3] for r in np.where(haalbaar)[0][:10]] or [np.nan])
+    res_e = np.array([toets_echt(r, schemas[r])[1] for r in np.where(haalbaar)[0][:10]] or [np.nan])
     q_gek = None
 
     # centrale run met en zonder het advies, voor de figuren
     h0 = hr.hartslag(p, _netto_snaps(sn_c, zweet_c, np.zeros(n))[0], vo2)
-    h1 = hr.hartslag(p, _netto_snaps(sn_c, zweet_c, drink_per_minuut(eind, n))[0], vo2)
+    df_c1, sn_c1 = herrun(-1, eind)                     # [2026-12-12] centrale run mét het advies
+    h1 = hr.hartslag(p, sn_c1, vo2)
+    kern_e = np.array([toets_echt(r, schemas[r])[4] for r in np.where(haalbaar)[0]] or [np.nan])
     band_kern = np.percentile(np.array([d["t_rect"].to_numpy() for d, _ in runs]), [2.5, 97.5], axis=0)
 
     lok = pd.DatetimeIndex(weer["tijd_lokaal"])
@@ -332,6 +377,7 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
         "status": status, "niveau": q_gek, "zekerheid": plan.zekerheid,
         "fractie_ok": float(ok_e.mean()), "fractie_ok_zonder": float(ok0.mean()),
         "fractie_kern_te_hoog": frac_kern,
+        "fractie_kern_te_hoog_max_drinken": frac_kern_vol,
         "advies_totaal_l": float(eind.sum()) if status != "niet_haalbaar" else None,
         "advies_band_l": band_l, "fractie_haalbaar": float(haalbaar.mean()),
         "zweet_totaal": {"p10": tot_p10, "p50": float(np.quantile(zweet_blok.sum(axis=1), 0.5)),
@@ -343,12 +389,15 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
         "tekort_advies_p90": float(np.quantile(tekort_e, 0.9)), "res_min_mediaan": float(np.median(res_e)),
         "res_min_zonder_mediaan": float(np.median(r0)),
         "kern_max": float(df_c["t_rect"].max()), "kern_max_hi": float(band_kern[1].max()),
+        "kern_max_advies": float(df_c1["t_rect"].max()),
+        "kern_max_advies_p90": float(np.nanquantile(kern_e, 0.9)) if np.isfinite(kern_e).any() else None,
         "blokken": tab,
         "tijdreeks": pd.DataFrame({
             "tijd_lokaal": lok, "lat": route["lat"].to_numpy(), "lon": route["lon"].to_numpy(),
             "afstand_m": afst, "met": met, "weer_T": weer["T"].to_numpy(), "weer_WBGT": weer["WBGT"].to_numpy(),
             "weer_bol": weer["T_globe"].to_numpy() if "T_globe" in weer else np.nan,
             "kern": df_c["t_rect"].to_numpy(), "kern_lo": band_kern[0], "kern_hi": band_kern[1],
+            "kern_advies": df_c1["t_rect"].to_numpy(),
             "res_zonder": h0["co_reserve"].to_numpy(), "res_advies": h1["co_reserve"].to_numpy(),
             "hr_zonder": h0["hr"].to_numpy(), "hr_advies": h1["hr"].to_numpy(),
         }),
@@ -395,10 +444,12 @@ def figuur_effect(g: dict, fig=None):
     a = axs[0]
     a.fill_between(x, t["kern_lo"], np.minimum(t["kern_hi"], 42.0), color="#eb6834", alpha=0.18,
                    label="95 % van de runs")
-    a.plot(x, t["kern"], color="#eb6834", lw=1.8, label="kern (centrale run)")
+    a.plot(x, t["kern"], color="#888780", lw=1.6, label="zonder drinken (centrale run)")
+    if "kern_advies" in t:
+        a.plot(x, t["kern_advies"], color="#eb6834", lw=2, label="met het advies")
     a.axhline(T_RECT_GRENS, color="#d03b3b", lw=1.2, ls="--", label="grens 40,5 °C")
-    a.set_ylabel("°C"); a.legend(fontsize=9, loc="upper left", ncol=3)
-    a.set_title("Kerntemperatuur (verandert in het model niet met drinken)", loc="left", fontsize=12)
+    a.set_ylabel("°C"); a.legend(fontsize=9, loc="upper left", ncol=4)
+    a.set_title("Kerntemperatuur (band: 95 % van de runs zonder drinken)", loc="left", fontsize=12)
     a = axs[1]
     a.plot(x, glad(t["res_zonder"]), color="#888780", lw=1.6, label="zonder drinken")
     a.plot(x, glad(t["res_advies"]), color="#1baf7a", lw=2, label="met het advies")
@@ -468,8 +519,8 @@ def maak_rapport(g: dict, uitmap) -> dict:
                       f"{_k(100 * g['fractie_ok_zonder'], 0)} %. Netto vochttekort zonder drinken: "
                       f"{_k(g['tekort_zonder_mediaan'], 1)} % van het lichaamsgewicht.")
     else:
-        oorzaak = ("de kerntemperatuur komt in te veel runs boven 40,5 °C, en die verandert in het model niet met "
-                   "drinken" if g["fractie_kern_te_hoog"] > 1 - g["zekerheid"] else
+        oorzaak = ("de kerntemperatuur komt in te veel runs boven 40,5 °C, ook met het hoogst toegestane drinken"
+                   if g.get("fractie_kern_te_hoog_max_drinken", g["fractie_kern_te_hoog"]) > 1 - g["zekerheid"] else
                    f"zelfs met het hoogst toegestane drinken ({_k(P_['max_l_per_uur'], 1)} liter per uur, nooit meer "
                    "dan er gezweet wordt) zakt de hartreserve in te veel runs onder nul of blijft het vochttekort "
                    "boven de grens")
@@ -480,7 +531,12 @@ def maak_rapport(g: dict, uitmap) -> dict:
     regels.append(f"Zweetverlies volgens het model: {_k(g['zweet_totaal']['p10'], 1)} tot "
                   f"{_k(g['zweet_totaal']['p90'], 1)} liter (80 % van de runs). Hoogste kerntemperatuur "
                   f"{_k(g['kern_max'], 1)} °C (95 % van de runs tot {hi_txt}); in "
-                  f"{_k(100 * g['fractie_kern_te_hoog'], 0)} % van de runs boven 40,5 °C.")
+                  f"{_k(100 * g['fractie_kern_te_hoog'], 0)} % van de runs boven 40,5 °C. Dat is zonder drinken"
+                  + (f"; met het advies komt de kern in de centrale run tot {_k(g['kern_max_advies'], 1)} °C"
+                     if g.get("kern_max_advies") is not None and g["status"] == "advies" else "")
+                  + ". Een vochttekort verhoogt in het model de drempel voor zweten en huiddoorbloeding "
+                  "(ongeveer 0,06 °C per procent tekort boven 1 %, alleen bij een warme huid), dus drinken "
+                  "houdt de kern iets lager.")
     if g["hr_waarschuwing_min"]:
         regels.append(f"Waarschuwing hartslag: ook met het advies zit de model-hartslag ongeveer "
                       f"{g['hr_waarschuwing_min']} minuten op het maximum ({g['hr_max']:.0f}). Het hartmodel is "
@@ -522,10 +578,12 @@ def maak_rapport(g: dict, uitmap) -> dict:
     doc.add_heading("Wat het advies doet", 1)
     P("Bij inspanning in de warmte moet het hart tegelijk de spieren en de huid van bloed voorzien. Door zweten "
       "neemt het bloedvolume af, waardoor het hart per slag minder pompt en de hartreserve kleiner wordt. Drinken "
-      "vult dat aan. De kerntemperatuur verandert in het model niet met drinken; in werkelijkheid helpt drinken daar "
-      "bij korte, harde inspanning wel iets, bij lange, rustige inspanning nauwelijks.")
+      "vult dat aan. Een vochttekort verhoogt ook de temperatuur waarbij het lichaam gaat zweten en de huid "
+      "doorbloedt; in het model is dat ongeveer 0,06 °C per procent tekort boven 1 %, alleen bij een warme huid. "
+      "Drinken houdt de kern dus iets lager. Als de huid al zo nat is als ze kan worden (vochtige hitte), helpt "
+      "dat in het model nauwelijks.")
     doc.add_picture(figs["effect"], width=Cm(16.5))
-    P("Figuur 2. Boven: kerntemperatuur met band. Midden: hartreserve zonder drinken (grijs) en met het advies "
+    P("Figuur 2. Boven: kerntemperatuur zonder drinken (grijs, met band) en met het advies (oranje). Midden: hartreserve zonder drinken (grijs) en met het advies "
       "(groen). Onder: hartslag, alleen als waarschuwing.", True)
 
     doc.add_heading("Hoe het berekend is", 1)

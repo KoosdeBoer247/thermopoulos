@@ -15,7 +15,12 @@ All other entries were checked to be identical to the previous reference.
 [2026-12-07] Regenerated after the independent review: wind at 1.5 m from the
 Liljegren/EPA power law (also in HESTIA), WBGT with the natural wet bulb (new
 column T_wetbulb_natural), Data Engine requests in GMT, and the recalibrated
-intercepts. These change most weather-derived and HESTIA entries by design. This test
+intercepts. These change most weather-derived and HESTIA entries by design.
+[2026-12-12] Regenerated after the net fluid deficit was coupled to JOS-3
+thermoregulation and the intercepts were recalibrated: only the HESTIA-based
+entries changed (clinic, engine_df, engine_stats, engine_trace0, loper_*);
+the weather pipelines, Klimatos, HEAT-Lim, radiation, reference weather and
+PYROX entries were checked to be identical to the previous reference. This test
 re-runs the same seeded computations (weather pipelines, HESTIA event engine,
 runner module, clinic reconstruction, calibration reference weather, PYROX)
 and requires every number to match within a relative tolerance of 1e-9, so a

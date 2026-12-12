@@ -439,6 +439,7 @@ def simuleer_werker(args) -> list[dict]:
                                            angle_rad=p.wind_angle_rad)
         model.clo = clo
         if i > 0:
+            jos3_leeftijd.set_deficit((water_g / 1000.0) / p.weight * 100.0)   # [2026-12-12]
             model.simulate(times=int(round(dt)), dtime=60)
         drip = jos3_leeftijd.drip_take_rate(int(round(dt)) if i > 0 else 1)
         t_rect = hm.jos3_t_rect(model)

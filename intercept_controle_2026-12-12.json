@@ -1,0 +1,57 @@
+{
+ "date": "2026-12-12",
+ "note": "After the net fluid deficit was coupled to JOS-3 thermoregulation (TECHNICAL_REFERENCE 4.1.4). N=5000; Boston seed 42, DtD seeds 42/43. The script stopped at its final interactive bootstrap question (no input); all values below were read from its console output.",
+ "ehs": -10.844525,
+ "hospitalisation": -10.425385,
+ "first_aid": -9.028366,
+ "eac_ln_k": 3.912308,
+ "boston_seed42": {
+  "ehs": -10.844525,
+  "T_rect_max_P50": 39.486,
+  "T_rect_max_P95": 40.483,
+  "pct_above_40_5": 4.8
+ },
+ "dtd_seed42": {
+  "hospitalisation": -10.318059,
+  "first_aid": -8.972976,
+  "eac_ln_k": 3.911979,
+  "T_rect_max_P50": 39.679,
+  "T_rect_max_P95": 40.931,
+  "pct_above_40_5": 14.16,
+  "first_aid_sensitivity": {
+   "100": -9.483174,
+   "125": -9.204619,
+   "150": -8.972976,
+   "175": -8.774066,
+   "200": -8.599354,
+   "225": -8.443296,
+   "250": -8.302082
+  }
+ },
+ "dtd_seed43": {
+  "hospitalisation": -10.532711,
+  "first_aid": -9.083756,
+  "eac_ln_k": 3.912638,
+  "T_rect_max_P50": 39.675,
+  "T_rect_max_P95": 40.938,
+  "pct_above_40_5": 13.48,
+  "first_aid_sensitivity": {
+   "100": -9.624734,
+   "125": -9.328483,
+   "150": -9.083756,
+   "175": -8.874542,
+   "200": -8.691379,
+   "225": -8.528194,
+   "250": -8.380851
+  }
+ },
+ "first_aid_sensitivity_mean": {
+  "100": -9.553954,
+  "125": -9.266551,
+  "150": -9.028366,
+  "175": -8.824304,
+  "200": -8.645366,
+  "225": -8.485745,
+  "250": -8.341466
+ }
+}

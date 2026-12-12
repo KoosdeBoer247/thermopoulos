@@ -8,6 +8,39 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-12] Net fluid deficit acts on JOS-3 thermoregulation
+
+- **Author's decision** (research doc "Vochttekort en kerntemperatuur:
+  onderbouwing voor HESTIA", points 1–6 accepted): the net deficit (sweat −
+  drinking) now shifts the JOS-3 core thresholds for sweating and skin
+  vasodilation by 0.06 °C per % above 1 % (cap 5 %) and lowers sweat
+  sensitivity by 6 % per %, scaled from 0 at a mean skin of 28 °C to full at
+  34 °C. Literature values (Montain & Coyle 1992; Montain et al. 1995, 1998;
+  Kenefick et al. 2010), not fitted. Details TECHNICAL_REFERENCE §4.1.4.
+- **Where:** `jos3_leeftijd.py` (wraps the evaporation and skin-blood-flow
+  functions; shivering untouched); engines call `set_deficit()` each step
+  (event engine, finish zone, child path, work mode, clinic/FIT
+  reconstruction); `maak_jos3()` resets it. `DEHYD_ENABLED = False` restores
+  the previous results bit-identically. New test `test_jos3_vochttekort.py`.
+- **Drinking advice:** drinking now also lowers the core, so schedules are
+  checked by rerunning JOS-3 with the schedule; "not feasible because of the
+  core" now means: even with the most drinking allowed. The report shows the
+  core with and without the advice.
+- **Found:** the realised effect is smaller than the literature value: about
+  0.08 °C per % above 1 % in moderate warmth, and only 0.02–0.03 °C per % in
+  hot conditions, where the model skin is at maximum wettedness and a shifted
+  threshold changes little. The literature finds the effect largest in the
+  heat. Recorded as README Known issue 15, not tuned. Daan's Sahara days
+  (central run): core +0.07 / +0.06 / 0.00 °C, lowest reserve −0.13 / −0.14 /
+  −0.04 L/min. The research doc had estimated +0.2 to +0.4 °C; that estimate
+  was too high.
+- **Golden reference and intercepts:** regenerated / recalibrated
+  (§4.4.6); only HESTIA-based entries changed (weather, Klimatos, PYROX
+  identical).
+- **Fixed:** `intercept_estimation.py` stopped with an EOFError at its final
+  bootstrap question when run without a terminal, before writing its JSON;
+  it now skips the question then.
+
 ## [2026-12-12] Drinking advice in advance (new window)
 
 - **Author's request:** for a runner who enters body data, a GPX, start time
