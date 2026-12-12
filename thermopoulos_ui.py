@@ -12,6 +12,7 @@ venster (eigen proces), en dit startscherm blijft open:
   PYROX · hittegolf ......... pyrox_ui.py
   KLIMATOS · klimaat ........ klimatos_ui.py
   FIT · route ............... fit_analyse_ui.py  [2026-12-10]
+  Drinkadvies ............... drink_advies_ui.py  [2026-12-12]
 
 De suite zelf blijft ongewijzigd; dit script start alleen de UI-scripts die
 naast de suite staan. Huisstijl en logo's uit branding/.
@@ -96,6 +97,15 @@ def keuzes() -> list:
                   "FIT files supplied from a watch: GPS route linked to the ERA5 hindcast, the run recomputed "
                   "with HESTIA, heart rate of model and watch side by side."),
          tijd=vt("minuten per dag", "minutes per day")),
+    dict(sleutel="drinkadvies", script="drink_advies_ui.py", logo="hestia", kleur="#2a78d6",
+         label=vt("DRINKADVIES  ·  VOORAF", "DRINKING  ·  IN ADVANCE"),
+         vraag=vt("Hoeveel moet deze loper minimaal drinken op dit parcours?",
+                  "How much must this runner drink at least on this course?"),
+         tekst=vt("GPX, starttijd en verwacht tempo: het weer langs de route en HESTIA geven per half uur het "
+                  "minimale drinken, met een bandbreedte voor weinig en veel zweten.",
+                  "GPX, start time and expected pace: the weather along the route and HESTIA give the minimum "
+                  "drinking per half hour, with a range for low and high sweat rates."),
+         tijd=vt("ongeveer een minuut", "about a minute")),
     ]
 
 

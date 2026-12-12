@@ -2411,6 +2411,36 @@ less recovery at rest than this runner showed; open whether this is the
 surface factor, the VO2max, or the skin-blood-flow demand of the CVR model in
 the heat. Test: `test_fit_route.py`.
 
+### 4.6.6 Drinking advice in advance [2026-12-12, author's request]
+
+`drink_advies.py` / `drink_advies_ui.py` (start-screen card "DRINKADVIES").
+Input: body data, a GPX of the course, start time and expected speed; VO2max
+optional (default the suite's population value 45 / 38). Weather along the
+route from the Data Engine: the forecast for a coming day (up to 16 days),
+the archive for a past day, or the weather of a chosen other day.
+
+- **Timeline:** constant speed along the GPX; uphill costs more effort (ACSM).
+  Model choice: real runners slow down uphill, so this is on the cautious side.
+- **Requirements** (author, 2026-12-12): cardiac reserve > 0 and T_rect <
+  40.5 °C throughout (model); net fluid deficit <= 2 % of body mass (guideline,
+  ACSM, adjustable or off). Heart rate at its maximum is a warning only.
+- **Why the fluid limit:** in HESTIA drinking acts only on the cardiovascular
+  model, via the net deficit; JOS-3 (core temperature) does not see it.
+  Without the limit the model allows large deficits (a desert stage: no
+  drinking for 7 h, 6–7 % deficit) because the reserve stays just above zero.
+- **Search:** JOS-3 once per run (30 runs); then, per run, the smallest
+  fraction of that run's own sweat loss per half hour (bisection, capped at
+  1 L/h) that meets the requirements. The advice is the median over the runs
+  that can meet them, with the 10–90 % range ("low – high sweat"); given only
+  if at least 90 % of the runs can. Never more than the run's own sweat loss.
+  If the core exceeds 40.5 °C, drinking cannot help in the model: "not
+  feasible", advice to slow down, start earlier or shorten.
+- **Test case:** Sahara stage 2 (17-11-2026 weather, 7 km/h, sand, 33 y man,
+  83 kg, no VO2max): advice 3.7 L (low – high sweat 2.5–5.3 L) for a modelled
+  sweat loss of 5.4 L; the runner reported 3–6 L. The same course with the
+  weather of 15-07-2025: not feasible (core above 40.5 °C in 27 % of runs).
+  Test: `test_drink_advies.py`.
+
 ## 5. Klimatos.ClimateShift — climate-trend analysis
 
 ![Klimatos](branding/klimatos.png){width=1.3in}

@@ -172,12 +172,14 @@ silently change a result. GitHub Actions runs both test sets
 ## Quick start
 
 **Visual interfaces.** `python thermopoulos_ui.py` opens a start screen with
-six windowed interfaces (Tkinter): one runner, an event
-population, outdoor workers over a working day, PYROX, Klimatos, and FIT · route
+seven windowed interfaces (Tkinter): one runner, an event
+population, outdoor workers over a working day, PYROX, Klimatos, FIT · route
 (supplied watch files with GPS: the ERA5 hindcast along the route, the run
-recomputed with HESTIA; `fit_analyse_ui.py`, since 2026-12-10). They call the same suite functions as the
+recomputed with HESTIA; `fit_analyse_ui.py`, since 2026-12-10), and Drinking
+advice (GPX, start time and expected pace: the minimum drinking per half hour;
+`drink_advies_ui.py`, since 2026-12-12). They call the same suite functions as the
 console scripts and change no calculation (see `MANIFEST.md`). The start
-screen opens in Dutch; the British flag switches it, the six interfaces and
+screen opens in Dutch; the British flag switches it, the seven interfaces and
 the charts and Word reports made from them to English (British English,
 decimal point). The calculations are the same in both languages. The
 console menu and the reports of the console scripts stay in Dutch. On Linux,

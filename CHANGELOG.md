@@ -8,6 +8,25 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-12] Drinking advice in advance (new window)
+
+- **Author's request:** for a runner who enters body data, a GPX, start time
+  and expected speed, estimate the minimum drinking spread over the course
+  that keeps CO_reserve > 0, heart rate < max and T_rect < 40.5 °C, given the
+  weather along the course. Author's decisions: VO2max usually unavailable
+  (population value), heart rate as a warning, advice per half hour.
+- **New:** `drink_advies.py`, `drink_advies_ui.py` (seventh start-screen card),
+  `test_drink_advies.py`; details TECHNICAL_REFERENCE §4.6.6.
+- **Added during the build:** a guideline limit on the net fluid deficit
+  (2 %, ACSM; adjustable or off), because without it the model allowed a 7 h
+  desert stage with no drinking; and the advice as a median with a range for
+  low and high sweaters, because one number that covers 90 % of the runs is
+  already more than a low sweater loses (risk of hyponatraemia). Both are
+  stated in the report.
+- The forecast endpoint could not be reached from the development
+  environment; the archive path and the "weather of" path are tested, the
+  forecast path on the author's PC.
+
 ## [2026-12-11] FIT · route: the route on a real map
 
 - **Author's request:** a real map with the route in the reports, and in the
