@@ -8,6 +8,28 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-12] Fixes from the independent review (bugs 1–4)
+
+1. **Drinking advice, coverage:** the report said the limits were met "in X %
+   of the runs" with the advice, but X was the share of runs that could pass
+   with their OWN schedule. Every run is now rerun with the advised schedule
+   (median per half hour) and that share is reported (`fractie_advies_ok`),
+   next to the share feasible with an own schedule. Sahara stage 2: advice
+   3.7 L unchanged; covered by the advice itself 43 % of the runs, feasible
+   with an own schedule 93 %. Synthetic tests: 50 % against 100 %.
+2. **Drinking advice, search:** when the fast check failed at maximum
+   drinking but the JOS-3 rerun passed, the run kept f = 1 (drink the whole
+   sweat loss). It now bisects with reruns between 0 and 1.
+3. **Report text:** an f-string prefix was missing (the reader saw
+   `{_k(...)}`), and a leftover of the dropped quantile method ("het gekozen
+   niveau") is gone.
+4. **`toets_hartslag_herstel.py`:** it took the VO2max of the first
+   `hartslag()` call (entered → Garmin → HESTIA); it now uses the source the
+   report uses (entered → HESTIA → Garmin → population).
+
+Tests added to `test_drink_advies.py` (no literal braces, no "gekozen
+niveau", coverage of the advice reported).
+
 ## [2026-12-12] Heart-rate recovery with two time constants (FIT/clinic reconstruction; exploratory)
 
 - **Found:** the reconstruction fed the MET per minute to the cardiovascular

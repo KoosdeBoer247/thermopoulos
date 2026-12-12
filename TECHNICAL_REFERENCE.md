@@ -2589,6 +2589,13 @@ the archive for a past day, or the weather of a chosen other day.
   exceeds 40.5 °C even with the most drinking allowed: "not feasible", advice
   to slow down, start earlier or shorten. The report shows the core with and
   without the advice.
+  [2026-12-12, review fix] Two different shares are reported: the share of
+  runs that can stay within the limits with their own schedule
+  (`fractie_haalbaar`, which decides whether advice is given), and the share
+  that stays within the limits with the advised schedule itself
+  (`fractie_advies_ok`, every run rerun with it). Because the advice is the
+  median, the second is roughly half (Sahara stage 2: 43 % against 93 %);
+  heavy sweaters need up to the top of the range.
 - **Test case:** Sahara stage 2 (17-11-2026 weather, 7 km/h, sand, 33 y man,
   83 kg, no VO2max): advice 3.7 L (low – high sweat 2.5–5.3 L) for a modelled
   sweat loss of 5.4 L; the runner reported 3–6 L. The same course with the

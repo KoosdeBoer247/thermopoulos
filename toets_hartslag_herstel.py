@@ -64,7 +64,6 @@ def loper_gegevens(item: dict, uitmap: Path) -> dict:
     def grijp(p, snaps, vo2, herstel=None):
         vang.setdefault("p", p)
         vang.setdefault("snaps", snaps)
-        vang.setdefault("vo2", vo2)
         return orig(p, snaps, vo2, herstel)
 
     hr.hartslag = grijp
@@ -77,9 +76,10 @@ def loper_gegevens(item: dict, uitmap: Path) -> dict:
     finally:
         hr.hartslag = orig
     t = g["tijdreeks"].reset_index(drop=True)
-    ingevoerd = item["persoon"].get("vo2max")
-    vo2 = float(ingevoerd or vang["vo2"])
-    bron = "ingevoerd" if ingevoerd else "suite (eerste beschikbare bron)"
+    # [2026-12-12, fix review] dezelfde VO2max als het rapport (fit_route._vo2_bron: ingevoerd -> hestia ->
+    # garmin -> populatie); voorheen de eerste hartslag()-aanroep (ingevoerd -> garmin -> hestia)
+    bron = g["vo2max_bron"]
+    vo2 = float(g["vo2max"][bron])
     return {"code": g["code"] if "code" in g else item["persoon"].get("code", "?"), "datum": g.get("datum"),
             "p": vang["p"], "snaps": vang["snaps"], "vo2": vo2, "vo2_bron": bron,
             "hr": t["hartslag"].to_numpy(dtype=float), "v": t["snelheid_ms"].fillna(0).to_numpy(dtype=float)}

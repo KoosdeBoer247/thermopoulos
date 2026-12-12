@@ -86,6 +86,16 @@ with tempfile.TemporaryDirectory() as d:
                                             for g in uit.values()))
     r = da.maak_rapport(uit["warm"], d)
     check("rapport en Excel gemaakt", Path(r["rapport"]).exists() and Path(r["excel"]).exists())
+    # [2026-12-12, fixes review] tekst zonder letterlijke {..} en zonder restant van de kwantielmethode
+    from docx import Document
+    tekst = "\n".join(x.text for x in Document(r["rapport"]).paragraphs)
+    check("rapporttekst: geen letterlijke {...}", "{_k(" not in tekst and "{" not in tekst)
+    check("rapporttekst: geen 'gekozen niveau' meer", "gekozen niveau" not in tekst)
+    for naam, g in uit.items():
+        if g["status"] == "advies":
+            fa = g.get("fractie_advies_ok")
+            check(f"{naam}: dekking van het advies zelf gerapporteerd (0..1)", fa is not None and 0 <= fa <= 1,
+                  f"{fa:.2f} (eigen schema haalbaar {g['fractie_haalbaar']:.2f})")
     # vochtgrens uit: dan minder of gelijk advies
     h, w = nep_weer(26.0)
     P = da.Plan(gpx=str(gp), start_lokaal="2026-07-01 10:00", snelheid_kmh=10.0, n_ensemble=10, kaart=False,

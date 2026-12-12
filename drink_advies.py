@@ -301,9 +301,19 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
                     hi = mid
                 else:
                     lo = mid
-        if not toets_echt(r, np.minimum(hi * zweet_blok[r], cap))[0]:
-            lo, hi = hi, 1.0
-            for _ in range(5):
+            if not toets_echt(r, np.minimum(hi * zweet_blok[r], cap))[0]:
+                lo, hi = hi, 1.0
+                for _ in range(5):
+                    mid = (lo + hi) / 2
+                    if toets_echt(r, np.minimum(mid * zweet_blok[r], cap))[0]:
+                        hi = mid
+                    else:
+                        lo = mid
+        else:
+            # [2026-12-12, fix review] De snelle toets faalt bij maximaal drinken, de herberekening slaagt
+            # (vlak bij de grens van de hartreserve: drinken koelt ook de kern). Voorheen bleef f dan op 1
+            # staan (het hele zweetverlies drinken); nu halveren met herberekeningen tussen 0 en 1.
+            for _ in range(6):
                 mid = (lo + hi) / 2
                 if toets_echt(r, np.minimum(mid * zweet_blok[r], cap))[0]:
                     hi = mid
@@ -329,6 +339,10 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
     med_run = int(np.argmin(np.abs(np.where(haalbaar, liters, 1e9) - np.median(liters[haalbaar])))) \
         if haalbaar.any() else 0
     toets_med = toets_echt(med_run, schemas[med_run])
+    # [2026-12-12, fix review] Dekking van het ADVIES zelf: elke run opnieuw doorgerekend met het
+    # geadviseerde schema (de mediaan per half uur). fractie_haalbaar is iets anders: het aandeel runs dat
+    # met een EIGEN schema binnen de grenzen kan blijven.
+    advies_ok = np.array([toets_echt(r, eind)[0] for r in range(nr)]) if status == "advies" else np.zeros(nr, bool)
     r0 = np.array([x[1] for x in nul]); tekort0 = np.array([x[3] for x in nul])
     hrh_e = [toets_echt(r, schemas[r])[2] for r in np.where(haalbaar)[0][:10]] or [0]
     ok_e = haalbaar
@@ -380,6 +394,7 @@ def bereken(loper: Loper, plan: Plan, voortgang: Optional[Callable] = None,
         "fractie_kern_te_hoog_max_drinken": frac_kern_vol,
         "advies_totaal_l": float(eind.sum()) if status != "niet_haalbaar" else None,
         "advies_band_l": band_l, "fractie_haalbaar": float(haalbaar.mean()),
+        "fractie_advies_ok": float(advies_ok.mean()),
         "zweet_totaal": {"p10": tot_p10, "p50": float(np.quantile(zweet_blok.sum(axis=1), 0.5)),
                          "p90": float(np.quantile(zweet_blok.sum(axis=1), 0.9))},
         "overdrink_waarschuwing": bool(status == "advies" and band_l[0] < 0.8 * eind.sum()),
@@ -513,11 +528,14 @@ def maak_rapport(g: dict, uitmap) -> dict:
                       f"verdeeld per half uur zoals in de tabel. Wie weinig zweet heeft genoeg aan ongeveer "
                       f"{_k(lo, 1)} liter, wie veel zweet heeft er ongeveer {_k(hi, 1)} nodig (80 % van de runs). "
                       "Hoeveel jij zweet bepaal je door je voor en na een trainingsloop in vergelijkbaar weer te wegen.")
-        regels.append("Daarmee blijven hartreserve (> 0) en kerntemperatuur (< 40,5 °C)"
-                      + (f" en het netto vochttekort (≤ {_k(g['max_tekort_pct'], 0)} %)" if g.get("max_tekort_pct") else "")
-                      + f" binnen de grenzen in {_k(100 * g['fractie_haalbaar'], 0)} % van de runs; zonder drinken in "
-                      f"{_k(100 * g['fractie_ok_zonder'], 0)} %. Netto vochttekort zonder drinken: "
-                      f"{_k(g['tekort_zonder_mediaan'], 1)} % van het lichaamsgewicht.")
+        grenzen = ("hartreserve (> 0) en kerntemperatuur (< 40,5 °C)"
+                   + (f" en het netto vochttekort (≤ {_k(g['max_tekort_pct'], 0)} %)" if g.get("max_tekort_pct") else ""))
+        regels.append(f"Met precies dit advies blijven {grenzen} binnen de grenzen in "
+                      f"{_k(100 * g.get('fractie_advies_ok', float('nan')), 0)} % van de runs. De andere runs zijn vooral "
+                      "die met veel zweten of warmer weer: zij hebben meer nodig, tot de bovenkant van de bandbreedte. "
+                      f"Met een eigen, passend schema kan {_k(100 * g['fractie_haalbaar'], 0)} % van de runs binnen de "
+                      f"grenzen blijven; zonder drinken {_k(100 * g['fractie_ok_zonder'], 0)} %. Netto vochttekort zonder "
+                      f"drinken: {_k(g['tekort_zonder_mediaan'], 1)} % van het lichaamsgewicht.")
     else:
         oorzaak = ("de kerntemperatuur komt in te veel runs boven 40,5 °C, ook met het hoogst toegestane drinken"
                    if g.get("fractie_kern_te_hoog_max_drinken", g["fractie_kern_te_hoog"]) > 1 - g["zekerheid"] else
@@ -603,8 +621,8 @@ def maak_rapport(g: dict, uitmap) -> dict:
          "vochtverlies); zonder die grens laat het model soms een groot vochttekort toe, omdat de hartreserve dan nog "
          "net boven nul blijft." if g.get("max_tekort_pct") else ".") + " Het advies is de middelste van die runs, met "
       f"de bandbreedte van 80 % van de runs. Het advies wordt alleen gegeven als minstens {_k(100 * g['zekerheid'], 0)} % "
-      "van de runs met drinken binnen de grenzen kan blijven. Het advies komt nooit boven {_k(P_['max_l_per_uur'], 1)} liter per uur "
-      "(wat de maag ongeveer kan verwerken) en nooit boven het zweetverlies van het gekozen niveau.")
+      f"van de runs met drinken binnen de grenzen kan blijven. Het advies komt nooit boven {_k(P_['max_l_per_uur'], 1)} "
+      "liter per uur (wat de maag ongeveer kan verwerken), en per run nooit boven het eigen zweetverlies van die run.")
     P("Zonder opgegeven VO2max rekent het model met een gemiddelde waarde. Bij een fitte loper is het advies dan aan "
       "de ruime kant, bij een ongetrainde loper juist te krap. Een eigen VO2max, en vooral het eigen zweetverlies "
       "(wegen voor en na een trainingsloop), maken het advies veel nauwkeuriger.", True)
