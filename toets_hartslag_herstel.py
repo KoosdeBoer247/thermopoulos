@@ -5,8 +5,9 @@ tijdconstanten (hestia_reconstructie.HR_HERSTEL) op FIT-bestanden [2026-12-12].
 
 De huidige instelling is geschat op EEN loper. Dit script rekent voor elke
 opgegeven loper de centrale HESTIA-run na en zoekt per loper de instelling
-met de kleinste gemiddelde absolute fout (model - horloge) over de stops, de
-eerste 5 minuten erna en de wandelminuut ervoor. Daarna: de mediaan over de
+met de kleinste gemiddelde absolute fout (model - horloge) over de stops en de
+eerste 5 minuten erna. Het looptekort (lopen na de eerste 5 min) staat apart in
+de uitvoer: het herstel hoort dat niet te veranderen. Daarna: de mediaan over de
 lopers, en per loper de fout met de huidige instelling en zonder herstel.
 De hartreserve wordt niet gebruikt (het herstel werkt alleen op de hartslag).
 
@@ -35,9 +36,9 @@ import pandas as pd
 
 ROOSTER = {
     "tau_stijg_min": [0.5, 1.0, 1.5, 2.0],
-    "tau_snel_min": [0.5, 1.0, 1.5, 2.0, 3.0],
-    "tau_traag_min": [10, 20, 30, 45, 60, 90, 120, 180, 240],
-    "aandeel_traag": [0.0, 0.2, 0.3, 0.4, 0.45, 0.5, 0.6, 0.7],
+    "tau_snel_min": [1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0],
+    "tau_traag_min": [30, 60, 90, 120, 180, 240, 360],
+    "aandeel_traag": [0.0, 0.2, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
 }
 STIL_MS = 0.3
 
@@ -47,9 +48,7 @@ def _masker(v: np.ndarray, hr_meting: np.ndarray) -> np.ndarray:
     loop = np.zeros(len(v), int)
     for i in range(1, len(v)):
         loop[i] = loop[i - 1] + 1 if stil[i] == stil[i - 1] else 0
-    voor = np.zeros(len(v), bool)
-    voor[:-1] = stil[1:] & ~stil[:-1]
-    return (stil | (~stil & (loop < 5)) | voor) & np.isfinite(hr_meting)
+    return (stil | (~stil & (loop < 5))) & np.isfinite(hr_meting)
 
 
 def loper_gegevens(item: dict, uitmap: Path) -> dict:
@@ -98,6 +97,18 @@ def fout(d: dict, par: dict | None, alleen_stops: bool = True) -> tuple:
     return float(np.abs(e[m]).mean()), float(e[m].mean()), int(m.sum())
 
 
+def _bias_lopen(d: dict) -> float:
+    """Model min horloge tijdens lopen, na de eerste 5 min (zonder herstel; diagnose ondergrond/VO2max)."""
+    import hestia_reconstructie as hr
+    h = hr.hartslag(d["p"], d["snaps"], d["vo2"], herstel=False)["hr"].to_numpy()
+    stil = d["v"] < STIL_MS
+    loop = np.zeros(len(stil), int)
+    for i in range(1, len(stil)):
+        loop[i] = loop[i - 1] + 1 if stil[i] == stil[i - 1] else 0
+    m = ~stil & (loop >= 5) & np.isfinite(d["hr"])
+    return float((h - d["hr"])[m].mean()) if m.any() else float("nan")
+
+
 def schat(d: dict) -> dict:
     beste = None
     for combi in itertools.product(*ROOSTER.values()):
@@ -122,8 +133,9 @@ def main(argv) -> int:
         rijen.append({"code": d["code"], "datum": d["datum"], "minuten_stops": zonder[2],
                       "mae_zonder": round(zonder[0], 2), "bias_zonder": round(zonder[1], 2),
                       "mae_huidig": round(nu[0], 2), "bias_huidig": round(nu[1], 2),
-                      "mae_loop_zonder": round(fout(d, None, False)[0], 2),
-                      "mae_loop_huidig": round(fout(d, huidig, False)[0], 2), **{f"beste_{k}": v for k, v in b.items()}})
+                      "mae_alles_zonder": round(fout(d, None, False)[0], 2),
+                      "mae_alles_huidig": round(fout(d, huidig, False)[0], 2),
+                      "bias_lopen": round(_bias_lopen(d), 2), **{f"beste_{k}": v for k, v in b.items()}})
         print(rijen[-1], flush=True)
     df = pd.DataFrame(rijen)
     df.to_csv(uitmap / "herstel_per_loper.csv", index=False)

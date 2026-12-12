@@ -14,16 +14,20 @@ results of individual field-test participants by group-level statements.
   module without lag, so the model heart rate fell to rest at every stop.
   Sahara (3 days, 12 stops): watch ~94–97 /min in pauses, model ~60.
 - **Author's request:** a proposal with two time constants, set for now on
-  one runner and to be checked when more FIT files arrive. Fast 1.5 min,
-  45 % slow with 120 min (not identifiable beyond "at least ~2 h"), rise
-  1.5 min. Heart rate only; CO_reserve unchanged. Mean absolute error
-  25 / 19 / 18 → 9 / 10 / 10 /min. Side effect: the under-estimate while
-  moving also disappears. Details TECHNICAL_REFERENCE §4.6.5.1, README
-  Known issue 2.
-- **New:** `toets_hartslag_herstel.py` (estimate per FIT file and median),
-  `test_hartslag_herstel.py`; the FIT report states the setting is
-  exploratory and single-person. Golden reference: only the clinic heart
-  rate changed.
+  one runner and to be checked when more FIT files arrive.
+- **Version 1** (slow branch always active) also removed the ~10 /min
+  under-estimate while moving, because it held the peaks of a varying pace;
+  that under-estimate is a useful diagnostic. **Version 2** (author's idea):
+  while moving a symmetric lag (1.5 min); only after a stop 30 % falls with
+  10 min and 70 % with 120 min, starting from the level just before the stop.
+  Heart rate only; CO_reserve unchanged. Mean absolute error 25 / 19 / 18 →
+  16 / 11 / 10 /min; pauses −43 / −36 / −28 → −7 / +3 / −5; while moving
+  unchanged. tau_fast is poorly determined (3–15 min nearly equal). Details
+  TECHNICAL_REFERENCE §4.6.5.1, README Known issue 2.
+- **New:** `toets_hartslag_herstel.py` (estimate per FIT file and median,
+  plus the bias while moving), `test_hartslag_herstel.py`; the FIT report
+  states the setting is exploratory and single-person. Golden reference:
+  only the clinic heart rate changed.
 
 ## [2026-12-12] Net fluid deficit acts on JOS-3 thermoregulation
 

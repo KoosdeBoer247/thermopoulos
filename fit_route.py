@@ -868,12 +868,12 @@ def maak_rapport(g: dict, pad=None) -> Path:
     import hestia_reconstructie as _hr   # [2026-12-12] herstel met twee tijdconstanten
     if _hr.HR_HERSTEL.get("aan"):
         c = _hr.HR_HERSTEL
-        P(f"De model-hartslag volgt de inspanning met een herstel in twee fasen: een snelle daling na een stop "
-          f"(tijdconstante {_k(c['tau_snel_min'], 1)} min) en een trage, die na lange inspanning lang aanhoudt "
-          f"({_k(100 * c['aandeel_traag'], 0)} % van het verschil, tijdconstante {_k(c['tau_traag_min'], 0)} min); "
-          f"stijgen gaat met {_k(c['tau_stijg_min'], 1)} min. Deze instelling is verkennend en geschat op één "
-          "loper; ze wordt gecontroleerd met meer deelnemers. Ze werkt alleen op de hartslag; de hartreserve "
-          "volgt de werkelijke inspanning.", i=True)
+        P(f"De model-hartslag volgt de inspanning tijdens lopen en wandelen met een tijdconstante van "
+          f"{_k(c['tau_stijg_min'], 1)} min. Na een stop herstelt hij in twee fasen: "
+          f"{_k(100 * (1 - c['aandeel_traag']), 0)} % van het verschil zakt met {_k(c['tau_snel_min'], 0)} min, "
+          f"{_k(100 * c['aandeel_traag'], 0)} % langzaam ({_k(c['tau_traag_min'], 0)} min), zoals na lange inspanning "
+          "in de warmte. Deze instelling is verkennend en geschat op één loper; ze wordt gecontroleerd met meer "
+          "deelnemers. Ze werkt alleen op de hartslag; de hartreserve ""volgt de werkelijke inspanning.", i=True)
 
     for naam, kop in (("route", "Figuur 1. Route en roostercellen"), ("verloop", "Figuur 2. Verloop")):
         f = g.get("figuren", {}).get(naam)

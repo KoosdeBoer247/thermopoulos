@@ -23,19 +23,25 @@ def check(naam, ok, info=""):
 
 
 c = hr.HR_HERSTEL
-a, tf, ts = c["aandeel_traag"], c["tau_snel_min"], c["tau_traag_min"]
+a, tr, tf, ts = c["aandeel_traag"], c["tau_stijg_min"], c["tau_snel_min"], c["tau_traag_min"]
 
 # 1. the MET filter
 check("constante MET blijft gelijk", np.allclose(hr.met_hartslag(np.full(30, 7.0)), 7.0))
-met = np.r_[np.full(60, 8.0), np.full(60, 1.2)]
+met = np.r_[np.full(60, 8.0), np.full(60, 1.5)]
 m = hr.met_hartslag(met)
-na1 = m[60]
-verwacht = 1.2 + (1 - a) * 6.8 * np.exp(-1 / tf) + a * 6.8 * np.exp(-1 / ts)
-check("eerste minuut na de stop: twee takken", abs(na1 - verwacht) < 1e-9, f"{na1:.3f}")
-check("na 10 min: snelle tak weg, trage nog bijna heel",
-      abs(m[69] - (1.2 + a * 6.8 * np.exp(-10 / ts))) < 0.01, f"{m[69]:.2f}")
-op = hr.met_hartslag(np.r_[np.full(30, 1.2), np.full(30, 8.0)])
-check("stijgen gaat met tau_stijg (na 5 min > 90 %)", op[34] > 1.2 + 0.9 * 6.8, f"{op[34]:.2f}")
+verwacht1 = 1.5 + (1 - a) * 6.5 * np.exp(-1 / tf) + a * 6.5 * np.exp(-1 / ts)
+check("eerste stopminuut: twee takken vanaf het niveau van vlak ervoor", abs(m[60] - verwacht1) < 1e-9,
+      f"{m[60]:.3f}")
+verwacht10 = 1.5 + (1 - a) * 6.5 * np.exp(-10 / tf) + a * 6.5 * np.exp(-10 / ts)
+check("na 10 stopminuten volgens de formule", abs(m[69] - verwacht10) < 1e-9, f"{m[69]:.2f}")
+op = hr.met_hartslag(np.r_[np.full(30, 1.5), np.full(30, 8.0)])
+check("weer lopen: stijgen met tau_stijg (na 5 min > 90 %)", op[34] > 1.5 + 0.9 * 6.5, f"{op[34]:.2f}")
+wissel = np.tile([6.0, 8.0], 60)
+mw = hr.met_hartslag(wissel)
+check("wisselend looptempo: geen piekvasthouden (gemiddelde gelijk)",
+      abs(mw[20:].mean() - wissel[20:].mean()) < 0.05, f"{mw[20:].mean():.3f} vs {wissel[20:].mean():.3f}")
+wandel = hr.met_hartslag(np.r_[np.full(30, 8.0), np.full(30, 2.5)])
+check("wandelen (boven de stopgrens): geen trage tak", abs(wandel[59] - 2.5) < 0.01, f"{wandel[59]:.3f}")
 
 # 2. heart rate: recovery only on HR, not on the reserve
 p = hr.Persoon(geslacht="man", leeftijd=35, lengte_cm=180, gewicht_kg=75, clo=0.3, hitte_gewend=False,

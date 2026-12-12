@@ -210,56 +210,77 @@ def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
 
 # -----------------------------------------------------------------------------
 # [2026-12-12] HARTSLAGHERSTEL MET TWEE TIJDCONSTANTEN (verzoek van de auteur;
-# VERKENNEND, INGESTELD OP EEN PERSOON).
+# VERKENNEND, INGESTELD OP EEN PERSOON). Versie 2 (zelfde dag, idee van de
+# auteur): de trage tak werkt alleen na een stop.
 # Tot nu toe kreeg de CVR-module in de nareconstructie de belasting per minuut
 # zonder vertraging: bij elke stilstand viel de modelhartslag meteen naar de
 # rusthartslag. Gemeten (Sahara, 3 dagen, 12 stops van >= 8 min): na de stop
-# daalt de hartslag in 1-2 min (63 % na ~1,5 min) van ~116 naar ~97 en blijft
-# dan rond 94 /min, ook in een lange pauze; het model zakte naar ~60. Dat is
-# het bekende herstel in twee fasen: een snelle (vagale) daling en een trage
-# fase die na lange inspanning in de warmte lang aanhoudt.
-# Vorm: de MET die de HARTSLAG stuurt is de som van twee eerste-orde takken,
-#     MET_hr = (1 - a) x L_snel + a x L_traag
-# beide stijgen met tau_stijg; bij dalen zakt L_snel met tau_snel en L_traag
-# met tau_traag. De hartreserve (CO_reserve, vraag en plafond) blijft op de
-# echte MET: de verhoogde hartslag na inspanning is geen extra zuurstofvraag
-# van de spieren, en een instelling op een persoon mag de veiligheidsmaat niet
-# verschuiven.
-# Waarden: geschat op die ene loper (rooster, kleinste gemiddelde absolute
-# fout over de stops, de eerste 5 min erna en de wandelminuut ervoor).
-# tau_traag is niet te bepalen: de fout wordt vanaf ~120 min vlak (de stops
-# duurden 9-45 min); 120 min is de kleinste waarde zonder verlies. Bijeffect:
-# omdat de trage tak de pieken van wisselend tempo vasthoudt, verdwijnt ook
-# het tekort van ~10 /min tijdens het lopen dat eerder aan ondergrond of
-# VO2max werd toegeschreven. Op een vlak, gelijkmatig parcours doet de trage
-# tak bijna niets. Te controleren met de FIT-bestanden van meer deelnemers
+# daalt de hartslag in 1-2 min van ~116 naar ~97 en blijft dan rond 94 /min,
+# ook in een lange pauze; het model zakte naar ~60. Herstel in twee fasen: een
+# snelle daling en een trage fase die na lange inspanning lang aanhoudt.
+# Vorm (met_hartslag): de MET die de HARTSLAG stuurt.
+#   * lopen/wandelen (MET >= rust_met): eerste orde, in beide richtingen met
+#     tau_stijg. Symmetrisch, zodat wisselend tempo geen pieken vasthoudt en
+#     een tekort tijdens het lopen zichtbaar blijft (diagnose: ondergrond,
+#     VO2max). De trage tak volgt en telt niet mee.
+#   * stop (MET < rust_met): MET_hr = (1 - a) x L_snel + a x L_traag; L_snel
+#     daalt met tau_snel, L_traag start op het niveau van vlak voor de stop
+#     en daalt met tau_traag.
+# De hartreserve (CO_reserve, vraag en plafond) blijft op de echte MET: de
+# verhoogde hartslag na inspanning is geen extra zuurstofvraag, en een
+# instelling op een persoon mag de veiligheidsmaat niet verschuiven.
+# Waarden: geschat op die ene loper (rooster; kleinste gemiddelde absolute
+# fout over de stopminuten en de eerste 5 min erna). Goed bepaald: een groot
+# traag aandeel (0,6-0,7) met een lange tijdconstante (vlak vanaf ~120 min;
+# de stops duurden 9-45 min). Slecht bepaald: tau_snel (3-15 min geven bijna
+# dezelfde fout; de minuutgemiddelden van horloge en snelheid laten de eerste
+# minuut na de stop niet scherp zien). Gekozen uit het bijna-optimale gebied:
+# 1,5 / 10 / 120 min, a = 0,7. Te controleren met meer deelnemers
 # (toets_hartslag_herstel.py). HR_HERSTEL["aan"] = False geeft het oude gedrag.
 HR_HERSTEL = {
     "aan": True,
-    "tau_stijg_min": 1.5,
-    "tau_snel_min": 1.5,
-    "tau_traag_min": 120.0,
-    "aandeel_traag": 0.45,
+    "tau_stijg_min": 1.5,      # lopen/wandelen, beide richtingen
+    "tau_snel_min": 10.0,      # stop: snel deel
+    "tau_traag_min": 120.0,    # stop: traag deel
+    "aandeel_traag": 0.7,
+    "rust_met": 2.0,           # stop = MET onder deze grens (stilstand 1,5; wandelen 3 km/u ~2,4)
     "bron": "geschat op 1 loper (Sahara, 3 dagen, 12 stops), 2026-12-12; verkennend",
 }
 
 
-def met_hartslag(met, tau_stijg=None, tau_snel=None, tau_traag=None, aandeel=None) -> np.ndarray:
-    """MET-reeks (1 waarde per minuut) -> de MET die de hartslag stuurt (twee takken)."""
+def met_hartslag(met, tau_stijg=None, tau_snel=None, tau_traag=None, aandeel=None,
+                 rust_met=None) -> np.ndarray:
+    """MET-reeks (1 waarde per minuut) -> de MET die de hartslag stuurt.
+    Snelle tak: eerste orde; tijdens lopen/wandelen in beide richtingen met
+    tau_stijg, in een stop dalend met tau_snel (zo houdt hij tijdens het lopen
+    met wisselend tempo geen pieken vast).
+    Trage tak [2026-12-12, versie 2]: alleen tijdens een stop (MET < rust_met).
+    Bij het begin van de stop neemt hij het niveau van de snelle tak van vlak
+    daarvoor over en zakt met tau_traag; zolang er gelopen of gewandeld wordt
+    volgt hij de snelle tak en telt hij niet mee. Zo houdt hij tijdens het
+    lopen geen pieken vast."""
     c = HR_HERSTEL
     tr = c["tau_stijg_min"] if tau_stijg is None else tau_stijg
     tf = c["tau_snel_min"] if tau_snel is None else tau_snel
     ts = c["tau_traag_min"] if tau_traag is None else tau_traag
     a = c["aandeel_traag"] if aandeel is None else aandeel
+    grens = c["rust_met"] if rust_met is None else rust_met
     met = np.asarray(met, dtype=float)
     uit = np.empty_like(met)
     if met.size == 0:
         return uit
     lf = ls = float(met[0])
     for i, m in enumerate(met):
-        lf = m + (lf - m) * np.exp(-1.0 / max(1e-6, tr if m > lf else tf))
-        ls = m + (ls - m) * np.exp(-1.0 / max(1e-6, tr if m > ls else ts))
-        uit[i] = (1.0 - a) * lf + a * ls
+        # tijdens lopen/wandelen: symmetrisch met tau_stijg (geen piekvasthouden);
+        # in een stop: dalen met tau_snel
+        tau = tr if (m >= grens or m > lf) else tf
+        lf = m + (lf - m) * np.exp(-1.0 / max(1e-6, tau))
+        if m < grens:                              # stop: trage tak zakt vanaf het niveau van vlak ervoor
+            ls = m + (ls - m) * np.exp(-1.0 / max(1e-6, ts))
+            uit[i] = (1.0 - a) * lf + a * ls
+        else:                                      # lopen/wandelen: trage tak volgt, telt niet mee
+            ls = lf
+            uit[i] = lf
     return uit
 
 

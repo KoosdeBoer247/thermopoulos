@@ -2504,48 +2504,51 @@ the MET per minute without any lag (the event engine has a 3-min lag), so the
 model heart rate fell to rest at every stop. Sahara, 3 days, 12 stops of
 >= 8 min (median): the watch went 116 (walking-in minute) → 104 → 97 and then
 stayed at 93–97 /min, also while (presumably) seated; the model went 76 → 60
-and stayed at ~60. The measured fall reaches 63 % in ~1.5 min, so the main
-gap is the level in the pause, not the speed of the fall.
+and stayed at ~60. The main gap is the level in the pause.
 
-**Form** (`hestia_reconstructie.HR_HERSTEL`, `met_hartslag()`): the MET that
-drives the HEART RATE is
+**Form** (`hestia_reconstructie.HR_HERSTEL`, `met_hartslag()`; version 2,
+the author's idea: the slow part acts only after a stop). The MET that drives
+the HEART RATE:
 
-```
-MET_hr = (1 − a) · L_fast + a · L_slow
-```
+- moving or walking (MET >= 2.0): first order in both directions with
+  tau_rise. Symmetric, so a varying pace holds no peaks and an under-estimate
+  while moving stays visible as a diagnostic (surface factor, VO2max).
+- stop (MET < 2.0; standing still is 1.5 MET, walking 3 km/h ~2.4):
+  MET_hr = (1 − a) · L_fast + a · L_slow. L_fast falls with tau_fast; L_slow
+  starts at the level just before the stop and falls with tau_slow.
 
-two first-order branches that both rise with tau_rise; when the load falls,
-L_fast falls with tau_fast and L_slow with tau_slow (the classic fast vagal
-and slow phase of heart-rate recovery). CO_reserve, CO demand and CO max stay
-on the real MET: the raised heart rate after exercise is no extra oxygen
-demand, and a single-person setting must not move the safety measure. Column
-`hr_direct` keeps the heart rate without recovery.
+CO_reserve, CO demand and CO max stay on the real MET: the raised heart rate
+after exercise is no extra oxygen demand, and a single-person setting must not
+move the safety measure. Column `hr_direct` keeps the heart rate without
+recovery.
 
 **Values, estimated on one runner** (grid; least mean absolute error over the
-stops, the first 5 min after them and the walking-in minute): tau_rise
-1.5 min, tau_fast 1.5 min, a = 0.45, tau_slow 120 min. tau_slow is not
-identifiable: the error is flat from ~120 min upward (the stops lasted
-9–45 min); 120 min is the smallest value without loss. Day 18 alone gives
-a = 0.30, tau_fast 2.0, tau_rise 1.0, tau_slow at the grid edge: the
-uncertainty is large.
+stop minutes and the first 5 min after them): tau_rise 1.5 min, tau_fast
+10 min, a = 0.7, tau_slow 120 min. Well determined: a large slow share
+(0.6–0.7) with a long time constant (error flat from ~120 min; the stops
+lasted 9–45 min). Poorly determined: tau_fast (3–15 min give almost the same
+error; per-minute averages of watch and speed do not resolve the first minute
+after a stop). The values were chosen from the near-optimal region.
 
 | Day | Mean abs. error before → after (/min) | Bias in pauses | Bias while moving |
 |---|---|---|---|
-| 16 | 25.3 → 8.8 | −42.9 → −4.9 | −16.6 → −5.6 |
-| 17 | 19.0 → 9.7 | −35.5 → +0.5 | −5.8 → +4.4 |
-| 18 | 17.5 → 9.6 | −27.9 → +5.1 | −7.0 → +5.9 |
+| 16 | 25.3 → 16.0 | −42.9 → −7.0 | −16.6 → −16.2 |
+| 17 | 19.0 → 11.0 | −35.5 → +3.1 | −5.8 → −5.8 |
+| 18 | 17.5 → 9.6 | −27.9 → −5.0 | −7.0 → −7.2 |
 
-**Side effect.** Because the slow branch holds the peaks of a varying pace,
-the ~10 /min under-estimate while moving also disappears; it had been
-ascribed to the surface factor or VO2max. Earlier conclusions about Daan's
-VO2max from heart rate (38.7 with 4.5 L) were made without this recovery and
-may shift. On an even road race at constant pace the slow branch does almost
-nothing. The event engine (3-min lag) is unchanged.
+The under-estimate while moving is unchanged on purpose.
+
+**Limits.** The slow branch starts at the level just before the stop; for
+this runner that was 3.9–5.0 MET (a slow stage pace). For a runner who stops
+abruptly from a high pace (10–12 MET) the setting is an extrapolation and
+may give a pause heart rate that is too high. The event engine (3-min lag)
+is unchanged. Version 1 (same day, slow branch always active, peak-holding)
+also removed the under-estimate while moving and was replaced.
 
 **Check:** `toets_hartslag_herstel.py lopers.json` reruns the central run per
 FIT file, estimates the best setting per registration, and reports the
-median and the error with the current setting and without recovery. Test:
-`test_hartslag_herstel.py`.
+median, the error with the current setting and without recovery, and the
+bias while moving. Test: `test_hartslag_herstel.py`.
 
 ### 4.6.6 Drinking advice in advance [2026-12-12, author's request]
 
