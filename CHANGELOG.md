@@ -57,8 +57,10 @@ results of individual field-test participants by group-level statements.
   −0.04 L/min. The research doc had estimated +0.2 to +0.4 °C; that estimate
   was too high.
 - **Golden reference and intercepts:** regenerated / recalibrated
-  (§4.4.6); only HESTIA-based entries changed (weather, Klimatos, PYROX
-  identical).
+  (§4.4.6); only HESTIA-based entries changed (weather pipelines, Klimatos
+  weather processing and PYROX identical). Not rerun: the Klimatos
+  EHS-evolution analysis, which calls the HESTIA engine and so shifts with
+  the coupling (most in long exposures with deficits above 1 %).
 - **Fixed:** `intercept_estimation.py` stopped with an EOFError at its final
   bootstrap question when run without a terminal, before writing its JSON;
   it now skips the question then.
