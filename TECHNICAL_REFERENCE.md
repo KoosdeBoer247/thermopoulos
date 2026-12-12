@@ -2497,6 +2497,56 @@ less recovery at rest than this runner showed; open whether this is the
 surface factor, the VO2max, or the skin-blood-flow demand of the CVR model in
 the heat. Test: `test_fit_route.py`.
 
+#### 4.6.5.1 Heart-rate recovery with two time constants [2026-12-12, author's request; exploratory]
+
+**Finding.** In the FIT/clinic reconstruction the cardiovascular module got
+the MET per minute without any lag (the event engine has a 3-min lag), so the
+model heart rate fell to rest at every stop. Sahara, 3 days, 12 stops of
+>= 8 min (median): the watch went 116 (walking-in minute) → 104 → 97 and then
+stayed at 93–97 /min, also while (presumably) seated; the model went 76 → 60
+and stayed at ~60. The measured fall reaches 63 % in ~1.5 min, so the main
+gap is the level in the pause, not the speed of the fall.
+
+**Form** (`hestia_reconstructie.HR_HERSTEL`, `met_hartslag()`): the MET that
+drives the HEART RATE is
+
+```
+MET_hr = (1 − a) · L_fast + a · L_slow
+```
+
+two first-order branches that both rise with tau_rise; when the load falls,
+L_fast falls with tau_fast and L_slow with tau_slow (the classic fast vagal
+and slow phase of heart-rate recovery). CO_reserve, CO demand and CO max stay
+on the real MET: the raised heart rate after exercise is no extra oxygen
+demand, and a single-person setting must not move the safety measure. Column
+`hr_direct` keeps the heart rate without recovery.
+
+**Values, estimated on one runner** (grid; least mean absolute error over the
+stops, the first 5 min after them and the walking-in minute): tau_rise
+1.5 min, tau_fast 1.5 min, a = 0.45, tau_slow 120 min. tau_slow is not
+identifiable: the error is flat from ~120 min upward (the stops lasted
+9–45 min); 120 min is the smallest value without loss. Day 18 alone gives
+a = 0.30, tau_fast 2.0, tau_rise 1.0, tau_slow at the grid edge: the
+uncertainty is large.
+
+| Day | Mean abs. error before → after (/min) | Bias in pauses | Bias while moving |
+|---|---|---|---|
+| 16 | 25.3 → 8.8 | −42.9 → −4.9 | −16.6 → −5.6 |
+| 17 | 19.0 → 9.7 | −35.5 → +0.5 | −5.8 → +4.4 |
+| 18 | 17.5 → 9.6 | −27.9 → +5.1 | −7.0 → +5.9 |
+
+**Side effect.** Because the slow branch holds the peaks of a varying pace,
+the ~10 /min under-estimate while moving also disappears; it had been
+ascribed to the surface factor or VO2max. Earlier conclusions about Daan's
+VO2max from heart rate (38.7 with 4.5 L) were made without this recovery and
+may shift. On an even road race at constant pace the slow branch does almost
+nothing. The event engine (3-min lag) is unchanged.
+
+**Check:** `toets_hartslag_herstel.py lopers.json` reruns the central run per
+FIT file, estimates the best setting per registration, and reports the
+median and the error with the current setting and without recovery. Test:
+`test_hartslag_herstel.py`.
+
 ### 4.6.6 Drinking advice in advance [2026-12-12, author's request]
 
 `drink_advies.py` / `drink_advies_ui.py` (start-screen card "DRINKADVIES").

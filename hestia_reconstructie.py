@@ -42,6 +42,7 @@ suite), hoek 90 graden, zweetfactor = het midden.
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass, field
 from typing import Optional
@@ -207,16 +208,78 @@ def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
     return df, snaps
 
 
-def hartslag(p: Persoon, snaps: list, vo2max: float) -> pd.DataFrame:
-    """CVR-module over een vastgelegde JOS-3-reeks, voor een gegeven VO2max."""
+# -----------------------------------------------------------------------------
+# [2026-12-12] HARTSLAGHERSTEL MET TWEE TIJDCONSTANTEN (verzoek van de auteur;
+# VERKENNEND, INGESTELD OP EEN PERSOON).
+# Tot nu toe kreeg de CVR-module in de nareconstructie de belasting per minuut
+# zonder vertraging: bij elke stilstand viel de modelhartslag meteen naar de
+# rusthartslag. Gemeten (Sahara, 3 dagen, 12 stops van >= 8 min): na de stop
+# daalt de hartslag in 1-2 min (63 % na ~1,5 min) van ~116 naar ~97 en blijft
+# dan rond 94 /min, ook in een lange pauze; het model zakte naar ~60. Dat is
+# het bekende herstel in twee fasen: een snelle (vagale) daling en een trage
+# fase die na lange inspanning in de warmte lang aanhoudt.
+# Vorm: de MET die de HARTSLAG stuurt is de som van twee eerste-orde takken,
+#     MET_hr = (1 - a) x L_snel + a x L_traag
+# beide stijgen met tau_stijg; bij dalen zakt L_snel met tau_snel en L_traag
+# met tau_traag. De hartreserve (CO_reserve, vraag en plafond) blijft op de
+# echte MET: de verhoogde hartslag na inspanning is geen extra zuurstofvraag
+# van de spieren, en een instelling op een persoon mag de veiligheidsmaat niet
+# verschuiven.
+# Waarden: geschat op die ene loper (rooster, kleinste gemiddelde absolute
+# fout over de stops, de eerste 5 min erna en de wandelminuut ervoor).
+# tau_traag is niet te bepalen: de fout wordt vanaf ~120 min vlak (de stops
+# duurden 9-45 min); 120 min is de kleinste waarde zonder verlies. Bijeffect:
+# omdat de trage tak de pieken van wisselend tempo vasthoudt, verdwijnt ook
+# het tekort van ~10 /min tijdens het lopen dat eerder aan ondergrond of
+# VO2max werd toegeschreven. Op een vlak, gelijkmatig parcours doet de trage
+# tak bijna niets. Te controleren met de FIT-bestanden van meer deelnemers
+# (toets_hartslag_herstel.py). HR_HERSTEL["aan"] = False geeft het oude gedrag.
+HR_HERSTEL = {
+    "aan": True,
+    "tau_stijg_min": 1.5,
+    "tau_snel_min": 1.5,
+    "tau_traag_min": 120.0,
+    "aandeel_traag": 0.45,
+    "bron": "geschat op 1 loper (Sahara, 3 dagen, 12 stops), 2026-12-12; verkennend",
+}
+
+
+def met_hartslag(met, tau_stijg=None, tau_snel=None, tau_traag=None, aandeel=None) -> np.ndarray:
+    """MET-reeks (1 waarde per minuut) -> de MET die de hartslag stuurt (twee takken)."""
+    c = HR_HERSTEL
+    tr = c["tau_stijg_min"] if tau_stijg is None else tau_stijg
+    tf = c["tau_snel_min"] if tau_snel is None else tau_snel
+    ts = c["tau_traag_min"] if tau_traag is None else tau_traag
+    a = c["aandeel_traag"] if aandeel is None else aandeel
+    met = np.asarray(met, dtype=float)
+    uit = np.empty_like(met)
+    if met.size == 0:
+        return uit
+    lf = ls = float(met[0])
+    for i, m in enumerate(met):
+        lf = m + (lf - m) * np.exp(-1.0 / max(1e-6, tr if m > lf else tf))
+        ls = m + (ls - m) * np.exp(-1.0 / max(1e-6, tr if m > ls else ts))
+        uit[i] = (1.0 - a) * lf + a * ls
+    return uit
+
+
+def hartslag(p: Persoon, snaps: list, vo2max: float, herstel: Optional[bool] = None) -> pd.DataFrame:
+    """CVR-module over een vastgelegde JOS-3-reeks, voor een gegeven VO2max.
+    [2026-12-12] De hartslag volgt de MET via het herstel met twee tijdconstanten
+    (HR_HERSTEL); de hartreserve blijft op de echte MET. Kolom hr_direct: de
+    hartslag zonder herstel (ter vergelijking)."""
+    aan = HR_HERSTEL["aan"] if herstel is None else bool(herstel)
     prof = RunnerProfile(mass=p.gewicht_kg, height=p.lengte_cm, age=p.leeftijd, sex=p.sex,
                          vo2max=float(vo2max), hr_max=p.hr_max, hr_rest=p.hr_rust,
                          acclimatisation=1.0 if p.hitte_gewend else 0.0)   # [2026-11-01]
     cvr = CVRModel(prof)
+    met = np.array([s.current_met if s.current_met is not None else np.nan for s in snaps], dtype=float)
+    met_hr = met_hartslag(met) if (aan and np.isfinite(met).all() and met.size) else met
     uit = []
-    for s in snaps:
+    for s, mh in zip(snaps, met_hr):
         st = cvr.compute_step(s)
-        uit.append({"minuut": s.t_min, "hr": float(st.HR), "co_reserve": float(st.CO_reserve),
+        hr_h = float(cvr.compute_step(dataclasses.replace(s, current_met=float(mh))).HR) if aan else float(st.HR)
+        uit.append({"minuut": s.t_min, "hr": hr_h, "hr_direct": float(st.HR), "co_reserve": float(st.CO_reserve),
                     # [2026-12-11] voor de figuur hartreserve: vraag en plafond (in de hitte, met vochttekort)
                     "co_vraag": float(st.CO_demand), "co_max": float(st.CO_max)})
     return pd.DataFrame(uit).set_index("minuut")
