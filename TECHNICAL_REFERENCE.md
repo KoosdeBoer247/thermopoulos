@@ -2525,8 +2525,8 @@ recovery.
 **Values, estimated on one runner** (grid; least mean absolute error over the
 stop minutes and the first 5 min after them): tau_rise 1.5 min, tau_fast
 10 min, a = 0.7, tau_slow 120 min. Well determined: a large slow share
-(0.6–0.7) with a long time constant (error flat from ~120 min; the stops
-lasted 9–45 min). Poorly determined: tau_fast (3–15 min give almost the same
+(0.6–0.7) with a long time constant (error flat from ~120 min; most stops
+lasted 9–45 min, the longest per day 70–75 min). Poorly determined: tau_fast (3–15 min give almost the same
 error; per-minute averages of watch and speed do not resolve the first minute
 after a stop). The values were chosen from the near-optimal region.
 
@@ -2548,7 +2548,14 @@ also removed the under-estimate while moving and was replaced.
 **Check:** `toets_hartslag_herstel.py lopers.json` reruns the central run per
 FIT file, estimates the best setting per registration, and reports the
 median, the error with the current setting and without recovery, and the
-bias while moving. Test: `test_hartslag_herstel.py`.
+bias while moving. Per registration it also gives VO2max (and its source),
+the median load while moving as % VO2max and the longest stop; from 4
+runners on it reports the Spearman correlation of the best setting with
+VO2max and with % VO2max. Literature: the fast (vagal) phase is shorter in
+athletes and longer with a low peak VO2 (Imai et al. 1994, J Am Coll Cardiol
+24:1529); the slow heart-rate component depends on relative intensity
+(% VO2max). A link between VO2max and the slow time constant itself is not
+expected. Test: `test_hartslag_herstel.py`.
 
 ### 4.6.6 Drinking advice in advance [2026-12-12, author's request]
 

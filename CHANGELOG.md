@@ -25,7 +25,8 @@ results of individual field-test participants by group-level statements.
   unchanged. tau_fast is poorly determined (3–15 min nearly equal). Details
   TECHNICAL_REFERENCE §4.6.5.1, README Known issue 2.
 - **New:** `toets_hartslag_herstel.py` (estimate per FIT file and median,
-  plus the bias while moving), `test_hartslag_herstel.py`; the FIT report
+  plus the bias while moving, VO2max, load as % VO2max, longest stop, and
+  from 4 runners the Spearman correlation with VO2max and % VO2max), `test_hartslag_herstel.py`; the FIT report
   states the setting is exploratory and single-person. Golden reference:
   only the clinic heart rate changed.
 

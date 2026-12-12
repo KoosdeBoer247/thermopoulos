@@ -20,6 +20,9 @@ lopers.json: een lijst met per loper
                  "gewicht_kg": 83, "kleding": "hardloop kort", "hitte_gewend": false,
                  "vo2max": 38.7, "hr_max": 185, "hr_rust": 43, "drank_ml": 4500}}
 Uitvoer (zonder GPS): herstel_per_loper.csv en herstel_samenvatting.json.
+[2026-12-12] Per registratie ook VO2max (en bron), de mediane belasting tijdens
+het lopen als % VO2max en de langste stop; vanaf 4 lopers de samenhang
+(Spearman) van de beste instelling met VO2max en met % VO2max.
 """
 from __future__ import annotations
 
@@ -74,9 +77,11 @@ def loper_gegevens(item: dict, uitmap: Path) -> dict:
     finally:
         hr.hartslag = orig
     t = g["tijdreeks"].reset_index(drop=True)
-    vo2 = float(item["persoon"].get("vo2max") or vang["vo2"])
+    ingevoerd = item["persoon"].get("vo2max")
+    vo2 = float(ingevoerd or vang["vo2"])
+    bron = "ingevoerd" if ingevoerd else "suite (eerste beschikbare bron)"
     return {"code": g["code"] if "code" in g else item["persoon"].get("code", "?"), "datum": g.get("datum"),
-            "p": vang["p"], "snaps": vang["snaps"], "vo2": vo2,
+            "p": vang["p"], "snaps": vang["snaps"], "vo2": vo2, "vo2_bron": bron,
             "hr": t["hartslag"].to_numpy(dtype=float), "v": t["snelheid_ms"].fillna(0).to_numpy(dtype=float)}
 
 
@@ -95,6 +100,14 @@ def fout(d: dict, par: dict | None, alleen_stops: bool = True) -> tuple:
     e = h["hr"].to_numpy() - d["hr"]
     m = _masker(d["v"], d["hr"]) if alleen_stops else np.isfinite(d["hr"])
     return float(np.abs(e[m]).mean()), float(e[m].mean()), int(m.sum())
+
+
+def _langste_stop(v: np.ndarray) -> int:
+    langst = huidig = 0
+    for x in v < STIL_MS:
+        huidig = huidig + 1 if x else 0
+        langst = max(langst, huidig)
+    return langst
 
 
 def _bias_lopen(d: dict) -> float:
@@ -130,7 +143,12 @@ def main(argv) -> int:
         d = loper_gegevens(item, uitmap)
         b = schat(d)
         zonder, nu = fout(d, None), fout(d, huidig)
-        rijen.append({"code": d["code"], "datum": d["datum"], "minuten_stops": zonder[2],
+        met = np.array([x.current_met for x in d["snaps"]], dtype=float)
+        lopen = met >= hr.HR_HERSTEL["rust_met"]
+        pct = float(np.median(met[lopen]) * 3.5 / d["vo2"] * 100) if lopen.any() else float("nan")
+        rijen.append({"code": d["code"], "datum": d["datum"], "vo2max": round(d["vo2"], 1),
+                      "vo2_bron": d["vo2_bron"], "pct_vo2max_lopen": round(pct, 1),
+                      "langste_stop_min": int(_langste_stop(d["v"])), "minuten_stops": zonder[2],
                       "mae_zonder": round(zonder[0], 2), "bias_zonder": round(zonder[1], 2),
                       "mae_huidig": round(nu[0], 2), "bias_huidig": round(nu[1], 2),
                       "mae_alles_zonder": round(fout(d, None, False)[0], 2),
@@ -140,10 +158,24 @@ def main(argv) -> int:
     df = pd.DataFrame(rijen)
     df.to_csv(uitmap / "herstel_per_loper.csv", index=False)
     med = {k: float(df[f"beste_{k}"].median()) for k in ROOSTER}
+    # [2026-12-12] samenhang met VO2max en relatieve belasting (Spearman), per loper (gemiddelde over zijn
+    # registraties), pas vanaf 4 lopers; de literatuur verwacht een verband met de snelle fase (Imai 1994)
+    # en met het traag aandeel via %VO2max, niet met de trage tijdconstante.
+    samenhang = {}
+    per_loper = df.groupby("code").mean(numeric_only=True)
+    if len(per_loper) >= 4:
+        from scipy.stats import spearmanr
+        for x in ("vo2max", "pct_vo2max_lopen"):
+            for k in ROOSTER:
+                rho, pw = spearmanr(per_loper[x], per_loper[f"beste_{k}"])
+                samenhang[f"{x}~{k}"] = {"rho": round(float(rho), 2), "p": round(float(pw), 3)}
+    else:
+        samenhang["let_op"] = f"pas vanaf 4 lopers (nu {len(per_loper)})"
     samen = {"n_registraties": len(df), "n_lopers": int(df["code"].nunique()), "huidig": huidig,
-             "mediaan_beste": med,
-             "let_op": "tau_traag is alleen te bepalen als er stops zijn die langer duren dan die tijdconstante; "
-                       "ligt de beste waarde op de rand van het rooster, dan is hij niet bepaald."}
+             "mediaan_beste": med, "samenhang_spearman": samenhang,
+             "let_op": "tau_traag is alleen te bepalen als er stops zijn die langer duren dan die tijdconstante "
+                       "(zie langste_stop_min); ligt de beste waarde op de rand van het rooster, dan is hij niet "
+                       "bepaald. Met weinig lopers is een samenhang met VO2max verkennend, geen bewijs."}
     json.dump(samen, open(uitmap / "herstel_samenvatting.json", "w", encoding="utf-8"), indent=1)
     print(json.dumps(samen, indent=1))
     return 0

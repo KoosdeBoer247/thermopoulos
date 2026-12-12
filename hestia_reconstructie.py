@@ -232,7 +232,7 @@ def _jos3_run(p: Persoon, met: np.ndarray, v_loop: np.ndarray, w: pd.DataFrame,
 # Waarden: geschat op die ene loper (rooster; kleinste gemiddelde absolute
 # fout over de stopminuten en de eerste 5 min erna). Goed bepaald: een groot
 # traag aandeel (0,6-0,7) met een lange tijdconstante (vlak vanaf ~120 min;
-# de stops duurden 9-45 min). Slecht bepaald: tau_snel (3-15 min geven bijna
+# de meeste stops duurden 9-45 min, de langste per dag 70-75 min). Slecht bepaald: tau_snel (3-15 min geven bijna
 # dezelfde fout; de minuutgemiddelden van horloge en snelheid laten de eerste
 # minuut na de stop niet scherp zien). Gekozen uit het bijna-optimale gebied:
 # 1,5 / 10 / 120 min, a = 0,7. Te controleren met meer deelnemers
