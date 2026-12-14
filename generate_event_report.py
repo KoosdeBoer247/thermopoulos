@@ -136,6 +136,54 @@ def _sig_band(x, lo, hi, scale=1.0, suffix=""):
     return vt(f"{v}{suffix} (bandbreedte {_sig(float(lo) * scale)}–{_sig(float(hi) * scale)}{suffix})", f"{v}{suffix} (range {_sig(float(lo) * scale)}–{_sig(float(hi) * scale)}{suffix})")
 
 
+def gekalibreerde_eindpunten(stats: dict) -> list:
+    """[2026-12-14] Kerncijfer (auteursbesluit): de gekalibreerde verwachting per
+    1.000 deelnemers per eindpunt, met de bandbreedte (intercept +/- 0,5), in
+    gewone taal. Gedeeld met het populatievenster, zodat venster en rapport
+    hetzelfde zeggen. Leeg als de run geen 'endpoints_per_1000' heeft."""
+    ep = stats.get("endpoints_per_1000") or {}
+    tekst = {
+        "ehs": (vt("Hitteberoerte (EHS)", "Heat stroke (EHS)"),
+                vt("Boston-marathon, 4,5 per 10.000 (Breslow 2021)",
+                   "Boston Marathon, 4.5 per 10,000 (Breslow 2021)"),
+                vt("levensbedreigend: oververhit met verwardheid of bewusteloosheid; direct koelen ter plaatse",
+                   "life-threatening: overheated with confusion or unconsciousness; cool on site at once")),
+        "hospitalisation": (vt("Ziekenhuisopname", "Hospital admission"),
+                vt("Dam tot Damloop 2024: 50 op 35.000", "Dam tot Damloop 2024: 50 in 35,000"),
+                vt("alle oorzaken samen, niet alleen hitte", "all causes together, not only heat")),
+        "first_aid": (vt("EHBO-contact", "First-aid contact"),
+                vt("Dam tot Damloop 2024: ongeveer 150 op 35.000 (schatting)",
+                   "Dam tot Damloop 2024: about 150 in 35,000 (estimate)"),
+                vt("alle incidenten; het dichtst bij hitte-uitputting (EHE), maar telt ook blaren, vallen e.d.",
+                   "all incidents; closest to heat exhaustion (EHE), but also counts blisters, falls etc.")),
+    }
+    rijen = []
+    for k in ("ehs", "hospitalisation", "first_aid"):
+        if k not in ep:
+            continue
+        e = ep[k]
+        naam, afgesteld, betekenis = tekst[k]
+        rijen.append({"sleutel": k, "naam": naam, "per_1000": e["per_1000"], "lo": e["lo"], "hi": e["hi"],
+                      "waarde": vt(f"{_sig(e['per_1000'])} (bandbreedte {_sig(e['lo'])}–{_sig(e['hi'])})",
+                                   f"{_sig(e['per_1000'])} (range {_sig(e['lo'])}–{_sig(e['hi'])})"),
+                      "afgesteld": afgesteld, "betekenis": betekenis, "bron": e.get("source", "")})
+    if stats.get("eac_buiten_bereik"):
+        w = vt("zeer hoog (boven WBGT 28 °C geen getal)", "very high (no number above WBGT 28 °C)")
+        pk = None
+    else:
+        pk = stats.get("eac_per_1000")
+        w = _sig(pk)
+    if pk is not None or stats.get("eac_buiten_bereik"):
+        rijen.append({"sleutel": "eac", "naam": vt("Flauwvallen na de finish (EAC)", "Collapse after the finish (EAC)"),
+                      "per_1000": pk, "lo": None, "hi": None, "waarde": w,
+                      "afgesteld": vt("Dam tot Damloop, 1,5 per 1.000 (Naidoo 2022)",
+                                      "Dam tot Damloop, 1.5 per 1,000 (Naidoo 2022)"),
+                      "betekenis": vt("vooral door staan na de finish; meestal snel herstel bij liggen",
+                                      "mainly from standing after the finish; usually quick recovery lying down"),
+                      "bron": "Naidoo 2022"})
+    return rijen
+
+
 def _fmt(x, decimals=2, suffix=""):
     """Format a scalar, or the final value of a time series, as text.
     Returns 'n.b.' (niet beschikbaar) if the value is missing/NaN/empty."""
@@ -269,35 +317,90 @@ def generate_report(event_name: str,
       "added.**"))
     A("")
 
-    # [2026-11-26] Kerncijfer: deelnemers in de problemen (EHS en EHE naast elkaar)
-    A(vt("## Kerncijfer: deelnemers in de problemen", "## Key figure: participants in trouble"))
+    # [2026-12-14] Kerncijfer (auteursbesluit): de GEKALIBREERDE verwachting per
+    # eindpunt. De ruwe criteriumtellingen (EHS/EHE) zijn niet afgesteld op
+    # waargenomen aantallen en vallen 10-20x hoger uit; ze staan nu in de
+    # technische bijlage (B1), bedoeld voor modelcontrole.
+    A(vt("## Kerncijfer: verwacht aantal per 1.000 deelnemers", "## Key figure: expected number per 1,000 participants"))
     A("")
+    _rijen = gekalibreerde_eindpunten(stats)
+    if _rijen:
+        A(vt("| Uitkomst | Verwacht per 1.000 | Wat het is | Afgesteld op |",
+             "| Outcome | Expected per 1,000 | What it is | Calibrated on |"))
+        A("|---|---|---|---|")
+        for _r in _rijen:
+            A(f"| {_r['naam']} | {_r['waarde']} | {_r['betekenis']} | {_r['afgesteld']} |")
+        A("")
+        A(vt("Het model rekent per gesimuleerde deelnemer hoe warm het lichaam wordt, hoeveel het hart nog kan "
+             "leveren en hoeveel vocht er verloren gaat. Elke uitkomst in de tabel is daarna afgesteld op één "
+             "werkelijk evenement, zodat het model onder die omstandigheden het waargenomen aantal teruggeeft. "
+             "Daardoor liggen de absolute getallen in de orde van wat er in werkelijkheid gebeurt.",
+             "For each simulated participant the model calculates how warm the body gets, how much the heart can "
+             "still deliver and how much fluid is lost. Each outcome in the table is then calibrated on one real "
+             "event, so that under those conditions the model returns the observed number. The absolute numbers "
+             "are therefore of the order of what happens in reality."))
+        A("")
+        A(vt("**Hoe zeker is dit?** Elke uitkomst rust op één referentie-evenement; de bandbreedte geeft de "
+             "onzekerheid van die afstemming weer, niet alle onzekerheid van het model. De uitkomsten bewegen in "
+             "een vaste verhouding mee: het model kan niet laten zien dat bijvoorbeeld op een koele dag het aandeel "
+             "hitteberoertes sterker daalt dan het aandeel EHBO-contacten. Voor hitte-uitputting (EHE) bestaat nog "
+             "geen eigen afstemming. De getallen zijn het betrouwbaarst om scenario's onderling te vergelijken "
+             "(dag tegen dag, starttijd tegen starttijd).",
+             "**How certain is this?** Each outcome rests on one reference event; the range shows the uncertainty "
+             "of that calibration, not all uncertainty of the model. The outcomes move in a fixed proportion: the "
+             "model cannot show that, for example, on a cool day the share of heat strokes falls more than the "
+             "share of first-aid contacts. Heat exhaustion (EHE) has no calibration of its own yet. The numbers "
+             "are most reliable for comparing scenarios (day against day, start time against start time)."))
+        A("")
+        import re as _re0
+        _jaar = set(_re0.findall(r"\b(?:19|20)\d{2}\b", str(start_time)))
+        _zelf = [_r["naam"] for _r in _rijen
+                 if _jaar & set(_re0.findall(r"\b(?:19|20)\d{2}\b", str(_r.get("bron", ""))))]
+        if _zelf:
+            _lijst = (" en ".join(_zelf) if len(_zelf) <= 2 else ", ".join(_zelf[:-1]) + " en " + _zelf[-1])
+            _list_en = (" and ".join(_zelf) if len(_zelf) <= 2 else ", ".join(_zelf[:-1]) + " and " + _zelf[-1])
+            A(vt(f"> **Let op:** {_lijst} {'is' if len(_zelf) == 1 else 'zijn'} afgesteld op een evenement uit "
+                 "hetzelfde jaar als deze simulatie. Onder de omstandigheden van die afstemming (starttijd, weer) "
+                 "geeft het model het waargenomen aantal per constructie terug. Wijkt deze simulatie daarvan af, "
+                 "bijvoorbeeld een andere starttijd, dan verschilt het getal, maar ook dan is de vergelijking met "
+                 "het waargenomen aantal geen onafhankelijke toets van het model.",
+                 f"> **Note:** {_list_en} {'is' if len(_zelf) == 1 else 'are'} calibrated on an event from the same "
+                 "year as this simulation. Under the conditions of that calibration (start time, weather) the model "
+                 "returns the observed number by construction. If this simulation differs, for example another "
+                 "start time, the number differs, but even then the comparison with the observed number is no "
+                 "independent test of the model."))
+            A("")
+        A(vt("*Dit zijn berekende modelverwachtingen, geen tellingen van werkelijke patiënten en geen medisch advies. "
+             "De ruwe modeltellingen en andere vergelijkingsschattingen staan in de technische bijlage (B1).*",
+             "*These are calculated model expectations, not counts of real patients and not medical advice. The "
+             "raw model counts and other comparison estimates are in the technical appendix (B1).*"))
+    else:
+        A(vt("Niet beschikbaar voor deze run (geen gekalibreerde eindpunten in de resultaten).",
+             "Not available for this run (no calibrated endpoints in the results)."))
+    A("")
+    # De ruwe tellingen: apart opgebouwd, later vooraan bijlage B1 ingevoegd.
+    _ruw = []
     if bridge_summary and bridge_summary.get("n_simulations_used"):
         from uncertainty import fraction_interval
         _cb = criteria_betekenis()
         _n = int(bridge_summary["n_simulations_used"])
-        A(vt("| Criterium | Wanneer telt het model iemand | Aantal | Percentage |",
-             "| Criterion | When the model counts someone | Number | Percentage |"))
-        A("|---|---|---|---|")
+        _ruw.append(vt("**Ruwe modeltellingen.** Het model telt hoeveel gesimuleerde deelnemers over een vaste grens "
+                       "gaan. Deze tellingen zijn niet afgesteld op waargenomen aantallen en vallen daarom meestal "
+                       "10 tot 20 keer hoger uit dan het kerncijfer. Ze zijn bedoeld om het model te controleren en "
+                       "scenario's te vergelijken, niet als verwachting.",
+                       "**Raw model counts.** The model counts how many simulated participants cross a fixed limit. "
+                       "These counts are not tuned to observed numbers and are therefore usually 10 to 20 times "
+                       "higher than the key figure. They are meant for checking the model and comparing scenarios, "
+                       "not as an expectation."))
+        _ruw.append("")
+        _ruw.append(vt("| Criterium | Wanneer telt het model iemand | Aantal | Percentage |",
+                       "| Criterion | When the model counts someone | Number | Percentage |"))
+        _ruw.append("|---|---|---|---|")
         for _k in ("ehs", "ehe"):
             _hits = int(bridge_summary.get(f"n_true_{_k}_hits", 0))
-            A(f"| {_cb[_k + '_naam']} | {_cb[_k + '_def']} | {_hits} / {duizend(_n)} | "
-              f"{pct_interval(fraction_interval(_hits, _n))} |")
-        A("")
-        A(_cb["ehs_betekenis"])
-        A("")
-        A(_cb["ehe_betekenis"])
-        A("")
-        A("*" + _cb["interval"] + "*")
-        A("")
-        A(vt("Het gekalibreerde collapse-risico (sectie 5) en de Falmouth- en dosis-respons-EHS (sectie 11) zijn andere "
-             "schattingen. Ze staan in dit rapport ter vergelijking, niet als kerncijfer.",
-             "The calibrated collapse risk (section 5) and the Falmouth and dose–response EHS (section 11) are other "
-             "estimates. They are in this report for comparison, not as the key figure."))
-    else:
-        A(vt("Niet beschikbaar voor deze run (geen `bridge_summary` doorgegeven aan `generate_report()`).",
-             "Not available for this run (no `bridge_summary` passed to `generate_report()`)."))
-    A("")
+            _ruw.append(f"| {_cb[_k + '_naam']} | {_cb[_k + '_def']} | {_hits} / {duizend(_n)} | "
+                        f"{pct_interval(fraction_interval(_hits, _n))} |")
+        _ruw += ["", _cb["ehs_betekenis"], "", _cb["ehe_betekenis"], "", "*" + _cb["interval"] + "*", ""]
     A("---")
     A("")
 
@@ -307,7 +410,10 @@ def generate_report(event_name: str,
     A(f"| | |")
     A(f"|---|---|")
     A(vt(f"| Evenement | {event_name} |", f"| Event | {event_name} |"))
-    A(vt(f"| Plaats | {meta['city']} ({getal(meta['latitude'], 4)}; {getal(meta['longitude'], 4)}) |", f"| Location | {meta['city']} ({getal(meta['latitude'], 4)}, {getal(meta['longitude'], 4)}) |"))
+    # [2026-12-14] land en provincie erbij: 'Amsterdam' kan ook Amsterdam (NY, VS) zijn
+    _plaats = meta['city'] + (f", {meta['admin1']}" if meta.get('admin1') else "") + \
+        (f" ({meta['country_code']})" if meta.get('country_code') else "")
+    A(vt(f"| Plaats | {_plaats} ({getal(meta['latitude'], 4)}; {getal(meta['longitude'], 4)}) |", f"| Location | {_plaats} ({getal(meta['latitude'], 4)}, {getal(meta['longitude'], 4)}) |"))
     A(vt(f"| Starttijd simulatie | {start_time} |", f"| Simulation start time | {start_time} |"))
     # [2026-10-14] Distance was missing from the report, and with
     # sample_pace=True the displayed duration was the user-entered value,
@@ -555,7 +661,7 @@ def generate_report(event_name: str,
     A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 5. Collapse-risico (gekalibreerd model, ter vergelijking)", "## 5. Collapse risk (calibrated model, for comparison)"))
+    A(vt("## 5. Collapse-risico in detail (gekalibreerd model)", "## 5. Collapse risk in detail (calibrated model)"))
     A("")
     # [2026-10-17] Make explicit that this is a model quantity, not a
     # diagnosis (external review 2026-10-17, point 4.1).
@@ -564,13 +670,17 @@ def generate_report(event_name: str,
       "elke gesimuleerde deelnemer, met een intercept die zo is gekalibreerd dat "
       "het gemiddelde onder de referentieomstandigheden gelijk is aan het "
       "waargenomen aantal gevallen van het gekozen eindpunt (zie sectie 1). "
-      "De drempelcriteria in sectie 6 en 11 zijn screeningscriteria, ook geen diagnose.",
+      "De verwachtingen per eindpunt staan in het kerncijfer; hieronder de verdeling over de deelnemers "
+      "voor het eindpunt dat in het venster is gekozen. De drempelcriteria in bijlage B1 en B2 zijn "
+      "screeningscriteria, ook geen diagnose.",
          "The collapse probability is a **calculated model probability**, not a clinical diagnosis. "
       "It follows from core temperature, cardiovascular reserve and fluid loss of "
       "each simulated participant, with an intercept calibrated so that "
       "the mean under the reference conditions equals the "
       "observed number of cases of the chosen endpoint (see section 1). "
-      "The threshold criteria in sections 6 and 11 are screening criteria, not a diagnosis either."))
+      "The expectations per endpoint are in the key figure; below is the distribution over the participants "
+      "for the endpoint chosen in the window. The threshold criteria in appendix B1 and B2 are screening "
+      "criteria, not a diagnosis either."))
     A("")
     A(vt("| Grootheid | Waarde |", "| Quantity | Value |"))
     A("|---|---|")
@@ -581,10 +691,10 @@ def generate_report(event_name: str,
     A(vt(f"| % deelnemers met individuele collapse-kans > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |", f"| % participants with individual collapse probability > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |"))
     A(vt(f"| Verwacht aantal per 1.000 deelnemers | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |", f"| Expected number per 1,000 participants | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |"))
     A("")
-    A(vt("Deze absolute getallen zijn onzeker: elk eindpunt is gekalibreerd op één "
+    A(vt(f"Gekozen eindpunt: {ep_label}. Deze absolute getallen zijn onzeker: elk eindpunt is gekalibreerd op één "
       "referentie-evenement. Gebruik ze vooral om scenario's onderling te "
       "vergelijken (dag tegen dag, starttijd tegen starttijd).",
-         "These absolute numbers are uncertain: each endpoint is calibrated on one "
+         f"Chosen endpoint: {ep_label}. These absolute numbers are uncertain: each endpoint is calibrated on one "
       "reference event. Use them mainly to compare scenarios with each other "
       "(day against day, start time against start time)."))
     A("")
@@ -627,14 +737,14 @@ def generate_report(event_name: str,
       f"{_fmt(stats.get('pct_thermal_only_critical'), 2, '%')} |"))
     A("")
     A(vt("De laatste regel hierboven staat los van het conjunctieve klinische "
-      "EHS-criterium (kerncijfer en sectie 11; dat vereist een opgebruikte hartreserve naast T_rect ≥ 40,5°C). "
+      "EHS-criterium (sectie 11; dat vereist een opgebruikte hartreserve naast T_rect ≥ 40,5°C). "
       "Bij piek-kerntemperatuur boven ~42°C kan directe thermische celschade "
       "aan hersenweefsel optreden ongeacht cardiovasculaire status (Hubbard: "
       "humane kritieke-temperatuurgrens 41,6-42,0°C; Gähwiler et al. 1972: "
       "onomkeerbare neuronale schade vanaf 42-43°C) -- een tweede, van "
       "CO_reserve onafhankelijk pad naar CZS-uitval.",
          "The last row above is separate from the conjunctive clinical "
-      "EHS criterion (key figure and section 11; it requires a used-up cardiac reserve as well as T_rect ≥ 40.5°C). "
+      "EHS criterion (section 11; it requires a used-up cardiac reserve as well as T_rect ≥ 40.5°C). "
       "At a peak core temperature above ~42°C, direct thermal cell damage "
       "to brain tissue can occur regardless of cardiovascular status (Hubbard: "
       "human critical temperature limit 41.6-42.0°C; Gähwiler et al. 1972: "
@@ -1035,8 +1145,90 @@ def generate_report(event_name: str,
 
     A(vt("*Einde rapport.*", "*End of report.*"))
 
+    lines = _herschik(lines, _ruw)
     report_text = "\n".join(lines)
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(report_text)
 
     return report_text
+
+
+# [2026-12-14] Herindeling (auteursbesluit): hoofdtekst voor de lezer, technische
+# bijlage voor modelcontrole. Oude sectienummers -> nieuwe.
+_NIEUW = {"1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "12": "6",
+          "11": "B1", "6": "B2", "7": "B3", "8": "B4", "9": "B5", "10": "B6"}
+_VOLGORDE = ["1", "2", "3", "4", "5", "12", "11", "6", "7", "8", "9", "10"]
+
+
+def _verwijzingen(regel: str) -> str:
+    """Sectieverwijzingen ('sectie 11', 'secties 6 en 11', 'section 5') omnummeren:
+    hoofdtekst blijft 'sectie N', bijlagedelen worden 'bijlage BN'."""
+    import re
+
+    def een(n):
+        m = _NIEUW.get(n, n)
+        return (vt("bijlage", "appendix"), m) if m.startswith("B") else (vt("sectie", "section"), m)
+
+    def sub(mo):
+        a, en, b = mo.group(2), mo.group(3), mo.group(4)
+        wa, ma = een(a)
+        if not b:
+            return f"{wa} {ma}"
+        wb, mb = een(b)
+        if wa == wb:
+            meer = {vt("sectie", "section"): vt("secties", "sections"),
+                    vt("bijlage", "appendix"): vt("bijlagen", "appendices")}[wa]
+            return f"{meer} {ma}{en}{mb}"
+        return f"{wa} {ma}{en}{wb} {mb}"
+    return re.sub(r"\b(secties|sectie|sections|section) (\d+)(?:( en | and )(\d+))?", sub, regel)
+
+
+def _herschik(lines: list, ruw: list) -> list:
+    """Splits op '## N. ' koppen, zet ze in de nieuwe volgorde met een kop
+    'Technische bijlage', en past koppen en verwijzingen aan."""
+    import re
+    kop = re.compile(r"^## (\d+)\. (.*)$")
+    voor, delen, huidig, staart = [], {}, None, []
+    for r in lines:
+        m = kop.match(r)
+        if m:
+            huidig = m.group(1)
+            delen[huidig] = [r]
+        elif huidig is None:
+            voor.append(r)
+        else:
+            delen[huidig].append(r)
+    # '*Einde rapport.*' zit aan het eind van het laatste deel; los halen
+    for k, v in delen.items():
+        while v and (v[-1].strip() in ("", vt("*Einde rapport.*", "*End of report.*"))):
+            if v[-1].strip():
+                staart = [v[-1]]
+            v.pop()
+    uit = list(voor)
+    bijlage_begonnen = False
+    for oud in _VOLGORDE:
+        if oud not in delen:
+            continue
+        nieuw = _NIEUW[oud]
+        deel = delen[oud]
+        m = kop.match(deel[0])
+        if nieuw.startswith("B") and not bijlage_begonnen:
+            uit += ["---", "", vt("## Technische bijlage", "## Technical appendix"), "",
+                    vt("*Deze bijlage is bedoeld voor modelcontrole en vakspecialisten. Ze bevat de ruwe "
+                       "modeltellingen, vergelijkingsschattingen en diagnostische analyses. Voor de verwachting per "
+                       "1.000 deelnemers: zie het kerncijfer.*",
+                       "*This appendix is meant for model checking and specialists. It contains the raw model "
+                       "counts, comparison estimates and diagnostic analyses. For the expectation per 1,000 "
+                       "participants: see the key figure.*"), ""]
+            bijlage_begonnen = True
+        if nieuw.startswith("B"):
+            uit.append(f"### {nieuw}. {m.group(2)}")
+        else:
+            uit.append(f"## {nieuw}. {m.group(2)}")
+        rest = deel[1:]
+        if oud == "11" and ruw:
+            rest = [""] + list(ruw) + rest
+        uit += rest
+        uit.append("")
+    uit += staart or [vt("*Einde rapport.*", "*End of report.*")]
+    return [_verwijzingen(r) for r in uit]

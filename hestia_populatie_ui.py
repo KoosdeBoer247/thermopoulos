@@ -344,7 +344,9 @@ class _WeerMeta:
         c = weer.city or {}
         self.city = c.get("name", "?")
         self._meta = {"city": self.city, "latitude": float(weer.lat), "longitude": float(weer.lon),
-                      "timezone": weer.tz, "population": int(c.get("population") or 0)}
+                      "timezone": weer.tz, "population": int(c.get("population") or 0),
+                      # [2026-12-14] land en provincie in het rapport (Amsterdam NL vs Amsterdam NY)
+                      "admin1": c.get("admin1") or "", "country_code": c.get("country_code") or ""}
 
     def metadata(self) -> dict:
         return dict(self._meta)
@@ -1149,7 +1151,7 @@ def _start_ui(na_start=None):
             a.set_xticks([])
             a.minorticks_off()
             if r is None:
-                titel = vt("Ter vergelijking: gekalibreerd collapsrisico per 1000 — berekenen …", "For comparison: calibrated collapse risk per 1000 — calculating …")
+                titel = vt("Gekalibreerd risico per 1000 — berekenen …", "Calibrated risk per 1000 — calculating …")
             else:
                 st = r["stats"]
                 v = float(st.get("expected_collapses_per_1000", np.nan))
@@ -1163,7 +1165,7 @@ def _start_ui(na_start=None):
                            markeredgecolor="black", markeredgewidth=2, zorder=5)
                 kort = {"ehs": vt("EHS (Boston, Breslow 2021)", "EHS (Boston, Breslow 2021)"), "hospitalisation": vt("ziekenhuisopname (DtD 2024)", "hospital admission (DtD 2024)"),
                         "first_aid": vt("EHBO-contact (DtD 2024)", "first-aid contact (DtD 2024)")}.get(self.taak.inv.eindpunt, self.taak.inv.eindpunt)
-                titel = (vt(f"Ter vergelijking: gekalibreerd collapsrisico {nl(v, 1)} per 1000  ·  {klasse(v)[2]}  ·  {kort}", f"For comparison: calibrated collapse risk {nl(v, 1)} per 1000  ·  {klasse(v)[2]}  ·  {kort}")
+                titel = (vt(f"Gekalibreerd risico, {kort}: {nl(v, 1)} per 1000  ·  {klasse(v)[2]}", f"Calibrated risk, {kort}: {nl(v, 1)} per 1000  ·  {klasse(v)[2]}")
                          + f"  ·  n = {self.taak.n}"
                          + (vt("  ·  voorlopig", "  ·  provisional") if not self.taak.volledig else ""))
             self.rb_fig.suptitle(titel, fontsize=11, y=0.99)
@@ -1174,15 +1176,16 @@ def _start_ui(na_start=None):
             if r is None:
                 self.lbl_kop.config(text="  —  ", bg="#dddddd", fg="black")
                 return
-            s = r["samen"]
-            n = s["n_simulations_used"]
-
-            def kort_pct(res):
-                d = 2 if res["hi"] < 0.01 else 1
-                return f"{nl(100 * res['point'], d)}% ({nl(100 * res['lo'], d)}–{nl(100 * res['hi'], d)}%)"
+            # [2026-12-14] kopregel: de gekalibreerde verwachting per eindpunt (auteursbesluit);
+            # de ruwe criteriumtellingen staan nog in de tekst, als 'voor modelcontrole'
+            from generate_event_report import gekalibreerde_eindpunten
+            rijen = [x for x in gekalibreerde_eindpunten(r["stats"]) if x["sleutel"] != "eac"]
+            kort = {"ehs": vt("hitteberoerte", "heat stroke"), "hospitalisation": vt("ziekenhuis", "hospital"),
+                    "first_aid": vt("EHBO", "first aid")}
+            delen = [f"{kort[x['sleutel']]} {nl(x['per_1000'], 1 if x['per_1000'] < 10 else 0)}" for x in rijen]
             self.lbl_kop.config(
-                text=(f"  EHS {s['n_true_ehs_hits']}/{n}: {kort_pct(s['fi']['ehs'])}  ·  "
-                      f"EHE {s['n_true_ehe_hits']}/{n}: {kort_pct(s['fi']['ehe'])}  "),
+                text=(vt("  Verwacht per 1000:  ", "  Expected per 1000:  ") + "  ·  ".join(delen) + "  ")
+                if delen else "  —  ",
                 bg="#34495e", fg="white")
 
         def _toon_tegels(self):
@@ -1198,33 +1201,41 @@ def _start_ui(na_start=None):
             fi = s["fi"]["ehs"]
             n = s["n_simulations_used"]
             pk = s["peak_t_rect_p95"]
-            from generate_event_report import criteria_betekenis, pct_interval
-            cb = criteria_betekenis()
-            items = [
-                dict(titel=cb["ehs_naam"], waarde=vt(f"{s['n_true_ehs_hits']} van {n}", f"{s['n_true_ehs_hits']} of {n}"),
-                     sub=pct_interval(fi), kleur=KL["rood"] if s["n_true_ehs_hits"] else "#34495e"),
-                dict(titel=cb["ehe_naam"], waarde=vt(f"{s['n_true_ehe_hits']} van {n}", f"{s['n_true_ehe_hits']} of {n}"),
-                     sub=pct_interval(s["fi"]["ehe"]), kleur=KL["oranje"] if s["n_true_ehe_hits"] else "#34495e"),
-                dict(titel=vt(f"Kerntemperatuur > {nl(hm.T_THERMAL_ONLY_CRITICAL, 0)} °C", f"Core temperature > {nl(hm.T_THERMAL_ONLY_CRITICAL, 0)} °C"),
-                     waarde=vt(f"{s['n_thermisch_kritiek']} van {n}", f"{s['n_thermisch_kritiek']} of {n}"),
-                     sub=vt("deelnemers waar het model buiten zijn getoetste gebied rekent", "participants for whom the model calculates outside its tested range"),
-                     kleur=KL["rood"] if s["n_thermisch_kritiek"] else "#27ae60"),
-                dict(titel=vt("Piek-T_rect", "Peak T_rect"), waarde=f"{nl(s['peak_t_rect_mean'], 1)} °C",
-                     sub=vt(f"gemiddeld; warmste 5%: {nl(pk, 1)} °C", f"mean; hottest 5%: {nl(pk, 1)} °C"),
-                     kleur=KL["rood"] if pk >= 40.5 else KL["oranje"] if pk >= 39.5 else "#27ae60"),
-                dict(titel=vt("Laagste CO-reserve (p5)", "Lowest CO reserve (p5)"),
-                     waarde=f"{nl(float(st.get('co_reserve_min_p05', np.nan)), 1)} L/min",
-                     sub=vt("de 5% deelnemers met de minste hartreserve", "the 5% of participants with the lowest cardiac reserve"), kleur="#5d6d7e"),
-            ]
+            from generate_event_report import gekalibreerde_eindpunten
+            # [2026-12-14] tegels: de gekalibreerde verwachting per eindpunt (auteursbesluit)
+            kleur_ep = {"ehs": KL["rood"], "hospitalisation": KL["oranje"], "first_aid": "#1f5fa8", "eac": "#5d6d7e"}
+            items = []
+            for x in gekalibreerde_eindpunten(st):
+                if x["per_1000"] is None:
+                    waarde = vt("zeer hoog", "very high")
+                    sub = vt("boven WBGT 28 °C geen getal", "no number above WBGT 28 °C")
+                else:
+                    waarde = vt(f"{nl(x['per_1000'], 1)} per 1000", f"{nl(x['per_1000'], 1)} per 1000")
+                    sub = (vt(f"bandbreedte {nl(x['lo'], 1)}–{nl(x['hi'], 1)}; ", f"range {nl(x['lo'], 1)}–{nl(x['hi'], 1)}; ")
+                           if x["lo"] is not None else "") + x["afgesteld"]
+                items.append(dict(titel=x["naam"], waarde=waarde, sub=sub, kleur=kleur_ep.get(x["sleutel"])))
+            items.append(dict(titel=vt("Piek-T_rect", "Peak T_rect"), waarde=f"{nl(s['peak_t_rect_mean'], 1)} °C",
+                              sub=vt(f"gemiddeld; warmste 5%: {nl(pk, 1)} °C", f"mean; hottest 5%: {nl(pk, 1)} °C"),
+                              kleur=KL["rood"] if pk >= 40.5 else KL["oranje"] if pk >= 39.5 else "#27ae60"))
+            if s["n_thermisch_kritiek"]:
+                items.append(dict(titel=vt(f"Kerntemperatuur > {nl(hm.T_THERMAL_ONLY_CRITICAL, 0)} °C",
+                                           f"Core temperature > {nl(hm.T_THERMAL_ONLY_CRITICAL, 0)} °C"),
+                                  waarde=vt(f"{s['n_thermisch_kritiek']} van {n}", f"{s['n_thermisch_kritiek']} of {n}"),
+                                  sub=vt("hier rekent het model buiten zijn getoetste gebied",
+                                         "here the model calculates outside its tested range"), kleur=KL["rood"]))
             uitleg = (vt(f"Gebaseerd op {n} gesimuleerde deelnemers (seed {t.seed}, "
                          f"{'volledige run' if t.volledig else 'snelle schatting'}). ",
                          f"Based on {n} simulated participants (seed {t.seed}, "
                          f"{'full run' if t.volledig else 'quick estimate'}). ")
-                      + "EHS: " + cb["ehs_def"] + ". EHE: " + cb["ehe_def"] + ". " + cb["interval"]
-                      + vt(" De risicobalk bovenaan is een andere schatting, ter vergelijking; "
-                           "de zwarte streep daarin is de gevoeligheid voor het kalibratie-intercept.",
-                           " The risk bar at the top is another estimate, for comparison; "
-                           "its black line is the sensitivity to the calibration intercept."))
+                      + vt("Elke verwachting is afgesteld op één werkelijk evenement; de bandbreedte is de onzekerheid "
+                           "van die afstemming. Het zijn modelverwachtingen, geen tellingen van patiënten. Voor "
+                           "hitte-uitputting (EHE) is er nog geen eigen afstemming; EHBO-contact komt het dichtst in de "
+                           "buurt, maar telt ook andere incidenten mee. De ruwe modeltellingen staan in de tekst "
+                           "hieronder (voor modelcontrole).",
+                           "Each expectation is calibrated on one real event; the range is the uncertainty of that "
+                           "calibration. These are model expectations, not counts of patients. Heat exhaustion (EHE) "
+                           "has no calibration of its own yet; first-aid contact comes closest but also counts other "
+                           "incidents. The raw model counts are in the text below (for model checking)."))
             self.tegels.zet(items, uitleg)
             nu = pd.Timestamp.now(tz=t.start_aware.tz)
             hist = t.start_aware < nu
@@ -1280,7 +1291,10 @@ def _start_ui(na_start=None):
                             f"{pct}% interval {res['lo']:.0%}\u2013{res['hi']:.0%})")
                 from generate_event_report import criteria_betekenis
                 cb = criteria_betekenis()
-                ins("end", vt("Criteria (aantal deelnemers): ", "Criteria (number of participants): "), "vet")
+                ins("end", vt("Ruwe modeltellingen (voor modelcontrole; niet afgesteld op werkelijke aantallen, daarom 10–20× "
+                              "hoger dan de verwachting): ",
+                              "Raw model counts (for model checking; not tuned to real numbers, so 10–20× higher than "
+                              "the expectation): "), "vet")
                 from generate_event_report import pct_interval
                 ins("end", f"{cb['ehs_naam']} {s['n_true_ehs_hits']} " + vt("van", "of") + f" {s['n_simulations_used']}, "
                            f"{pct_interval(s['fi']['ehs'])}; {cb['ehe_naam']} {s['n_true_ehe_hits']} " + vt("van", "of")
@@ -1559,40 +1573,49 @@ def _start_ui(na_start=None):
             ca = np.array([p[1] for p in paren])
             tol = hm.CO_RESERVE_CEILING_TOL
             y_hi = max(41.0, float(ta.max()) + 0.2)
-            a.axhspan(39.5, 40.5, color="#f0a30a", alpha=0.18, zorder=0, label=vt("T_rect > 39,5 °C (EHE-drempel)", "T_rect > 39.5 °C (EHE threshold)"))
-            a.axhspan(40.5, y_hi, color="#d62728", alpha=0.22, zorder=0,
-                      label=vt("T_rect > 40,5 °C (klinische EHS-drempel)", "T_rect > 40.5 °C (clinical EHS threshold)"))
-            a.axvline(0, color="black", lw=1, ls=":")
-            ehe = (ta > 39.5) & (ca < tol)
+            # [2026-12-14] Herontwerp (verzoek auteur: 'EHE' en 'klinisch' waren onduidelijk). Zones met gewone
+            # namen; de criteria zijn de hoeken waar een temperatuurzone en de strook 'hart op' elkaar raken.
+            # De cirkels 'dichtst bij de drempel' zijn weg; die margeanalyse staat in de technische bijlage.
+            x_hi = max(5.0, float(np.nanmax(ca)) * 1.03) if ca.size else 30.0
+            a.axhspan(39.5, 40.5, color="#f0a30a", alpha=0.16, zorder=0)
+            a.axhspan(40.5, y_hi, color="#d62728", alpha=0.18, zorder=0)
+            a.axvspan(min(-0.5, float(np.nanmin(ca)) - 0.1) if ca.size else -0.5, tol, color="#555555", alpha=0.22, zorder=0)
+            a.text(x_hi * 0.98, 40.0, vt("warm: kern 39,5–40,5 °C", "warm: core 39.5–40.5 °C"), ha="right", va="center",
+                   fontsize=10, color="#8a5a00", zorder=6)
+            a.text(x_hi * 0.98, min(y_hi - 0.12, 41.6), vt("heet: kern ≥ 40,5 °C", "hot: core ≥ 40.5 °C"), ha="right",
+                   va="center", fontsize=10, color="#8B0000", zorder=6)
+            a.text(tol + 0.25, min(38.0, float(ta.min()) - 0.2) + 0.08 if ta.size else 38.1,
+                   vt("← hart op (reserve ≤ 0,05 L/min)", "← heart at its limit (reserve ≤ 0.05 L/min)"),
+                   ha="left", va="bottom", fontsize=9, color="#333333", zorder=6)
+            ehe = (ta > 39.5) & (ca <= tol)
             kl = (ta >= 40.5) & (ca <= tol)
-            a.scatter(ca[~ehe], ta[~ehe], s=6, color="steelblue", alpha=0.35, label=vt("tijdstap (loop + nafinish)", "time step (run + post-finish)"))
-            a.scatter(ca[ehe & ~kl], ta[ehe & ~kl], s=10, color="black", alpha=0.7,
-                      label=vt("voldoet aan EHE (T > 39,5 EN COr < 0)", "meets EHE (T > 39.5 AND COr < 0)"))
+            a.scatter(ca[~ehe], ta[~ehe], s=6, color="steelblue", alpha=0.30,
+                      label=vt("één deelnemer op één moment (loop en 30 min na de finish)",
+                               "one participant at one moment (run and 30 min after the finish)"))
+            sam = self.resultaat["samen"] if self.resultaat is not None else {}
+            n_ehe, n_ehs = sam.get("n_true_ehe_hits"), sam.get("n_true_ehs_hits")
+            a.scatter(ca[ehe & ~kl], ta[ehe & ~kl], s=12, color="#c07800", alpha=0.9, zorder=4,
+                      label=vt("warm én hart op: grens hitte-uitputting (EHE)", "warm and heart at its limit: heat-exhaustion limit (EHE)")
+                      + (vt(f" — {n_ehe} deelnemers", f" — {n_ehe} participants") if n_ehe is not None else ""))
             if kl.any():
-                a.scatter(ca[kl], ta[kl], s=18, marker="X", color="#8B0000",
-                          label=vt("voldoet aan klinisch criterium (T ≥ 40,5 EN COr ≤ 0)", "meets clinical criterion (T ≥ 40.5 AND COr ≤ 0)"))
-            for drempel, kleur, naam, ms, dy in ((39.5, "#c07800", "EHE", 140, 8),
-                                                 (40.5, "#8B0000", vt("klinisch", "clinical"), 80, -16)):
-                mst = K._ehe_margin_stats(paren, drempel, 0.0)
-                if mst is None:
-                    continue
-                a.scatter([mst["closest_c"]], [mst["closest_t"]], s=ms, facecolors="none", edgecolors=kleur,
-                          linewidths=2, zorder=5, label=vt(f"dichtst bij {naam}-drempel", f"closest to {naam} threshold"))
-                bn = mst["closest_bottleneck"]
-                a.annotate(vt(f"{hl.nl(bn)} van {naam}", f"{hl.nl(bn)} of {naam}") if bn > 0 else vt(f"{naam} overschreden", f"{naam} exceeded"),
-                           xy=(mst["closest_c"], mst["closest_t"]), xytext=(10, dy), textcoords="offset points",
-                           fontsize=10, color=kleur, fontweight="bold", zorder=6,
-                           bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=kleur, alpha=0.9))
+                a.scatter(ca[kl], ta[kl], s=20, marker="X", color="#8B0000", zorder=5,
+                          label=vt("heet én hart op: grens hitteberoerte (EHS)", "hot and heart at its limit: heat-stroke limit (EHS)")
+                          + (vt(f" — {n_ehs} deelnemers", f" — {n_ehs} participants") if n_ehs is not None else ""))
+            a.set_xlim(right=x_hi)
             a.set_ylim(min(38.0, float(ta.min()) - 0.2), y_hi)
             self._lijn42(a)
-            a.set_xlabel("CO_reserve (L/min)")
-            a.set_ylabel("T_rect (°C)")
-            a.set_title(vt(f"T_rect tegen CO_reserve, alle deelnemers ({len(sporen)}/{t.n})", f"T_rect against CO_reserve, all participants ({len(sporen)}/{t.n})"))
-            a.legend(fontsize=8, loc="lower left")
+            a.set_xlabel(vt("hartreserve, CO_reserve (L/min): hoeveel het hart nog extra kan pompen",
+                            "cardiac reserve, CO_reserve (L/min): how much more the heart can still pump"))
+            a.set_ylabel(vt("kerntemperatuur, T_rect (°C)", "core temperature, T_rect (°C)"))
+            a.set_title(vt(f"Kerntemperatuur tegen hartreserve, alle deelnemers ({len(sporen)}/{t.n})",
+                           f"Core temperature against cardiac reserve, all participants ({len(sporen)}/{t.n})"))
+            a.legend(fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=1, frameon=False)
+            e["fig"].subplots_adjust(bottom=0.22)
             piek = np.array([np.nanmax(_matrix([r], "t_rect")) for r in sporen])
             h.hist(piek, bins=30, color=KL["lijn"], alpha=0.8)
-            h.axvline(39.5, color=KL["oranje"], ls=":", lw=1)
-            h.axvline(40.5, color=KL["rood"], ls=":", lw=1)
+            h.axvline(39.5, color=KL["oranje"], ls=":", lw=1.5, label=vt("39,5 °C (warm)", "39.5 °C (warm)"))
+            h.axvline(40.5, color=KL["rood"], ls=":", lw=1.5, label=vt("40,5 °C (heet)", "40.5 °C (hot)"))
+            h.legend(fontsize=9, loc="upper right")
             h.set_title(vt("Verdeling piek-T_rect (loop)", "Distribution of peak T_rect (run)"))
             h.set_xlabel("°C")
             h.set_ylabel(vt("deelnemers", "participants"))
@@ -1609,14 +1632,20 @@ def _start_ui(na_start=None):
             d.legend(loc="upper left")
             self._x(d)
             e["lbl"].config(text=(
-                vt("Scatter: alle tijdstappen van alle deelnemers, loop en nafinish (hestia_bridge._summarize_results, "
-                "t_rect_co_reserve_pairs); zones, kleuring en markeringen zoals Klimatos plot_trect_co_reserve_scatter. "
-                "Met het hartplafond (suite-standaard) blijft CO_reserve tijdens de loop rond 0. Drempels: "
-                "hestia_model._calculate_threshold_stats, noemer = deelnemers die nog lopen, band = 95%-Wald-interval.",
-                   "Scatter: all time steps of all participants, run and post-finish (hestia_bridge._summarize_results, "
-                "t_rect_co_reserve_pairs); zones, colouring and markers as Klimatos plot_trect_co_reserve_scatter. "
-                "With the cardiovascular ceiling (suite default) CO_reserve stays around 0 during the run. Thresholds: "
-                "hestia_model._calculate_threshold_stats, denominator = participants still running, band = 95% Wald interval.")))
+                vt("Elke stip is één deelnemer op één moment. Hoe hoger, hoe warmer de kern; hoe verder naar links, hoe "
+                   "minder het hart nog extra kan pompen. Een deelnemer telt voor een grens als hij op hetzelfde moment "
+                   "in een temperatuurzone én in de grijze strook 'hart op' zit: oranje = grens hitte-uitputting (EHE, "
+                   "alleen tijdens de loop), rood kruis = grens hitteberoerte (EHS, ook 30 min na de finish). De "
+                   "verticale stapel bij 0 is normaal: bij hard lopen werkt het hart vaak op zijn maximum. Dit zijn ruwe "
+                   "modeltellingen; de verwachting per 1000 staat bovenaan op het tabblad Uitkomst. Rechtsonder: aandeel "
+                   "van de nog lopende deelnemers boven de temperatuurgrens, met 95%-interval.",
+                   "Each dot is one participant at one moment. Higher means a warmer core; further left means the heart "
+                   "can pump less extra. A participant counts for a limit when at the same moment he is in a temperature "
+                   "zone and in the grey strip 'heart at its limit': orange = heat-exhaustion limit (EHE, during the run "
+                   "only), red cross = heat-stroke limit (EHS, also 30 min after the finish). The vertical stack at 0 is "
+                   "normal: when running hard the heart often works at its maximum. These are raw model counts; the "
+                   "expectation per 1000 is at the top of the Outcome tab. Bottom right: share of the participants still "
+                   "running above the temperature limit, with 95% interval.")))
             e["cv"].draw_idle()
 
         def _teken_wanneer(self):

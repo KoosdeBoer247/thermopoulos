@@ -5868,6 +5868,25 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
             'pct_ehs_postfinish_hi':     pf_hi,
         })
 
+        # [2026-12-14] Every calibrated endpoint on the same per-participant
+        # score (author's request: report the calibrated risks per endpoint
+        # instead of the raw criterion counts). Only the intercept differs, so
+        # the endpoints move in a fixed proportion; the band is the same
+        # intercept +/- 0.5 log-odds as for the active endpoint.
+        _per_ep = {}
+        for _k, _ep in COLLAPSE_ENDPOINTS.items():
+            if 'intercept_kal' not in _ep or 'p_obs' not in _ep:
+                continue
+            _vals = []
+            for _ic in (_ep['intercept_kal'], _ep['intercept_kal'] - 0.5, _ep['intercept_kal'] + 0.5):
+                _p = 1.0 / (1.0 + np.exp(-(_ic + z_zonder_intercept)))
+                _vals.append(float(np.nanmean(_p)) * 1000.0)
+            _per_ep[_k] = {'per_1000': _vals[0], 'lo': _vals[1], 'hi': _vals[2],
+                           'p_obs_per_1000': float(_ep['p_obs']) * 1000.0,
+                           'label': _ep.get('label', _k), 'source': _ep.get('source', ''),
+                           'status': _ep.get('status', '')}
+        stats['endpoints_per_1000'] = _per_ep
+
     # Build Excel export DataFrame
     detailed_export_data = []
     for i, sim_result in enumerate(all_results):

@@ -172,6 +172,13 @@ def parse_markdown_report(md_text: str) -> dict:
             i += 1
             continue
 
+        # [2026-12-14] Markdown quote ('> ...'): the marker was printed literally;
+        # now an ordinary paragraph without the '>'.
+        if stripped.startswith("> "):
+            blocks.append({"type": "paragraph", "runs": parse_inline(stripped[2:])})
+            i += 1
+            continue
+
         # Plain paragraph (possibly wrapped across lines by the generator's
         # own A(f"...") calls that were split with trailing/leading spaces --
         # each such call is already one line here, so no further joining).

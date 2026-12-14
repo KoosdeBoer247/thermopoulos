@@ -155,6 +155,26 @@ check("no NSAID share row for the tail group", "NSAID-gebruik in deze groep" not
 check("no stale 'sectie 10' references to the criteria", "uit sectie 10" not in txt
       and "criterium in sectie 10" not in txt)
 
+# [2026-12-14] new layout: calibrated endpoints as key figure, raw counts in appendix B1
+stats2 = dict(stats)
+stats2["endpoints_per_1000"] = {
+    "ehs": {"per_1000": 2.0, "lo": 1.4, "hi": 2.9, "source": "Breslow 2021"},
+    "hospitalisation": {"per_1000": 2.7, "lo": 1.9, "hi": 3.8, "source": "GHOR (Dam tot Damloop 2024)"},
+    "first_aid": {"per_1000": 6.9, "lo": 5.0, "hi": 9.5, "source": "GHOR (Dam tot Damloop 2024)"}}
+stats2["eac_per_1000"] = 1.4
+txt2 = R.generate_report("Test", _D(), stats2, df, "2024-09-22 14:00", 2.5, "test", n,
+                         _REPORT_PATH, sample_pace=True, event_dist_km=16.1)
+check("key figure is the calibrated expectation", "## Kerncijfer: verwacht aantal per 1.000 deelnemers" in txt2
+      and "| Hitteberoerte (EHS) | 2,0 (bandbreedte 1,4–2,9) |" in txt2)
+check("all four outcomes in the key figure", all(x in txt2 for x in ("| Ziekenhuisopname |", "| EHBO-contact |",
+                                                                      "| Flauwvallen na de finish (EAC) |")))
+check("same-year note lists the DtD endpoints", "Ziekenhuisopname en EHBO-contact zijn afgesteld" in txt2)
+check("technical appendix with B1-B6", "## Technische bijlage" in txt2 and "### B1." in txt2 and "### B6." in txt2)
+check("charts are section 6 of the main text", "## 6. Grafieken" in txt2)
+check("no stale references to old section numbers 7-12",
+      not any(f"sectie {k}" in txt2 for k in ("7", "8", "9", "10", "11", "12")))
+check("appendix after the main text", txt2.index("## Technische bijlage") > txt2.index("## 6. Grafieken"))
+
 print()
 if FAILS:
     print(f"FAILED: {len(FAILS)} check(s): {FAILS}")

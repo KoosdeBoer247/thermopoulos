@@ -8,6 +8,39 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-14] Event report and population window: calibrated expectations as the key figure
+
+- **Author's decision:** the key figure is now the calibrated expectation per
+  1,000 participants for each endpoint (heat stroke / EHS, hospital
+  admission, first-aid contact, collapse after the finish / EAC), with the
+  range (intercept ± 0.5) and in plain language what each is and what it is
+  calibrated on. The raw criterion counts (EHS/EHE), which are not tuned to
+  observed numbers and come out 10–20× higher, moved to a technical appendix.
+  Heat exhaustion (EHE) has no calibration of its own; first-aid contact is
+  the closest, but also counts other incidents (said in the report).
+- **Model:** `run_monte_carlo_adult` adds `stats['endpoints_per_1000']`: every
+  calibrated endpoint on the same per-participant score (only the intercept
+  differs, so the endpoints move in a fixed proportion).
+- **Report (`generate_event_report.py`):** new key figure; main text sections
+  1–5 plus charts (6); technical appendix B1 (raw counts, Falmouth,
+  dose–response, margins), B2 post-finish, B3 dose, B4 tail group, B5
+  one-sided profiles, B6 provenance; cross-references renumbered. Location
+  now with province and country (a report had been made for Amsterdam, New
+  York, by a wrong choice in the place list). The same-year note now says
+  that only under the calibration conditions the model returns the observed
+  number by construction (DtD 2024 was calibrated at an 11:30 start; a 14:00
+  run gives more).
+- **Window (`hestia_populatie_ui.py`):** header line "Expected per 1000: heat
+  stroke · hospital · first aid"; tiles show the calibrated expectations
+  (the > 42 °C tile only when it occurs); raw counts in the text, labelled
+  "for model checking". Scatter plot redesigned: zones "warm" and "hot", a
+  grey strip "heart at its limit", the criteria as the corners where they
+  meet, with the number of participants; the "closest to threshold" circles
+  are gone (margin analysis stays in appendix B1).
+- **`report_to_docx.py`:** '> ' quote lines were printed with the marker;
+  now ordinary paragraphs.
+- Checks added to `test_plausibility_2026_10_14.py`.
+
 ## [2026-12-12] Fixes from the independent review (bugs 1–4)
 
 1. **Drinking advice, coverage:** the report said the limits were met "in X %
