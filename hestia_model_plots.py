@@ -6,6 +6,7 @@ Split off from hestia_model.py on 2026-10-25; code unchanged. The
 population/report figures used by the reports live in hestia_plots.py.
 """
 from hestia_model import *  # noqa: F401,F403
+from taal import vt  # [2026-12-14] grafieken tweetalig, Nederlands standaard
 
 
 def plot_adult_results(results, stats, city_name, start_time, duration_hours):
@@ -34,34 +35,34 @@ def plot_adult_results(results, stats, city_name, start_time, duration_hours):
     times_str = [r["time"] for r in longest]
     times_dt  = [pd.to_datetime(t) for t in times_str]
 
-    fig, axs = plt.subplots(2, 2, figsize=(20, 14), gridspec_kw={'hspace': 0.4, 'wspace': 0.3})
-    fig.suptitle(f"Adult Thermal Simulation for {city_name} on {pd.to_datetime(start_time).date()}",
+    fig, axs = plt.subplots(2, 2, figsize=(20, 16), gridspec_kw={'hspace': 0.75, 'wspace': 0.3})
+    fig.suptitle(vt(f"Hittebelasting van de deelnemers — {city_name}, {pd.to_datetime(start_time).date()}",
+                    f"Heat strain of the participants — {city_name}, {pd.to_datetime(start_time).date()}"),
                  fontsize=18, weight='bold')
 
     ax1 = axs[0, 0]
-    ax1.plot(times_dt, stats['mean_t_rect'], 'b-', label='Mean T_rect')
+    ax1.plot(times_dt, stats['mean_t_rect'], 'b-', label=vt('Gemiddelde kerntemperatuur', 'Mean core temperature'))
     ax1.fill_between(times_dt, stats['lower_t_rect'], stats['upper_t_rect'],
-                     color='blue', alpha=0.2, label='5th-95th Percentile')
+                     color='blue', alpha=0.2, label=vt('90% van de deelnemers (P5–P95)', '90% of participants (P5–P95)'))
     if 't_rect_p975' in stats:
         ax1.plot(times_dt, stats['t_rect_p975'], color='darkorange',
-                 linestyle='-.', linewidth=2.0, label='P97.5 T_rect')
+                 linestyle='-.', linewidth=2.0, label=vt('Warmste 2,5% (P97,5)', 'Hottest 2.5% (P97.5)'))
     if 't_rect_p99' in stats:
         ax1.plot(times_dt, stats['t_rect_p99'], color='red',
-                 linestyle=':', linewidth=2.4, label='P99 T_rect')
+                 linestyle=':', linewidth=2.4, label=vt('Warmste 1% (P99)', 'Hottest 1% (P99)'))
     if 'vulnerable_tail_mean_t_rect' in stats:
-        tail_label = (
-            f"Vulnerable tail mean "
-            f"(top {stats.get('vulnerable_tail_pct_actual', 2.5):.1f}% by peak T_rect)"
-        )
+        _pct = stats.get('vulnerable_tail_pct_actual', 2.5)
+        tail_label = vt(f"Gemiddelde van de {str(round(_pct, 1)).replace('.', ',')}% met de hoogste piek",
+                        f"Mean of the {_pct:.1f}% with the highest peak")
         ax1.plot(times_dt, stats['vulnerable_tail_mean_t_rect'], color='black',
                  linestyle='-', linewidth=2.6, label=tail_label)
-    ax1.axhline(y=39.0, color='gold',       linestyle='--', label='Heat Stress (39°C)')
-    ax1.axhline(y=40.0, color='darkorange', linestyle='--', label='Serious Risk (40°C)')
-    ax1.axhline(y=42.0, color='red',        linestyle='--', label='Life-threatening (42°C)')
+    ax1.axhline(y=39.0, color='gold',       linestyle='--', label=vt('Hittebelasting (39 °C)', 'Heat stress (39 °C)'))
+    ax1.axhline(y=40.0, color='darkorange', linestyle='--', label=vt('Ernstig risico (40 °C)', 'Serious risk (40 °C)'))
+    ax1.axhline(y=42.0, color='red',        linestyle='--', label=vt('Levensbedreigend (42 °C)', 'Life-threatening (42 °C)'))
     ax1.axhline(y=43.0, color='black',      linestyle='-',  linewidth=2,
-                label='Lethal Limit (43°C, Vanos 2023)')
-    ax1.set_title("Core Body Temperature (T_rect)", fontsize=14)
-    ax1.set_ylabel("T_rect (°C)", fontsize=12)
+                label=vt('Dodelijke grens (43 °C, Vanos 2023)', 'Lethal limit (43 °C, Vanos 2023)'))
+    ax1.set_title(vt("Kerntemperatuur (rectaal)", "Core temperature (rectal)"), fontsize=14)
+    ax1.set_ylabel(vt("kerntemperatuur, T_rect (°C)", "core temperature, T_rect (°C)"), fontsize=12)
 
     # [2026-09, requested by the author] The mean/percentile/vulnerable-tail lines
     # above are nanmean/nanpercentile over whoever is still running at each
@@ -92,7 +93,7 @@ def plot_adult_results(results, stats, city_name, start_time, duration_hours):
     ax1b = ax1.twinx()
     ax1b.fill_between(times_dt, 0, active_n_total / n_total * 100,
                        color='gray', alpha=0.10, step=None, zorder=0,
-                       label='% deelnemers nog actief (totale populatie)')
+                       label=vt('% deelnemers nog onderweg (allen)', '% participants still on course (all)'))
     peak_t_rect_per_result = np.array([
         max((r['t_rect'] for r in res if not np.isnan(r['t_rect'])), default=np.nan)
         for res in results
@@ -108,23 +109,25 @@ def plot_adult_results(results, stats, city_name, start_time, duration_hours):
             ])
             ax1b.plot(times_dt, active_n_tail / n_tail * 100,
                       color='black', linestyle=(0, (1, 1)), linewidth=1.3, alpha=0.55,
-                      label='% van de kwetsbare-staartgroep nog actief')
-    ax1b.set_ylabel("% deelnemers nog actief", fontsize=10, color='gray')
+                      label=vt('% van de warmste groep nog onderweg', '% of the hottest group still on course'))
+    ax1b.set_ylabel(vt("% nog onderweg", "% still on course"), fontsize=10, color='gray')
     ax1b.set_ylim(0, 105)
     ax1b.tick_params(axis='y', labelcolor='gray', labelsize=8)
 
     lines1, labels1 = ax1.get_legend_handles_labels()
     lines1b, labels1b = ax1b.get_legend_handles_labels()
-    ax1.legend(lines1 + lines1b, labels1 + labels1b, fontsize=8, loc='upper right')
+    # [2026-12-14] legenda onder de grafiek; rechtsboven viel hij over de lijnen
+    ax1.legend(lines1 + lines1b, labels1 + labels1b, fontsize=8, loc='upper center',
+               bbox_to_anchor=(0.5, -0.16), ncol=2, frameon=False)
 
     ax2 = axs[0, 1]
-    ax2.plot(times_dt, stats['mean_rpe'], 'r-', label='Mean RPE')
+    ax2.plot(times_dt, stats['mean_rpe'], 'r-', label=vt('Gemiddelde ervaren inspanning', 'Mean perceived exertion'))
     ax2.fill_between(times_dt, stats['lower_rpe'], stats['upper_rpe'],
-                     color='red', alpha=0.2, label='5th-95th Percentile')
-    ax2.axhline(y=17,   color='purple', linestyle=':',  label='Exhaustion (RPE 17)')
-    ax2.axhline(y=19.5, color='black',  linestyle='--', label='Stop Threshold (RPE 19.5)')
-    ax2.set_title("Rate of Perceived Exertion (Borg 6-20)", fontsize=14)
-    ax2.set_ylabel("RPE (6-20)", fontsize=12)
+                     color='red', alpha=0.2, label=vt('90% van de deelnemers (P5–P95)', '90% of participants (P5–P95)'))
+    ax2.axhline(y=17,   color='purple', linestyle=':',  label=vt('Zeer zwaar (RPE 17)', 'Very hard (RPE 17)'))
+    ax2.axhline(y=19.5, color='black',  linestyle='--', label=vt('Stopgrens (RPE 19,5)', 'Stop limit (RPE 19.5)'))
+    ax2.set_title(vt("Ervaren inspanning (Borg-schaal 6–20)", "Perceived exertion (Borg scale 6–20)"), fontsize=14)
+    ax2.set_ylabel(vt("ervaren inspanning (6–20)", "perceived exertion (6–20)"), fontsize=12)
     ax2.set_ylim(6, 20.5)
     ax2.legend()
 
@@ -140,26 +143,26 @@ def plot_adult_results(results, stats, city_name, start_time, duration_hours):
     utci_vals  = [r["utci"]  for r in longest]
     wbgt_vals  = [r["wbgt"]  for r in longest]
     mrt_vals   = [r["mrt"]   for r in longest]
-    ax3.plot(times_dt, t_air_vals, color='#0057D9', linewidth=2.2, label='T_air (°C)')
-    ax3.plot(times_dt, wbgt_vals,  color='#00A650', linewidth=2.2, label='WBGT (°C)')
-    ax3.plot(times_dt, utci_vals,  color='#B300B3', linewidth=2.2, label='UTCI (°C)')
-    ax3.plot(times_dt, mrt_vals,   color='#E8580C', linewidth=2.2, label='MRT (°C)')
-    ax3.set_ylabel("Temperature (°C)", fontsize=12)
-    ax3.set_title("Environmental Thermal Indices", fontsize=14)
+    ax3.plot(times_dt, t_air_vals, color='#0057D9', linewidth=2.2, label=vt('Luchttemperatuur', 'Air temperature'))
+    ax3.plot(times_dt, wbgt_vals,  color='#00A650', linewidth=2.2, label='WBGT')
+    ax3.plot(times_dt, utci_vals,  color='#B300B3', linewidth=2.2, label=vt('UTCI (gevoelstemperatuur)', 'UTCI (feels-like)'))
+    ax3.plot(times_dt, mrt_vals,   color='#E8580C', linewidth=2.2, label=vt('Stralingstemperatuur (MRT, zon)', 'Radiant temperature (MRT, sun)'))
+    ax3.set_ylabel("°C", fontsize=12)
+    ax3.set_title(vt("Weer en hitte-indices", "Weather and heat indices"), fontsize=14)
     ax3.legend(loc='upper left')
 
     ax5 = axs[1, 1]
-    ax5.plot(times_dt, stats['percent_stopped'],    color='black',     linestyle='--', label='% Stopped')
-    ax5.plot(times_dt, stats['percent_first_aid'],       color='magenta',   linestyle='--', label='% screening-vlag (geen EHBO-voorspelling)')
-    ax5.plot(times_dt, stats['percent_unliveable'], color='darkviolet',linewidth=2.5,  label='% Unliveable')
+    ax5.plot(times_dt, stats['percent_stopped'],    color='black',     linestyle='--', label=vt('% gestopt', '% stopped'))
+    ax5.plot(times_dt, stats['percent_first_aid'],       color='magenta',   linestyle='--', label=vt('% met screeningsvlag (ruime signalering, geen EHBO-voorspelling)', '% with screening flag (wide signal, no first-aid forecast)'))
+    ax5.plot(times_dt, stats['percent_unliveable'], color='darkviolet',linewidth=2.5,  label=vt('% in niet vol te houden toestand', '% in an unsustainable state'))
     ax5.fill_between(times_dt, 0, stats['percent_unliveable'], color='darkviolet', alpha=0.2)
-    ax5.set_title("Percentage of Participants at Risk", fontsize=14)
-    ax5.set_ylabel("Participants (%)", fontsize=12)
+    ax5.set_title(vt("Aandeel deelnemers met signalen", "Share of participants with signals"), fontsize=14)
+    ax5.set_ylabel(vt("deelnemers (%)", "participants (%)"), fontsize=12)
     ax5.set_ylim(0, 101)
     ax5.legend()
 
     for ax in axs.flat:
-        ax.set_xlabel("Time", fontsize=12)
+        ax.set_xlabel(vt("Tijd", "Time"), fontsize=12)
         ax.grid(True, linestyle='--', alpha=0.6)
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
         ax.tick_params(axis='x', rotation=45)
@@ -173,27 +176,27 @@ def plot_pediatric_results(results, stats, city_name, start_time, duration_hours
     times_str = [r["time"] for r in results[0]]
     times_dt  = [pd.to_datetime(t) for t in times_str]
     fig, axs  = plt.subplots(2, 2, figsize=(20, 14), gridspec_kw={'hspace': 0.4, 'wspace': 0.3})
-    fig.suptitle(f"Pediatric Thermal Simulation for {city_name} on {pd.to_datetime(start_time).date()}",
+    fig.suptitle(vt(f"Hittebelasting van de kinderen — {city_name}, {pd.to_datetime(start_time).date()}", f"Heat strain of the children — {city_name}, {pd.to_datetime(start_time).date()}"),
                  fontsize=18, weight='bold')
 
     ax1 = axs[0, 0]
-    ax1.plot(times_dt, stats['mean_t_core'], 'b-', label='Mean T_core')
+    ax1.plot(times_dt, stats['mean_t_core'], 'b-', label=vt('Gemiddelde kerntemperatuur', 'Mean core temperature'))
     ax1.fill_between(times_dt, stats['lower_t_core'], stats['upper_t_core'],
-                     color='blue', alpha=0.2, label='5th-95th Percentile')
-    ax1.axhline(y=38.5, color='gold',       linestyle='--', label='Moderate Stress (38.5°C)')
-    ax1.axhline(y=39.2, color='darkorange', linestyle='--', label='High Risk (39.2°C)')
-    ax1.set_title("Core Body Temperature (T_core)", fontsize=14)
-    ax1.set_ylabel("T_core (°C)", fontsize=12)
+                     color='blue', alpha=0.2, label=vt('90% van de kinderen (P5–P95)', '90% of children (P5–P95)'))
+    ax1.axhline(y=38.5, color='gold',       linestyle='--', label=vt('Matige belasting (38,5 °C)', 'Moderate strain (38.5 °C)'))
+    ax1.axhline(y=39.2, color='darkorange', linestyle='--', label=vt('Hoog risico (39,2 °C)', 'High risk (39.2 °C)'))
+    ax1.set_title(vt("Kerntemperatuur", "Core temperature"), fontsize=14)
+    ax1.set_ylabel(vt("kerntemperatuur (°C)", "core temperature (°C)"), fontsize=12)
     ax1.legend()
 
     ax2 = axs[0, 1]
-    ax2.plot(times_dt, stats['mean_rpe'], 'r-', label='Mean RPE (OMNI 0-10)')
+    ax2.plot(times_dt, stats['mean_rpe'], 'r-', label=vt('Gemiddelde ervaren inspanning (OMNI 0–10)', 'Mean perceived exertion (OMNI 0–10)'))
     ax2.fill_between(times_dt, stats['lower_rpe'], stats['upper_rpe'],
-                     color='red', alpha=0.2, label='5th-95th Percentile')
-    ax2.axhline(y=8.5, color='purple', linestyle=':', label='First Aid (RPE 8.5)')
-    ax2.axhline(y=9.5, color='black',  linestyle='--', label='Stop Threshold (RPE 9.5)')
-    ax2.set_title("Rate of Perceived Exertion (OMNI 0-10)", fontsize=14)
-    ax2.set_ylabel("RPE (0-10)", fontsize=12)
+                     color='red', alpha=0.2, label=vt('90% van de kinderen (P5–P95)', '90% of children (P5–P95)'))
+    ax2.axhline(y=8.5, color='purple', linestyle=':', label=vt('EHBO-grens (RPE 8,5)', 'First-aid limit (RPE 8.5)'))
+    ax2.axhline(y=9.5, color='black',  linestyle='--', label=vt('Stopgrens (RPE 9,5)', 'Stop limit (RPE 9.5)'))
+    ax2.set_title(vt("Ervaren inspanning (OMNI-schaal 0–10)", "Perceived exertion (OMNI scale 0–10)"), fontsize=14)
+    ax2.set_ylabel(vt("ervaren inspanning (0–10)", "perceived exertion (0–10)"), fontsize=12)
     ax2.set_ylim(0, 10.5)
     ax2.legend()
 
@@ -202,24 +205,24 @@ def plot_pediatric_results(results, stats, city_name, start_time, duration_hours
     utci_vals  = [r["utci"]  for r in results[0]]
     wbgt_vals  = [r["wbgt"]  for r in results[0]]
     mrt_vals   = [r["mrt"]   for r in results[0]]
-    ax3.plot(times_dt, t_air_vals, color='#0057D9', linewidth=2.2, label='T_air (°C)')
-    ax3.plot(times_dt, wbgt_vals,  color='#00A650', linewidth=2.2, label='WBGT (°C)')
-    ax3.plot(times_dt, utci_vals,  color='#B300B3', linewidth=2.2, label='UTCI (°C)')
-    ax3.plot(times_dt, mrt_vals,   color='#E8580C', linewidth=2.2, label='MRT (°C)')
-    ax3.set_ylabel("Temperature (°C)", fontsize=12)
-    ax3.set_title("Environmental Thermal Indices", fontsize=14)
+    ax3.plot(times_dt, t_air_vals, color='#0057D9', linewidth=2.2, label=vt('Luchttemperatuur', 'Air temperature'))
+    ax3.plot(times_dt, wbgt_vals,  color='#00A650', linewidth=2.2, label='WBGT')
+    ax3.plot(times_dt, utci_vals,  color='#B300B3', linewidth=2.2, label=vt('UTCI (gevoelstemperatuur)', 'UTCI (feels-like)'))
+    ax3.plot(times_dt, mrt_vals,   color='#E8580C', linewidth=2.2, label=vt('Stralingstemperatuur (MRT, zon)', 'Radiant temperature (MRT, sun)'))
+    ax3.set_ylabel("°C", fontsize=12)
+    ax3.set_title(vt("Weer en hitte-indices", "Weather and heat indices"), fontsize=14)
     ax3.legend(loc='upper left')
 
     ax5 = axs[1, 1]
-    ax5.plot(times_dt, stats['percent_stopped'],   color='black',   label='% Stopped')
-    ax5.plot(times_dt, stats['percent_first_aid'], color='magenta', linestyle='--', label='% First Aid')
-    ax5.set_title("Percentage of Participants at Risk", fontsize=14)
-    ax5.set_ylabel("Participants (%)", fontsize=12)
+    ax5.plot(times_dt, stats['percent_stopped'],   color='black',   label=vt('% gestopt', '% stopped'))
+    ax5.plot(times_dt, stats['percent_first_aid'], color='magenta', linestyle='--', label=vt('% boven de EHBO-grens', '% above the first-aid limit'))
+    ax5.set_title(vt("Aandeel kinderen met signalen", "Share of children with signals"), fontsize=14)
+    ax5.set_ylabel(vt("kinderen (%)", "children (%)"), fontsize=12)
     ax5.set_ylim(0, 101)
     ax5.legend()
 
     for ax in axs.flat:
-        ax.set_xlabel("Time", fontsize=12)
+        ax.set_xlabel(vt("Tijd", "Time"), fontsize=12)
         ax.grid(True, linestyle='--', alpha=0.6)
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
         ax.tick_params(axis='x', rotation=45)
@@ -234,12 +237,12 @@ def plot_adult_boxplots(results_df):
         return
     sns.set(style="whitegrid")
     variables = [
-        ('max_t_rect',         'Maximum Core Temperature (°C)', [37, 42]),
-        ('max_rpe',            'Maximum Perceived Exertion (RPE)', [6, 20]),
-        ('max_water_loss_perc','Maximum Water Loss (% body weight)', [0, 5]),
+        ('max_t_rect',         vt('Hoogste kerntemperatuur (°C)', 'Highest core temperature (°C)'), [37, 42]),
+        ('max_rpe',            vt('Hoogste ervaren inspanning (Borg 6–20)', 'Highest perceived exertion (Borg 6–20)'), [6, 20]),
+        ('max_water_loss_perc',vt('Hoogste vochtverlies (% lichaamsgewicht)', 'Highest fluid loss (% body weight)'), [0, 5]),
     ]
     fig, axes = plt.subplots(3, 1, figsize=(14, 18))
-    fig.suptitle("Distribution of Max Values by Age Group and Gender", fontsize=16)
+    fig.suptitle(vt("Hoogste waarden per leeftijdsgroep en geslacht", "Highest values by age group and sex"), fontsize=16)
     for i, (var, title, ylim) in enumerate(variables):
         ax    = axes[i]
         order = sorted(results_df['age_group'].unique())
@@ -249,10 +252,12 @@ def plot_adult_boxplots(results_df):
                     meanprops={"marker": "o", "markerfacecolor": "white", "markeredgecolor": "black"},
                     order=order)
         ax.set_title(title, fontsize=14)
-        ax.set_xlabel("Age Group", fontsize=12)
+        ax.set_xlabel(vt("Leeftijdsgroep", "Age group"), fontsize=12)
         ax.set_ylabel(title.split('(')[0].strip(), fontsize=12)
         ax.set_ylim(ylim)
-        ax.legend(title="Gender", loc='upper right')
+        _h, _l = ax.get_legend_handles_labels()
+        _nl = {"male": vt("man", "male"), "female": vt("vrouw", "female")}
+        ax.legend(_h, [_nl.get(x, x) for x in _l], title=vt("Geslacht", "Sex"), loc='upper right')
         ax.grid(True, linestyle='--', alpha=0.6)
         sns.stripplot(data=results_df, x='age_group', y=var, hue='gender', ax=ax,
                       dodge=True, jitter=True, alpha=0.4,

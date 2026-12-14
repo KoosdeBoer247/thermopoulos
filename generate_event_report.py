@@ -136,6 +136,16 @@ def _sig_band(x, lo, hi, scale=1.0, suffix=""):
     return vt(f"{v}{suffix} (bandbreedte {_sig(float(lo) * scale)}–{_sig(float(hi) * scale)}{suffix})", f"{v}{suffix} (range {_sig(float(lo) * scale)}–{_sig(float(hi) * scale)}{suffix})")
 
 
+def _ep_naam(stats: dict) -> str:
+    """Naam van het in het venster gekozen eindpunt in gewone taal."""
+    return {"ehs": vt("hitteberoerte, afgesteld op de Boston-marathon", "heat stroke, calibrated on the Boston Marathon"),
+            "hospitalisation": vt("ziekenhuisopname, afgesteld op de Dam tot Damloop 2024",
+                                  "hospital admission, calibrated on the Dam tot Damloop 2024"),
+            "first_aid": vt("EHBO-contact, afgesteld op de Dam tot Damloop 2024",
+                            "first-aid contact, calibrated on the Dam tot Damloop 2024")}.get(
+        stats.get("active_endpoint", ""), stats.get("active_endpoint_label", ""))
+
+
 def gekalibreerde_eindpunten(stats: dict) -> list:
     """[2026-12-14] Kerncijfer (auteursbesluit): de gekalibreerde verwachting per
     1.000 deelnemers per eindpunt, met de bandbreedte (intercept +/- 0,5), in
@@ -440,15 +450,13 @@ def generate_report(event_name: str,
     # session comparing Amsterdam 2024-09-22 with and without it), yet a
     # reader had no way to tell which mode produced a given report short
     # of comparing its numbers against other runs by hand. Made explicit.
-    pace_note = (vt("Ja -- elke deelnemer heeft een eigen gesamplede pace/MET/"
-                "blootstellingsduur (zie hestia_model.py's sample_recreational_"
-                "pace_min_per_km(); TECHNICAL_REFERENCE.md \u00a74.6)",
+    pace_note = (vt("ja: elke deelnemer heeft een eigen tempo en daarmee een eigen looptijd",
                     "Yes -- each participant has their own sampled pace/MET/"
                 "exposure duration (see hestia_model.py's sample_recreational_"
                 "pace_min_per_km(); TECHNICAL_REFERENCE.md \u00a74.6)")
                 if sample_pace else
-                vt("Nee -- alle deelnemers delen de MET/duur hierboven", "No -- all participants share the MET/duration above"))
-    A(vt(f"| Per-persoon pace/MET/duur (`sample_pace`) | {pace_note} |", f"| Per-person pace/MET/duration (`sample_pace`) | {pace_note} |"))
+                vt("nee: alle deelnemers lopen hetzelfde tempo", "No -- all participants share the MET/duration above"))
+    A(vt(f"| Eigen tempo per deelnemer | {pace_note} |", f"| Per-person pace/MET/duration (`sample_pace`) | {pace_note} |"))
     if population:   # [2026-11-02]
         A(vt("| Populatie | ", "| Population | ") + (vt("wandelaars (Vierdaagse-type: leeftijd, BMI en VO2max van "
                               "wandelaars, zie TECHNICAL_REFERENCE \u00a74.6.3)",
@@ -461,18 +469,19 @@ def generate_report(event_name: str,
     if results_df is not None and 'pct_vo2max' in getattr(results_df, 'columns', []):
         _pv = results_df['pct_vo2max'].astype(float)
         _met = results_df['implied_met_initial'].astype(float) if 'implied_met_initial' in results_df.columns else None
-        _txt = (vt(f"mediaan {getal(_pv.median()*100, 0)}% (P05-P95: {getal(_pv.quantile(.05)*100, 0)}-"
+        _txt = (vt(f"mediaan {getal(_pv.median()*100, 0)}% (90% tussen {getal(_pv.quantile(.05)*100, 0)} en "
                 f"{getal(_pv.quantile(.95)*100, 0)}%)",
                    f"median {getal(_pv.median()*100, 0)}% (P05-P95: {getal(_pv.quantile(.05)*100, 0)}-"
                 f"{getal(_pv.quantile(.95)*100, 0)}%)"))
         if _met is not None:
-            _txt += vt(f"; MET mediaan {getal(_met.median(), 1)} (P05-P95: {getal(_met.quantile(.05), 1)}-{getal(_met.quantile(.95), 1)})", f"; MET median {getal(_met.median(), 1)} (P05-P95: {getal(_met.quantile(.05), 1)}-{getal(_met.quantile(.95), 1)})")
-        A(vt(f"| Gesimuleerde intensiteit (% VO2max; MET) | {_txt} |", f"| Simulated intensity (% VO2max; MET) | {_txt} |"))
+            _txt += vt(f"; MET mediaan {getal(_met.median(), 1)} (90% tussen {getal(_met.quantile(.05), 1)} en {getal(_met.quantile(.95), 1)})", f"; MET median {getal(_met.median(), 1)} (P05-P95: {getal(_met.quantile(.05), 1)}-{getal(_met.quantile(.95), 1)})")
+        A(vt(f"| Inspanning (% van de maximale zuurstofopname; MET) | {_txt} |", f"| Simulated intensity (% VO2max; MET) | {_txt} |"))
         if 'finish_time_h' in results_df.columns and (results_df['finish_time_h'] > 0).any():
             _ft = results_df['finish_time_h'].astype(float)
             def _hm(h):
-                return f"{int(h)}:{int(round((h - int(h)) * 60)):02d}"
-            _line = vt(f"mediaan {_hm(_ft.median())} (P05-P95: {_hm(_ft.quantile(.05))}-{_hm(_ft.quantile(.95))})", f"median {_hm(_ft.median())} (P05-P95: {_hm(_ft.quantile(.05))}-{_hm(_ft.quantile(.95))})")
+                _m = int(round(h * 60))          # [2026-12-14] eerst afronden: voorkomt "1:60"
+                return f"{_m // 60}:{_m % 60:02d}"
+            _line = vt(f"mediaan {_hm(_ft.median())} (90% tussen {_hm(_ft.quantile(.05))} en {_hm(_ft.quantile(.95))})", f"median {_hm(_ft.median())} (P05-P95: {_hm(_ft.quantile(.05))}-{_hm(_ft.quantile(.95))})")
             if 'gender' in results_df.columns:
                 _parts = []
                 for _gs, _lab in (('male', vt('mannen', 'men')), ('female', vt('vrouwen', 'women'))):
@@ -486,17 +495,14 @@ def generate_report(event_name: str,
     # (training_offset = training_factor x 5% of MET) but were not shown,
     # so two reports could not be compared on the same footing.
     if training_factor is not None or acclimatization_factor is not None:
-        A(vt(f"| Training / acclimatisatie (factor 0-1) | "
+        A(vt(f"| Training / gewenning aan hitte (0 = geen, 1 = volledig) | "
           f"{_fmt(training_factor, 2)} / {_fmt(acclimatization_factor, 2)} |",
              f"| Training / acclimatisation (factor 0-1) | "
           f"{_fmt(training_factor, 2)} / {_fmt(acclimatization_factor, 2)} |"))
     A(vt(f"| Aantal gesimuleerde deelnemers | {duizend(n_simulations)} |", f"| Number of simulated participants | {duizend(n_simulations)} |"))
-    A(vt(f"| Gebruikt collapse-risico-eindpunt | {ep_label} |", f"| Collapse-risk endpoint used | {ep_label} |"))
-    A(vt(f"| Kalibratiestatus van dit eindpunt | {ep_status} |", f"| Calibration status of this endpoint | {ep_status} |"))
-    A(vt(f"| Bron van het kalibratiedoel | {ep_source} |", f"| Source of the calibration target | {ep_source} |"))
-    if ep_pobs is not None:
-        A(vt(f"| Kalibratiedoel (P_obs) | {getal(ep_pobs*10000, 2)} per 10.000 |", f"| Calibration target (P_obs) | {getal(ep_pobs*10000, 2)} per 10,000 |"))
-    A(vt(f"| Gekalibreerde intercept | {_fmt(intercept, 6)} |", f"| Calibrated intercept | {_fmt(intercept, 6)} |"))
+    # [2026-12-14] eindpunt in gewone taal; bron, doel en intercept staan in bijlage B6
+    A(vt(f"| Eindpunt voor sectie 5 (in het venster gekozen) | {_ep_naam(stats)} (voorlopig) |",
+         f"| Collapse-risk endpoint used | {ep_label} ({ep_status}) |"))
     if documented_reference:
         A(vt(f"| Gedocumenteerd referentiecijfer voor dit evenement | {documented_reference} |", f"| Documented reference figure for this event | {documented_reference} |"))
     A("")
@@ -541,41 +547,36 @@ def generate_report(event_name: str,
         A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 2. Meteorologische omstandigheden tijdens het evenement", "## 2. Meteorological conditions during the event"))
+    A(vt("## 2. Weer tijdens het evenement", "## 2. Weather during the event"))
     A("")
     if interp_data:
         def _stat_row(label, key, unit, precision=1):
             vals = [e.get(key) for e in interp_data if e.get(key) is not None]
             if not vals:
-                A(f"| {label} | {NB} | {NB} | {NB} |")
-                return
+                return   # [2026-12-14] rij zonder gegevens weggelaten (was: drie keer n.b.)
             A(f"| {label} | {getal(min(vals), precision)}{unit} | "
               f"{getal(sum(vals)/len(vals), precision)}{unit} | {getal(max(vals), precision)}{unit} |")
         A(vt("| Grootheid | Minimum | Gemiddelde | Maximum |", "| Quantity | Minimum | Mean | Maximum |"))
         A("|---|---|---|---|")
-        _stat_row(vt("Luchttemperatuur, ruraal (T_air)", "Air temperature, rural (T_air)"), "temp_rural", " °C")
-        _stat_row(vt("Luchttemperatuur, stedelijk (T_air, incl. UHI)", "Air temperature, urban (T_air, incl. UHI)"), "temp", " °C")
+        _stat_row(vt("Luchttemperatuur, buiten de stad", "Air temperature, outside the city"), "temp_rural", " °C")
+        _stat_row(vt("Luchttemperatuur, in de stad (met warmte-eiland)", "Air temperature, in the city (with heat island)"), "temp", " °C")
         _stat_row(vt("Relatieve luchtvochtigheid", "Relative humidity"), "rh", "%", 0)
         _stat_row(vt("Windsnelheid", "Wind speed"), "wind", " m/s", 1)
-        _stat_row(vt("Globetemperatuur, ruraal", "Globe temperature, rural"), "globe_temp_rural", " °C")
-        _stat_row(vt("Globetemperatuur, stedelijk", "Globe temperature, urban"), "globe_temp", " °C")
-        _stat_row(vt("Stralingstemperatuur (MRT), ruraal", "Radiant temperature (MRT), rural"), "mrt_rural", " °C")
-        _stat_row(vt("Stralingstemperatuur (MRT), stedelijk", "Radiant temperature (MRT), urban"), "mrt", " °C")
-        _stat_row(vt("WBGT, ruraal", "WBGT, rural"), "wbgt_rural", " °C")
-        _stat_row(vt("WBGT, stedelijk", "WBGT, urban"), "wbgt_precomputed", " °C")
-        _stat_row(vt("UTCI, ruraal", "UTCI, rural"), "utci_rural", " °C")
-        _stat_row(vt("UTCI, stedelijk", "UTCI, urban"), "utci_precomputed", " °C")
+        _stat_row(vt("Globetemperatuur, buiten de stad", "Globe temperature, outside the city"), "globe_temp_rural", " °C")
+        _stat_row(vt("Globetemperatuur (zon en straling), in de stad", "Globe temperature (sun and radiation), in the city"), "globe_temp", " °C")
+        _stat_row(vt("Stralingstemperatuur (MRT), buiten de stad", "Radiant temperature (MRT), outside the city"), "mrt_rural", " °C")
+        _stat_row(vt("Stralingstemperatuur (MRT), in de stad", "Radiant temperature (MRT), in the city"), "mrt", " °C")
+        _stat_row(vt("WBGT, buiten de stad", "WBGT, outside the city"), "wbgt_rural", " °C")
+        _stat_row(vt("WBGT (hitte-index voor sport), in de stad", "WBGT (heat index for sport), in the city"), "wbgt_precomputed", " °C")
+        _stat_row(vt("UTCI, buiten de stad", "UTCI, outside the city"), "utci_rural", " °C")
+        _stat_row(vt("UTCI (gevoelstemperatuur), in de stad", "UTCI (feels-like temperature), in the city"), "utci_precomputed", " °C")
         A("")
         A(vt(f"Gebaseerd op {len(interp_data)} geïnterpoleerde tijdstappen over de volledige "
-          f"gesimuleerde periode ({start_time}, {getal(_eff_hours, 2)} uur). De simulatie zelf "
-          f"gebruikt de stedelijke waarden als invoer. \"n.b.\" betekent dat de brondata dit "
-          f"veld niet meegaf; HESTIA valt in dat geval voor de simulatie zelf intern terug op "
-          f"een eigen berekening die hier niet apart gerapporteerd wordt.",
+          f"gesimuleerde periode ({start_time}, {getal(_eff_hours, 2)} uur). De simulatie gebruikt de "
+          f"waarden in de stad. Grootheden die de weerbron niet meegaf, zijn weggelaten.",
              f"Based on {len(interp_data)} interpolated time steps over the full "
-          f"simulated period ({start_time}, {getal(_eff_hours, 2)} h). The simulation itself "
-          f"uses the urban values as input. \"n/a\" means that the source data did not "
-          f"provide this field; in that case HESTIA falls back internally on its own "
-          f"calculation for the simulation, which is not reported separately here."))
+          f"simulated period ({start_time}, {getal(_eff_hours, 2)} h). The simulation uses the "
+          f"values in the city. Quantities the weather source did not provide are left out."))
     else:
         A(vt("Niet beschikbaar voor deze run (geen weerdata meegegeven aan generate_report()).", "Not available for this run (no weather data passed to generate_report())."))
     A("")
@@ -586,28 +587,28 @@ def generate_report(event_name: str,
     # runners still on course, so those values described a small,
     # unrepresentative subgroup. Now: each participant's own PEAK value
     # (finish-independent), from the per-participant export.
-    A(vt("## 3. Thermische uitkomsten (populatie, per deelnemer de eigen piekwaarde)", "## 3. Thermal outcomes (population, each participant's own peak value)"))
+    A(vt("## 3. Lichaamstemperatuur en inspanning (per deelnemer de eigen hoogste waarde)", "## 3. Body temperature and exertion (each participant's own highest value)"))
     A("")
     A(vt("| Grootheid | Waarde |", "| Quantity | Value |"))
     A("|---|---|")
     _has_df = results_df is not None and 'max_t_rect' in getattr(results_df, 'columns', [])
     if _has_df:
         _pk = results_df['max_t_rect'].astype(float)
-        A(vt(f"| Piek T_rect tijdens de race, gemiddelde | {getal(_pk.mean(), 2)} °C |", f"| Peak T_rect during the race, mean | {getal(_pk.mean(), 2)} °C |"))
-        A(vt(f"| Piek T_rect, P05 – P95 | {getal(_pk.quantile(.05), 2)} – {getal(_pk.quantile(.95), 2)} °C |", f"| Peak T_rect, P05 – P95 | {getal(_pk.quantile(.05), 2)} – {getal(_pk.quantile(.95), 2)} °C |"))
-        A(vt(f"| Piek T_rect, P97,5 | {getal(_pk.quantile(.975), 2)} °C |", f"| Peak T_rect, P97.5 | {getal(_pk.quantile(.975), 2)} °C |"))
-        A(vt(f"| Piek T_rect, P99 | {getal(_pk.quantile(.99), 2)} °C |", f"| Peak T_rect, P99 | {getal(_pk.quantile(.99), 2)} °C |"))
+        A(vt(f"| Hoogste kerntemperatuur tijdens de loop, gemiddeld | {getal(_pk.mean(), 1)} °C |", f"| Highest core temperature during the run, mean | {getal(_pk.mean(), 1)} °C |"))
+        A(vt(f"| Hoogste kerntemperatuur, 90% van de deelnemers tussen | {getal(_pk.quantile(.05), 1)} en {getal(_pk.quantile(.95), 1)} °C |", f"| Highest core temperature, 90% of participants between | {getal(_pk.quantile(.05), 1)} and {getal(_pk.quantile(.95), 1)} °C |"))
+        A(vt(f"| Hoogste kerntemperatuur, de warmste 2,5% boven | {getal(_pk.quantile(.975), 1)} °C |", f"| Highest core temperature, the hottest 2.5% above | {getal(_pk.quantile(.975), 1)} °C |"))
+        A(vt(f"| Hoogste kerntemperatuur, de warmste 1% boven | {getal(_pk.quantile(.99), 1)} °C |", f"| Highest core temperature, the hottest 1% above | {getal(_pk.quantile(.99), 1)} °C |"))
         if 'max_t_rect_incl_postfinish' in results_df.columns:
             _pk2 = results_df['max_t_rect_incl_postfinish'].astype(float)
-            A(vt(f"| Piek T_rect incl. 30 min na de finish, gemiddelde / P99 | "
-              f"{getal(_pk2.mean(), 2)} / {getal(_pk2.quantile(.99), 2)} °C |",
+            A(vt(f"| Idem, inclusief 30 min na de finish: gemiddeld / warmste 1% boven | "
+              f"{getal(_pk2.mean(), 1)} / {getal(_pk2.quantile(.99), 1)} °C |",
                  f"| Peak T_rect incl. 30 min after the finish, mean / P99 | "
               f"{getal(_pk2.mean(), 2)} / {getal(_pk2.quantile(.99), 2)} °C |"))
         if 'max_rpe' in results_df.columns:
-            A(vt(f"| Piek ervaren inspanning (RPE, Borg 6-20), gemiddelde | {getal(results_df['max_rpe'].astype(float).mean(), 1)} |", f"| Peak perceived exertion (RPE, Borg 6-20), mean | {getal(results_df['max_rpe'].astype(float).mean(), 1)} |"))
+            A(vt(f"| Hoogste ervaren inspanning (Borg-schaal 6–20; 17 = zeer zwaar), gemiddeld | {getal(results_df['max_rpe'].astype(float).mean(), 1)} |", f"| Peak perceived exertion (RPE, Borg 6-20), mean | {getal(results_df['max_rpe'].astype(float).mean(), 1)} |"))
         if 'pacing_reductie_pct' in results_df.columns:
             _pr = results_df['pacing_reductie_pct'].astype(float)
-            A(vt(f"| Tempo-aanpassing door de pacing-regelkring (max. MET-reductie), mediaan / P95 | "
+            A(vt(f"| Vertraging door de hitte (tempo-aanpassing), mediaan / de 5% die het meest vertraagt | "
               f"{getal(_pr.median(), 1)}% / {getal(_pr.quantile(.95), 1)}% |",
                  f"| Pace adjustment by the pacing control loop (max. MET reduction), median / P95 | "
               f"{getal(_pr.median(), 1)}% / {getal(_pr.quantile(.95), 1)}% |"))
@@ -617,7 +618,7 @@ def generate_report(event_name: str,
     _stopped_max = (float(np.nanmax(np.asarray(_stopped, dtype=float)))
                     if _stopped is not None and np.size(_stopped) and not np.all(np.isnan(np.asarray(_stopped, dtype=float)))
                     else None)
-    A(vt(f"| % deelnemers gestopt (RPE-drempel), hoogste waarde over de tijd | {_fmt(_stopped_max, 1, '%')} |", f"| % participants stopped (RPE threshold), highest value over time | {_fmt(_stopped_max, 1, '%')} |"))
+    A(vt(f"| Gestopt wegens uitputting, hoogste aandeel over de tijd | {_fmt(_stopped_max, 1, '%')} |", f"| % participants stopped (RPE threshold), highest value over time | {_fmt(_stopped_max, 1, '%')} |"))
     # [2026-10-14] 'percent_ehbo' never existed in stats (always "n.b."),
     # while plot 1 showed a "% First Aid" curve up to ~80%. That curve is
     # hestia_model's broad screening flag (T_rect>=40.5 OR water loss>=2%
@@ -626,18 +627,18 @@ def generate_report(event_name: str,
     _fa_max = (float(np.nanmax(np.asarray(_fa, dtype=float)))
                if _fa is not None and np.size(_fa) and not np.all(np.isnan(np.asarray(_fa, dtype=float)))
                else None)
-    A(vt(f"| Screeningsvlag (T_rect≥40,5°C óf vochtverlies≥2% óf RPE≥17), hoogste aandeel van nog actieve deelnemers | "
+    A(vt(f"| Ruime screeningsvlag (kern ≥ 40,5 °C óf vochtverlies ≥ 2% óf inspanning ≥ 17), hoogste aandeel van wie nog loopt | "
       f"{_fmt(_fa_max, 1, '%')} |",
          f"| Screening flag (T_rect≥40.5°C or fluid loss≥2% or RPE≥17), highest share of participants still active | "
       f"{_fmt(_fa_max, 1, '%')} |"))
     # [2026-11-26] Same flag at the end of each participant's run (what the
     # population window shows), so window and report show the same pair.
     if bridge_summary and bridge_summary.get("pct_first_aid") is not None:
-        A(vt(f"| Screeningsvlag aan het eind van de loop (laatste tijdstap per deelnemer) | "
+        A(vt(f"| Ruime screeningsvlag aan het eind van de eigen loop | "
              f"{_fmt(bridge_summary.get('pct_first_aid'), 1, '%')} |",
              f"| Screening flag at the end of the run (last time step per participant) | "
              f"{_fmt(bridge_summary.get('pct_first_aid'), 1, '%')} |"))
-    A(vt(f"| % deelnemers in fysiologisch niet-vol te houden toestand | {_fmt(stats.get('percent_unliveable'), 1, '%')} |", f"| % participants in a physiologically unsustainable state | {_fmt(stats.get('percent_unliveable'), 1, '%')} |"))
+    A(vt(f"| Op enig moment in een toestand die niet vol te houden is | {_fmt(stats.get('percent_unliveable'), 1, '%')} |", f"| % participants in a physiologically unsustainable state | {_fmt(stats.get('percent_unliveable'), 1, '%')} |"))
     A("")
     A(vt("De screeningsvlag is een bewust ruime signaleringsgrens, geen voorspelling "
       "van EHBO-contacten; een vochtverlies van 2% komt bij een lange inspanning "
@@ -648,28 +649,36 @@ def generate_report(event_name: str,
     A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 4. Cardiovasculaire uitkomsten (populatie)", "## 4. Cardiovascular outcomes (population)"))
+    A(vt("## 4. Hart en bloedsomloop", "## 4. Heart and circulation"))
     A("")
     A(vt("| Grootheid | Waarde |", "| Quantity | Value |"))
     A("|---|---|")
-    A(vt(f"| % deelnemers met CVS-index (CO/CO_max) > 90% | {_fmt(stats.get('pct_cvs_above_90'), 1, '%')} |", f"| % participants with CVS index (CO/CO_max) > 90% | {_fmt(stats.get('pct_cvs_above_90'), 1, '%')} |"))
-    A(vt(f"| % deelnemers met decompensatierisico (CO_reserve < 2,0 L/min) | {_fmt(stats.get('pct_decompensation'), 1, '%')} |", f"| % participants at risk of decompensation (CO_reserve < 2.0 L/min) | {_fmt(stats.get('pct_decompensation'), 1, '%')} |"))
-    A(vt(f"| Minimale CO_reserve, mediaan (P50) | {_fmt(stats.get('co_reserve_min_p50'), 2, ' L/min')} |", f"| Minimum CO_reserve, median (P50) | {_fmt(stats.get('co_reserve_min_p50'), 2, ' L/min')} |"))
-    A(vt(f"| Minimale CO_reserve, P05 | {_fmt(stats.get('co_reserve_min_p05'), 2, ' L/min')} |", f"| Minimum CO_reserve, P05 | {_fmt(stats.get('co_reserve_min_p05'), 2, ' L/min')} |"))
-    A(vt(f"| Piek hartslag, mediaan (P50) | {_fmt(stats.get('hr_peak_p50'), 0, ' bpm')} |", f"| Peak heart rate, median (P50) | {_fmt(stats.get('hr_peak_p50'), 0, ' bpm')} |"))
-    A(vt(f"| Piek hartslag, P95 | {_fmt(stats.get('hr_peak_p95'), 0, ' bpm')} |", f"| Peak heart rate, P95 | {_fmt(stats.get('hr_peak_p95'), 0, ' bpm')} |"))
+    A(vt(f"| Hart boven 90% van zijn maximale pompvermogen | {_fmt(stats.get('pct_cvs_above_90'), 1, '%')} |", f"| % participants with CVS index (CO/CO_max) > 90% | {_fmt(stats.get('pct_cvs_above_90'), 1, '%')} |"))
+    A(vt(f"| Krappe hartreserve (minder dan 2 L/min extra) | {_fmt(stats.get('pct_decompensation'), 1, '%')} |", f"| % participants at risk of decompensation (CO_reserve < 2.0 L/min) | {_fmt(stats.get('pct_decompensation'), 1, '%')} |"))
+    A(vt(f"| Laagste hartreserve, mediaan | {_fmt(stats.get('co_reserve_min_p50'), 2, ' L/min')} |", f"| Minimum CO_reserve, median (P50) | {_fmt(stats.get('co_reserve_min_p50'), 2, ' L/min')} |"))
+    A(vt(f"| Laagste hartreserve, de 5% laagste onder | {_fmt(stats.get('co_reserve_min_p05'), 2, ' L/min')} |", f"| Minimum CO_reserve, P05 | {_fmt(stats.get('co_reserve_min_p05'), 2, ' L/min')} |"))
+    A(vt(f"| Hoogste hartslag, mediaan | {_fmt(stats.get('hr_peak_p50'), 0, ' slagen/min')} |", f"| Peak heart rate, median (P50) | {_fmt(stats.get('hr_peak_p50'), 0, ' bpm')} |"))
+    A(vt(f"| Hoogste hartslag, de 5% hoogste boven | {_fmt(stats.get('hr_peak_p95'), 0, ' slagen/min')} |", f"| Peak heart rate, P95 | {_fmt(stats.get('hr_peak_p95'), 0, ' bpm')} |"))
+    A("")
+    A(vt("De hartreserve is hoeveel bloed het hart per minuut nog extra kan rondpompen. Spieren, huid (om warmte "
+         "kwijt te raken) en organen vragen allemaal bloed; bij hard lopen in de warmte raakt de reserve op. Een "
+         "krappe reserve is bij hard lopen normaal; samen met een hete kern op hetzelfde moment is het een teken "
+         "dat het lichaam zijn warmte niet meer kwijt kan.",
+         "The cardiac reserve is how much more blood the heart can pump per minute. Muscles, skin (to lose heat) "
+         "and organs all ask for blood; when running hard in the heat the reserve runs out. A tight reserve is "
+         "normal when running hard; together with a hot core at the same moment it is a sign that the body can "
+         "no longer lose its heat."))
     A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 5. Collapse-risico in detail (gekalibreerd model)", "## 5. Collapse risk in detail (calibrated model)"))
+    A(vt("## 5. Berekende kans per deelnemer (gekalibreerd model)", "## 5. Collapse risk in detail (calibrated model)"))
     A("")
     # [2026-10-17] Make explicit that this is a model quantity, not a
     # diagnosis (external review 2026-10-17, point 4.1).
-    A(vt("De collapse-kans is een **berekende modelkans**, geen klinische diagnose. "
-      "Ze volgt uit kerntemperatuur, cardiovasculaire reserve en vochtverlies van "
-      "elke gesimuleerde deelnemer, met een intercept die zo is gekalibreerd dat "
-      "het gemiddelde onder de referentieomstandigheden gelijk is aan het "
-      "waargenomen aantal gevallen van het gekozen eindpunt (zie sectie 1). "
+    A(vt("De kans per deelnemer is een **berekende modelkans**, geen klinische diagnose. "
+      "Ze volgt uit de kerntemperatuur, de hartreserve en het vochtverlies van "
+      "elke gesimuleerde deelnemer, en is zo afgesteld dat het model onder de "
+      "omstandigheden van het referentie-evenement het daar waargenomen aantal geeft. "
       "De verwachtingen per eindpunt staan in het kerncijfer; hieronder de verdeling over de deelnemers "
       "voor het eindpunt dat in het venster is gekozen. De drempelcriteria in bijlage B1 en B2 zijn "
       "screeningscriteria, ook geen diagnose.",
@@ -686,12 +695,12 @@ def generate_report(event_name: str,
     A("|---|---|")
     # [2026-10-25] Rounded to 2 significant digits, with the calibration band.
     _lo, _hi = stats.get('p_collapse_mean_lo'), stats.get('p_collapse_mean_hi')
-    A(vt(f"| Gemiddelde individuele collapse-kans | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |", f"| Mean individual collapse probability | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |"))
-    A(vt(f"| Collapse-kans, P95 | {_sig(stats.get('p_collapse_p95'))} % |", f"| Collapse probability, P95 | {_sig(stats.get('p_collapse_p95'))} % |"))
-    A(vt(f"| % deelnemers met individuele collapse-kans > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |", f"| % participants with individual collapse probability > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |"))
+    A(vt(f"| Gemiddelde kans per deelnemer | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |", f"| Mean individual collapse probability | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |"))
+    A(vt(f"| Kans per deelnemer, 95% van de deelnemers lager dan | {_sig(stats.get('p_collapse_p95'))} % |", f"| Collapse probability, P95 | {_sig(stats.get('p_collapse_p95'))} % |"))
+    A(vt(f"| Deelnemers met een kans boven 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |", f"| % participants with individual collapse probability > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |"))
     A(vt(f"| Verwacht aantal per 1.000 deelnemers | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |", f"| Expected number per 1,000 participants | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |"))
     A("")
-    A(vt(f"Gekozen eindpunt: {ep_label}. Deze absolute getallen zijn onzeker: elk eindpunt is gekalibreerd op één "
+    A(vt(f"Gekozen eindpunt: {_ep_naam(stats)}. Deze absolute getallen zijn onzeker: elk eindpunt is gekalibreerd op één "
       "referentie-evenement. Gebruik ze vooral om scenario's onderling te "
       "vergelijken (dag tegen dag, starttijd tegen starttijd).",
          f"Chosen endpoint: {ep_label}. These absolute numbers are uncertain: each endpoint is calibrated on one "
@@ -736,7 +745,7 @@ def generate_report(event_name: str,
          f"| % participants above the thermally critical limit (peak T_rect > 42.0°C, regardless of CO_reserve) | "
       f"{_fmt(stats.get('pct_thermal_only_critical'), 2, '%')} |"))
     A("")
-    A(vt("De laatste regel hierboven staat los van het conjunctieve klinische "
+    A(vt("De laatste regel hierboven staat los van het "
       "EHS-criterium (sectie 11; dat vereist een opgebruikte hartreserve naast T_rect ≥ 40,5°C). "
       "Bij piek-kerntemperatuur boven ~42°C kan directe thermische celschade "
       "aan hersenweefsel optreden ongeacht cardiovasculaire status (Hubbard: "
@@ -798,7 +807,7 @@ def generate_report(event_name: str,
     A(vt(f"Deelnemers die op minstens één van de twee onderliggende, continue "
       f"assen (piek-T_rect of cvs_index_max) op of boven het "
       f"{_g(EENZIJDIG_EXTREEM_PERCENTIEL)}e percentiel van déze run zitten, "
-      f"maar niet al worden gesignaleerd door het EHE- of klinisch "
+      f"maar niet al worden gesignaleerd door het EHE- of EHS-"
       f"criterium (die vereisen dat T_rect ÉN CO_reserve allebei over hun "
       f"grens gaan). Dit is een diagnostische aanvulling, geen apart "
       f"risicocijfer -- zie sectie 11 voor de bestaande (conjunctieve) "
@@ -861,8 +870,9 @@ def generate_report(event_name: str,
       "(Takahashi et al. 2021).",
          "- The core body temperature is calculated with the JOS-3 model "
       "(Takahashi et al. 2021)."))
-    A(vt(f"- De collapse-risico-intercept voor het gebruikte eindpunt "
-      f"('{ep_label}') heeft de status '{ep_status}' "
+    A(vt(f"- Gekozen eindpunt: '{ep_label}', status '{ep_status}'; kalibratiedoel "
+      + (f"{getal(ep_pobs*10000, 2)} per 10.000 " if ep_pobs is not None else "")
+      + f"({ep_source}); gekalibreerd intercept {_fmt(intercept, 6)} "
       f"(zie COLLAPSE_ENDPOINTS in hestia_model.py voor de volledige "
       f"kalibratiegeschiedenis en -steekproefgrootte van dit eindpunt).",
          f"- The collapse-risk intercept for the endpoint used "
@@ -961,7 +971,7 @@ def generate_report(event_name: str,
               "thresholds."))
         A("")
         pairs = bridge_summary.get('t_rect_co_reserve_pairs') or []
-        for label, tt, ct in ((vt("EHE-drempel", "EHE threshold"), 39.5, 0.0), (vt("Klinische drempel", "Clinical threshold"), 40.5, 0.0)):
+        for label, tt, ct in ((vt("EHE-drempel", "EHE threshold"), 39.5, 0.0), (vt("EHS-drempel", "EHS threshold"), 40.5, 0.0)):
             margin_lines = format_margin_lines(label, margin_to_threshold_stats(pairs, tt, ct))
             if margin_lines:
                 A(f"- {margin_lines[0]}")
@@ -976,144 +986,30 @@ def generate_report(event_name: str,
     # eigen, vaste naamgeving (HESTIA_plotN_<label>_<stad>_<datum>_n<N>.png)
     # -- matchen op het "plotN_"-substring is dus onafhankelijk van stad,
     # datum of deelnemersaantal, en werkt voor elke run.
+    # [2026-12-14] Bijschriften herschreven in gewone taal, passend bij de aangepaste grafieken.
     PLOT_CAPTIONS = [
-        ("plot1_", vt("Kerntemperatuur, hartslag/cardiovasculaire belasting en "
-         "uitdroging/stopfrequentie van de hele gesimuleerde groep, over de "
-         "tijd heen. De kerntemperatuur-lijn toont ook het gemiddelde traject "
-         "van de kwetsbaarste 2,5% (naar piek-kerntemperatuur) apart, naast "
-         "het populatiegemiddelde. Dat staartgemiddelde wordt per tijdstap "
-         "berekend over de groepsleden die op dat moment nog onderweg zijn; "
-         "als de groep uitstroomt, rust het op steeds minder deelnemers. De "
-         "magenta lijn rechtsonder is de ruime screeningsvlag uit sectie 3 "
-         "(T_rect≥40,5°C óf vochtverlies≥2% óf RPE≥17), geen voorspelling van "
-         "EHBO-contacten.",
-                      "Core temperature, heart rate/cardiovascular strain and "
-         "dehydration/stopping rate of the whole simulated group, over "
-         "time. The core-temperature line also shows the mean trajectory "
-         "of the most vulnerable 2.5% (by peak core temperature) separately, next to "
-         "the population mean. That tail mean is calculated per time step "
-         "over the group members still on course at that moment; "
-         "as the group finishes, it rests on fewer and fewer participants. The "
-         "magenta line at bottom right is the wide screening flag from section 3 "
-         "(T_rect≥40.5°C or fluid loss≥2% or RPE≥17), not a prediction of "
-         "first-aid contacts.")),
-        ("plot2_", vt("Spreiding in piekwaarden (kerntemperatuur, ervaren "
-         "inspanning, vochtverlies) per leeftijdsgroep en geslacht -- laat "
-         "zien of bepaalde groepen structureel hoger uitkomen dan andere, "
-         "niet alleen het populatiegemiddelde uit sectie 3.",
-                      "Spread in peak values (core temperature, perceived "
-         "exertion, fluid loss) per age group and sex -- shows "
-         "whether certain groups come out structurally higher than others, "
-         "not only the population mean from section 3.")),
-        ("plot3_", vt("Histogram van de laagste hartminuutvolume-reserve die "
-         "elke deelnemer tijdens de race bereikte. De oranje lijn markeert "
-         "de drempel voor decompensatierisico (2,0 L/min), de rode lijn het "
-         "punt waarop de reserve daadwerkelijk op is (0 L/min, onderdeel van "
-         "het EHE/klinisch-criterium uit sectie 11).",
-                      "Histogram of the lowest cardiac-output reserve that "
-         "each participant reached during the race. The orange line marks "
-         "the threshold for risk of decompensation (2.0 L/min), the red line the "
-         "point at which the reserve is actually used up (0 L/min, part of "
-         "the EHE/clinical criterion from section 11).")),
-        ("plot4_", vt("Histogram van de individueel berekende collapse-kans per "
-         "deelnemer (het gekalibreerde model uit sectie 5) -- laat zien of "
-         "het risico geconcentreerd is bij een kleine groep met een hoge "
-         "kans, of breed verspreid is over de hele populatie met overal een "
-         "laag risico.",
-                      "Histogram of the individually calculated collapse probability per "
-         "participant (the calibrated model from section 5) -- shows whether "
-         "the risk is concentrated in a small group with a high "
-         "probability, or spread widely over the whole population with a low "
-         "risk everywhere.")),
-        ("plot5_", vt("Elke stip is één deelnemer: piek-kerntemperatuur tegen de "
-         "laagste hartminuutvolume-reserve, gekleurd naar individuele "
-         "collapse-kans. De rode lijnen markeren de grenzen van het "
-         "EHS-criterium (T_rect > 40,5 °C en CO_reserve ≤ 0,05 L/min); de "
-         "hoek linksboven toont wie zowel warm als cardiovasculair zwaar "
-         "belast was, in plaats van de twee losse verdelingen uit de vorige "
-         "twee grafieken. Let op: piektemperatuur en laagste reserve vallen "
-         "niet altijd op hetzelfde moment. Een stip in die hoek telt dus niet "
-         "vanzelf als EHS-geval; het criterium vraagt beide tegelijk.",
-                      "Each dot is one participant: peak core temperature against the "
-         "lowest cardiac-output reserve, coloured by individual "
-         "collapse probability. The red lines mark the limits of the EHS "
-         "criterion (T_rect > 40.5 °C and CO_reserve ≤ 0.05 L/min); the "
-         "upper-left corner shows who was both hot and cardiovascularly "
-         "strained, instead of the two separate distributions from the "
-         "previous two charts. Note: peak temperature and lowest reserve do "
-         "not always occur at the same moment, so a dot in that corner is not "
-         "automatically an EHS case; the criterion requires both at once.")),
-        ("plot6_", vt("Individuele collapse-kans uitgezet tegen leeftijd, apart "
-         "voor mannen en vrouwen -- laat zien of het risico geconcentreerd "
-         "is in specifieke leeftijdsgroepen, of gelijkmatig verdeeld is over "
-         "de hele leeftijdsrange.",
-                      "Individual collapse probability plotted against age, separately "
-         "for men and women -- shows whether the risk is concentrated "
-         "in specific age groups, or spread evenly over "
-         "the whole age range.")),
-        ("plot7_", vt("Het volledige tijdsverloop (start tot 30 minuten na de "
-         "finish) van kerntemperatuur en hartminuutvolume-reserve voor de "
-         "tien deelnemers met de hoogste piektemperatuur, plus de tien met "
-         "de laagste reserve -- laat zien wannéér in de race deze twee "
-         "groepen risico begonnen te lopen, en of dat vóór of ná de finish "
-         "gebeurde.",
-                      "The full time course (start to 30 minutes after the "
-         "finish) of core temperature and cardiac-output reserve for the "
-         "ten participants with the highest peak temperature, plus the ten with "
-         "the lowest reserve -- shows when in the race these two "
-         "groups began to be at risk, and whether that happened before or after the finish.")),
-        ("plot8_", vt("De cumulatieve TCF-dosis (hoe lang en hoe ver iemand "
-         "tegelijk boven 40,5 °C én onder een hartreserve van 0 L/min zat, "
-         "opgeteld over de tijd) voor dezelfde twee groepen als hierboven. "
-         "Let op: deze grens is strenger dan die van het EHS-criterium "
-         "(≤ 0,05 L/min). Een deelnemer die als EHS-geval meetelt, kan hier "
-         "dus toch 'no episode' hebben. Elke lijn vermeldt ook hoeveel aparte "
-         "keren (episodes) en hoeveel minuten die deelnemer daadwerkelijk aan "
-         "beide voorwaarden tegelijk voldeed -- een enkel eindgetal verbergt "
-         "of dat één aanhoudende periode was of meerdere korte. De "
-         "TCF-dosis is een experimentele maat en niet gevalideerd.",
-                      "The cumulative TCF dose (how long and how far someone "
-         "was above 40.5 °C and below a cardiac reserve of 0 L/min at the "
-         "same time, summed over time) for the same two groups as above. "
-         "Note: this limit is stricter than that of the EHS criterion "
-         "(≤ 0.05 L/min). A participant counted as an EHS case can therefore "
-         "still show 'no episode' here. Each line also states how many "
-         "separate times (episodes) and how many minutes that participant "
-         "actually met both conditions at once -- a single final number "
-         "hides whether that was one sustained period or several short ones. "
-         "The TCF dose is an experimental measure and is not validated.")),
-        ("plot9_", vt("De cumulatieve tijd-gewogen oppervlakte onder de curve "
-         "boven 40,5°C (Roberts 2007's klinische dosis-maat) voor de "
-         "deelnemers met de hoogste eindwaarde. In tegenstelling tot de "
-         "vorige grafiek telt deze maat alleen temperatuur, niet de "
-         "cardiovasculaire reserve -- een tweede, onafhankelijke blik op "
-         "dezelfde vraag.",
-                      "The cumulative time-weighted area under the curve "
-         "above 40.5°C (Roberts 2007's clinical dose measure) for the "
-         "participants with the highest final value. Unlike the "
-         "previous chart, this measure counts only temperature, not the "
-         "cardiovascular reserve -- a second, independent view of "
-         "the same question.")),
-        ("plot10_", vt("Dezelfde soort maat als hierboven, maar met een lagere, "
-         "diagnostische drempel (39,0°C in plaats van 40,5°C) die geen "
-         "vastgestelde klinische betekenis heeft. De grafiek toont daarom "
-         "het 95e-percentiel van déze steekproef zelf als referentielijn, "
-         "niet een geleende klinische grens.",
-                       "The same kind of measure as above, but with a lower, "
-         "diagnostic threshold (39.0°C instead of 40.5°C) that has no "
-         "established clinical meaning. The chart therefore shows "
-         "the 95th percentile of this sample itself as the reference line, "
-         "not a borrowed clinical limit.")),
-        ("plot11_", vt("De cumulatieve tekort-dosis van de hartminuutvolume-"
-         "reserve alleen, los van de temperatuur -- isoleert het "
-         "cardiovasculaire spoor van het thermische spoor: bij sommige "
-         "deelnemers kan de bloedvraag van de spieren de hartreserve al "
-         "uitputten vóórdat de temperatuur zelf een probleem wordt.",
-                       "The cumulative deficit dose of the cardiac-output "
-         "reserve alone, separate from temperature -- isolates the "
-         "cardiovascular track from the thermal track: in some "
-         "participants the blood demand of the muscles can exhaust the cardiac reserve "
-         "before the temperature itself becomes a problem.")),
+        ('plot1_', vt('Verloop over de tijd. Linksboven de kerntemperatuur: het gemiddelde, de band waarin 90% van de deelnemers zit, de warmste 2,5% en 1%, en in grijs hoeveel deelnemers nog onderweg zijn. Rechtsboven de ervaren inspanning. Linksonder het weer. Rechtsonder het aandeel deelnemers met een signaal: de ruime screeningsvlag (kern ≥ 40,5 °C of vochtverlies ≥ 2% of inspanning ≥ 17; geen voorspelling van EHBO-contacten) en het aandeel in een toestand die niet vol te houden is.',
+                      'Course over time. Top left the core temperature: the mean, the band containing 90% of the participants, the hottest 2.5% and 1%, and in grey how many participants are still on course. Top right the perceived exertion. Bottom left the weather. Bottom right the share of participants with a signal: the wide screening flag (core ≥ 40.5 °C or fluid loss ≥ 2% or exertion ≥ 17; no forecast of first-aid contacts) and the share in a state that cannot be sustained.')),
+        ('plot2_', vt('Hoogste kerntemperatuur, ervaren inspanning en vochtverlies per leeftijdsgroep, voor mannen en vrouwen apart. Laat zien of bepaalde groepen structureel hoger uitkomen dan het gemiddelde uit sectie 3.',
+                      'Highest core temperature, perceived exertion and fluid loss per age group, for men and women separately. Shows whether certain groups come out structurally higher than the mean in section 3.')),
+        ('plot3_', vt('De laagste hartreserve die elke deelnemer bereikte: hoeveel het hart op het zwaarste moment nog extra kon pompen. Oranje: onder 2 L/min is het krap. Rood: bij 0 zit het hart op zijn limiet; samen met een hete kern op hetzelfde moment is dat het criterium in bijlage B1.',
+                      'The lowest cardiac reserve each participant reached: how much more the heart could still pump at the hardest moment. Orange: below 2 L/min it is tight. Red: at 0 the heart is at its limit; together with a hot core at the same moment that is the criterion in appendix B1.')),
+        ('plot4_', vt('Verdeling van de berekende kans per deelnemer (het gekalibreerde model uit sectie 5), op logaritmische schalen. Bij de meeste deelnemers is de kans heel klein; een kleine groep heeft een veel hogere kans en bepaalt grotendeels het gemiddelde.',
+                      'Distribution of the calculated probability per participant (the calibrated model of section 5), on logarithmic scales. For most participants the probability is very small; a small group has a much higher probability and largely sets the mean.')),
+        ('plot5_', vt('Elke stip is één deelnemer: de hoogste kerntemperatuur tegen de laagste hartreserve, gekleurd naar de berekende kans. Wie linksboven staat, was heet en had het hart op zijn limiet. Let op: beide waarden zijn de uitersten van de hele loop en vallen niet altijd op hetzelfde moment; voor de criteria telt alleen hetzelfde moment (bijlage B1). Een stip in een zone kan toch groen zijn: de kans weegt mee hoe ver iemand over een grens gaat, niet alleen óf.',
+                      'Each dot is one participant: the highest core temperature against the lowest cardiac reserve, coloured by the calculated probability. Whoever is at the top left was hot with the heart at its limit. Note: both values are the extremes of the whole run and do not always fall at the same moment; for the criteria only the same moment counts (appendix B1). A dot inside a zone can still be green: the probability weighs how far someone goes past a limit, not only whether.')),
+        ('plot6_', vt('De berekende kans per deelnemer tegen leeftijd, voor mannen en vrouwen. Laat zien of het risico bij bepaalde leeftijden ligt of over alle leeftijden verspreid is.',
+                      'The calculated probability per participant against age, for men and women. Shows whether the risk lies at certain ages or is spread over all ages.')),
+        ('plot7_', vt('Verloop van kerntemperatuur en hartreserve, van de start tot 30 minuten na de finish, voor de tien deelnemers met de hoogste kerntemperatuur en de tien met de laagste hartreserve. Een stip markeert de finish van die deelnemer. Laat zien wanneer de problemen beginnen en of ze vóór of na de finish ontstaan.',
+                      "Course of core temperature and cardiac reserve, from the start to 30 minutes after the finish, for the ten participants with the highest core temperature and the ten with the lowest cardiac reserve. A dot marks that participant's finish. Shows when the problems start and whether they arise before or after the finish.")),
+        ('plot8_', vt("Voor dezelfde twee groepen: hoe lang en hoe ver iemand tegelijk boven 40,5 °C zat én een hartreserve onder 0 L/min had (TCF-dosis), opgeteld over de tijd. De legenda zegt hoe vaak en hoeveel minuten. Deze grens is strenger dan het criterium (≤ 0,05 L/min), dus wie daar meetelt kan hier 'geen' hebben. Experimentele maat, niet gevalideerd.",
+                      "For the same two groups: how long and how far someone was above 40.5 °C and at the same time below 0 L/min cardiac reserve (TCF dose), summed over time. The legend says how often and for how many minutes. This limit is stricter than the criterion (≤ 0.05 L/min), so someone counted there can show 'none' here. Experimental measure, not validated.")),
+        ('plot9_', vt('Hoe lang en hoe ver de kerntemperatuur boven 40,5 °C lag, opgeteld over de tijd (de klinische dosismaat van Roberts 2007), voor de deelnemers met de hoogste waarde. De stippellijn loopt tot het totaal inclusief de 30 minuten na de finish; de rode lijn is de klinische grens van 60 °C·min. Deze maat kijkt alleen naar de temperatuur, niet naar het hart.',
+                      "How long and how far the core temperature was above 40.5 °C, summed over time (Roberts 2007's clinical dose measure), for the participants with the highest value. The dotted line runs to the total including the 30 minutes after the finish; the red line is the clinical limit of 60 °C·min. This measure looks only at temperature, not at the heart.")),
+        ('plot10_', vt('Dezelfde soort maat, maar boven 39,0 °C. Die grens heeft geen vastgestelde klinische betekenis; de stippellijn is daarom de waarde waar 95% van deze deelnemers onder blijft.',
+                      'The same kind of measure, but above 39.0 °C. That limit has no established clinical meaning; the dotted line is therefore the value that 95% of these participants stay below.')),
+        ('plot11_', vt('Opgeteld tekort aan hartreserve onder 2 L/min, los van de temperatuur. Bij sommige deelnemers raakt de hartreserve al op door de bloedvraag van de spieren, vóórdat de temperatuur een probleem wordt. Geen klinische grens; de stippellijnen geven aan waar 95% en 99% van de deelnemers onder blijft.',
+                      "Summed shortfall of cardiac reserve below 2 L/min, apart from temperature. In some participants the reserve is already used up by the muscles' demand for blood before the temperature becomes a problem. No clinical limit; the dotted lines show the values that 95% and 99% of the participants stay below.")),
     ]
     if plot_paths:
         import os as _os

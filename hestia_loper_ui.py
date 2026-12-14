@@ -1715,7 +1715,7 @@ def _start_ui(na_start=None):
                            zorder=4, label=vt("voldoet aan EHE (T > 39,5 én hartreserve ≤ 0,05)", "meets EHE (T > 39.5 and cardiac reserve ≤ 0.05)"))
                 if in_kl.any():
                     ax.scatter(ca[in_kl], ta[in_kl], s=26, marker="X", color="#8B0000", zorder=4,
-                               label=vt("voldoet aan klinisch criterium (T ≥ 40,5 EN COr ≤ 0)", "meets clinical criterion (T ≥ 40.5 AND COr ≤ 0)"))
+                               label=vt("grens hitteberoerte (EHS): T ≥ 40,5 én hart op", "heat-stroke limit (EHS): T ≥ 40.5 and heart at limit"))
                 for mstats, kleur, naam, ms, dy in (
                         (K._ehe_margin_stats(vrij, 39.5, 0.0), "#c07800", "EHE", 140, 8),
                         (K._ehe_margin_stats(vrij, 40.5, 0.0), "#8B0000", vt("klinisch", "clinical"), 80, -16)):

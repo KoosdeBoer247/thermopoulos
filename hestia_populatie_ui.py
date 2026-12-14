@@ -396,11 +396,13 @@ def maak_evenementrapport(t: PopTaak, r: dict, docx_pad) -> str:
     figuren = docx_pad.with_name(docx_pad.stem + vt("_figuren", "_figures"))
     plots = generate_population_plots(r["all_results"], r["results_df"], r["stats"],
                                       _WeerMeta(t.weer).city, start_time, duur, str(figuren))
-    activiteit = (vt(f"Per deelnemer eigen pace/MET, clo {_g(inv.clo)}; opgegeven nominale MET {_g(t.met)} "
-                     f"wordt in deze modus niet gebruikt",
-                     f"Own pace/MET per participant, clo {_g(inv.clo)}; the nominal MET {_g(t.met)} entered "
-                     f"is not used in this mode") if inv.eigen_tempo else f"MET {_g(t.met)}, clo {_g(inv.clo)}")
-    naam = f"{inv.evenement} {inv.datum}"
+    # [2026-12-14] gewone taal; het nominale MET-getal doet bij eigen tempo niet mee en staat er niet meer
+    _wat = vt("hardlopen", "running") if inv.populatie == "lopers" else vt("wandelen", "walking")
+    activiteit = (vt(f"{_wat}; kleding {_g(inv.clo)} clo", f"{_wat}; clothing {_g(inv.clo)} clo")
+                  if inv.eigen_tempo else vt(f"één gedeeld tempo, {_g(t.met)} MET; kleding {_g(inv.clo)} clo",
+                                            f"one shared pace, {_g(t.met)} MET; clothing {_g(inv.clo)} clo"))
+    # naam zonder dubbele datum als de gebruiker die al in de naam zette
+    naam = inv.evenement if inv.datum in inv.evenement else f"{inv.evenement} {inv.datum}"
     with _vervang(hm, "ACTIVE_ENDPOINT", inv.eindpunt):
         tekst = generate_report(
             event_name=naam, data=_WeerMeta(t.weer), stats=r["stats"], results_df=r["results_df"],

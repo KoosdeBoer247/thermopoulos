@@ -146,11 +146,13 @@ txt = R.generate_report("Test", _D(), stats, df, "2026-10-18 09:00", 4.4, "test"
 check("distance shown", "| Afstand | 42,195 km |" in txt)   # [2026-11-26] decimal comma in the Dutch report
 check("effective window shown (5.24 h x sweep 1.25 = 6.55 h)", "6,55 uur" in txt and "bezemwagen" in txt)
 check("finish time row", "Gesimuleerde finishtijd" in txt)
-check("section 3 uses peak values", "Piek T_rect tijdens de race" in txt)
+check("section 3 uses peak values", "Hoogste kerntemperatuur tijdens de loop" in txt)   # [2026-12-14] gewone taal
 tail_line = [l for l in txt.splitlines() if l.startswith("| Gemiddelde piek T_rect in deze groep")][0]
 check("section 8 tail peak no longer n.b.", "n.b." not in tail_line, tail_line)
 check("screening flag named correctly, no 'EHBO-contact' row",
-      "Screeningsvlag" in txt and "met EHBO-contact" not in txt)
+      "Ruime screeningsvlag" in txt and "met EHBO-contact" not in txt)
+check("finish time never shows ':60'", ":60" not in txt)
+check("no 'Klinische drempel' label", "Klinische drempel" not in txt)
 check("no NSAID share row for the tail group", "NSAID-gebruik in deze groep" not in txt)
 check("no stale 'sectie 10' references to the criteria", "uit sectie 10" not in txt
       and "criterium in sectie 10" not in txt)

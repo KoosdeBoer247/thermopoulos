@@ -8,6 +8,28 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-14b] Charts and report texts in plain Dutch
+
+- All HESTIA charts (population, individual, pediatric) now have Dutch titles,
+  axis labels and legends (English via `THERMOPOULOS_TAAL`). Captions under the
+  charts in the report are rewritten in plain language.
+- Plot 5 (peak core temperature against lowest cardiac reserve) redesigned in the
+  same style as the scatter in the population window: warm/hot bands, a grey strip
+  for "heart at its limit", colour = calculated chance per participant. The two
+  long text boxes are gone.
+- Fixed: the plot 7 title said 10 min after the finish; the active post-finish
+  model (JOS-3) uses 30 min. Removed the vertical "finish" lines in plots 8–11,
+  which showed only the finish of the first participant drawn. Plot 11 legend now
+  shows age and sex, like the other cohort plots.
+- Report sections 1–5 in plain language (e.g. "Hoogste kerntemperatuur, 90% van
+  de deelnemers tussen", "Krappe hartreserve", "Berekende kans per deelnemer").
+  Weather rows without data are left out instead of showing "n.b." three times.
+  The endpoint's source, target and intercept moved to appendix B6.
+- Fixed: finish times could show as "1:60" (rounding of minutes); now rounded
+  before splitting into hours and minutes.
+- "Klinische drempel" renamed to "EHS-drempel" in the report appendix and in the
+  runner window, matching the EHE/EHS naming used everywhere else.
+
 ## [2026-12-14] Event report and population window: calibrated expectations as the key figure
 
 - **Author's decision:** the key figure is now the calibrated expectation per

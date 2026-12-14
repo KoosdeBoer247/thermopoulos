@@ -32,6 +32,14 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 import hestia_model as hestia
+from taal import vt   # [2026-12-14] grafieken tweetalig, Nederlands standaard
+
+
+def _wie(row) -> str:
+    """Legendalabel voor een deelnemer: '#12 (34 j, man)'."""
+    g = {"male": vt("man", "male"), "female": vt("vrouw", "female")}.get(row['gender'], row['gender'])
+    return f"#{int(row['participant_id'])} ({row['age']} {vt('j', 'y')}, {g})"
+
 
 
 # ============================================================================
@@ -63,12 +71,12 @@ def plot_co_reserve_distribution(results_df: pd.DataFrame, title: str) -> plt.Fi
     vals = results_df['cvr_co_reserve_min'].dropna()
     ax.hist(vals, bins=30, color='steelblue', alpha=0.75, edgecolor='white')
     ax.axvline(2.0, color='darkorange', linestyle='--', linewidth=2,
-               label='Decompensation risk threshold (2.0 L/min)')
+               label=vt('krap: minder dan 2 L/min reserve', 'tight: less than 2 L/min reserve'))
     ax.axvline(0.0, color='red', linestyle='-', linewidth=2,
-               label='CO_reserve = 0 (conjunctive trigger)')
-    ax.set_xlabel("Minimum CO_reserve (L/min)")
-    ax.set_ylabel("Number of participants")
-    ax.set_title(f"CO_reserve distribution — {title}")
+               label=vt('hart op zijn limiet (0 L/min)', 'heart at its limit (0 L/min)'))
+    ax.set_xlabel(vt("laagste hartreserve tijdens de loop (L/min)", "lowest cardiac reserve during the run (L/min)"))
+    ax.set_ylabel(vt("aantal deelnemers", "number of participants"))
+    ax.set_title(vt(f"Laagste hartreserve per deelnemer — {title}", f"Lowest cardiac reserve per participant — {title}"))
     ax.legend()
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -108,15 +116,22 @@ def plot_collapse_risk_distribution(stats: Dict, title: str) -> Optional[plt.Fig
     ax.set_xscale('log')
     ax.set_yscale('log')
     ax.axvline(np.nanmean(p), color='black', linestyle='-', linewidth=2,
-               label=f"Mean: {np.nanmean(p):.2f}%")
+               label=vt(f"gemiddelde: {np.nanmean(p):.2f}%".replace('.', ','), f"mean: {np.nanmean(p):.2f}%"))
     ax.axvline(np.nanpercentile(p, 95), color='darkorange', linestyle='--', linewidth=2,
-               label=f"P95: {np.nanpercentile(p, 95):.2f}%")
-    ax.set_xlabel("Individual collapse probability (%, log scale)")
-    ax.set_ylabel("Number of participants")
-    ep_label = stats.get('active_endpoint_label', '')
-    ax.set_title(f"Collapse-risk distribution — {title}\n"
-                 f"(intercept_kal={stats.get('collapse_intercept_kal', float('nan')):.3f}"
-                 + (f", {ep_label}" if ep_label else "") + ")")
+               label=vt(f"95% van de deelnemers lager dan {np.nanpercentile(p, 95):.2f}%".replace('.', ','),
+                        f"95% of participants below {np.nanpercentile(p, 95):.2f}%"))
+    ax.set_xlabel(vt("berekende kans per deelnemer (%, logaritmische schaal)", "calculated probability per participant (%, log scale)"))
+    ax.set_ylabel(vt("aantal deelnemers (logaritmisch)", "number of participants (log)"))
+    ep_label = {"ehs": vt("afgesteld op hitteberoerte, Boston-marathon (Breslow 2021)",
+                          "calibrated on heat stroke, Boston Marathon (Breslow 2021)"),
+                "hospitalisation": vt("afgesteld op ziekenhuisopname, Dam tot Damloop 2024",
+                                      "calibrated on hospital admission, Dam tot Damloop 2024"),
+                "first_aid": vt("afgesteld op EHBO-contact, Dam tot Damloop 2024",
+                                "calibrated on first-aid contact, Dam tot Damloop 2024")}.get(
+        stats.get('active_endpoint', ''), stats.get('active_endpoint_label', ''))
+    ax.set_title(vt(f"Verdeling van de berekende kans per deelnemer — {title}",
+                    f"Distribution of the calculated probability per participant — {title}")
+                 + (f"\n({ep_label})" if ep_label else ""))
     ax.legend()
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -156,120 +171,41 @@ def plot_conjunctive_risk_scatter(results_df: pd.DataFrame, title: str) -> plt.F
     # thermal-only pathway) and would otherwise overlap the weight_text
     # box beneath it. Verified by direct render (no overlap at 12.5in,
     # confirmed against 9.6in which did overlap).
-    fig, ax = plt.subplots(figsize=(10, 13.5))   # [2026-10-15] was 12.5; room for the moved text box
-    c = results_df.get('cvr_p_collapse_pct', pd.Series(np.zeros(len(results_df))))
-    sc = ax.scatter(results_df['cvr_co_reserve_min'], results_df['max_t_rect'],
-                     c=c, cmap='RdYlGn_r', s=60, alpha=0.85, edgecolor='black', linewidth=0.4,
-                     zorder=3)
-    # [2026-11-26] Lijn op de tolerantie van het EHS/EHE-criterium
-    # (hestia_model.CO_RESERVE_CEILING_TOL = 0,05 L/min), niet op 0.
-    ax.axvline(0.05, color='red', linestyle='-', linewidth=1.5, alpha=0.7, zorder=2)
-    ax.axhline(40.5, color='red', linestyle='-', linewidth=1.5, alpha=0.7, zorder=2,
-               label='Klinische drempel (40,5°C)')
-    ax.axhline(39.5, color='darkorange', linestyle='--', linewidth=1.5, alpha=0.8, zorder=2,
-               label='EHE-drempel (39,5°C)')
-    y_top = ax.get_ylim()[1] if ax.get_ylim()[1] > 40.5 else 43
-    # [2026-11-26] Zones in datacoördinaten links van de reservegrens (0,05
-    # L/min); axhspan(xmin, xmax) werkt in asfracties en kleurde de linker
-    # helft van de grafiek, los van waar de grens lag.
-    x_lo, x_hi = ax.get_xlim()
-    x_lo = min(x_lo, -0.5)
-    ax.fill_between([x_lo, 0.05], 40.5, y_top, color='red', alpha=0.08, zorder=1,
-                    linewidth=0, label='Klinische zone')
-    ax.fill_between([x_lo, 0.05], 39.5, 40.5, color='darkorange', alpha=0.08, zorder=1,
-                    linewidth=0, label='EHE-zone (niet ook klinisch)')
-    ax.set_xlim(x_lo, max(x_hi, 0.5))
-    ax.set_ylim(top=y_top)
-    # [2026-10-15] upper right: the high-T/positive-reserve corner is normally
-    # empty; 'lower right' covered the bulk of the cloud.
-    ax.legend(loc='upper right', fontsize=9, framealpha=0.9)
-    ax.set_xlabel("Minimum CO_reserve (L/min)")
-    ax.set_ylabel("Peak T_rect (°C)")
-    ax.set_title(f"Conjunctive risk zones — {title}\n"
-                 f"EHE: T_rect > 39,5°C EN CO_reserve ≤ 0,05 L/min  --  "
-                 f"Klinisch: T_rect > 40,5°C EN CO_reserve ≤ 0,05 L/min")
+    # [2026-12-14] Herontwerp (verzoek auteur): dezelfde opzet als de scatter in het populatievenster.
+    # Zones 'warm' en 'heet', een strook 'hart op zijn limiet', de criteria als de hoeken waar ze elkaar
+    # raken. De twee lange tekstvakken (medische uitleg en gewichtentabel) zijn weg; de uitleg staat in
+    # het rapport (kerncijfer, bijschrift en bijlage B1).
+    tol = getattr(hestia, "CO_RESERVE_CEILING_TOL", 0.05)
+    x = results_df['cvr_co_reserve_min'].astype(float)
+    y = results_df['max_t_rect'].astype(float)
+    c = results_df.get('cvr_p_collapse_pct', pd.Series(np.zeros(len(results_df)))).astype(float)
+    fig, ax = plt.subplots(figsize=(11, 7.5))
+    y_lo = min(38.5, float(np.nanmin(y)) - 0.2) if len(y) else 38.5
+    y_top = max(41.5, float(np.nanmax(y)) + 0.3) if len(y) else 43.0
+    x_lo = min(-0.3, float(np.nanmin(x)) - 0.2) if len(x) else -0.3
+    x_hi = max(1.0, float(np.nanmax(x)) * 1.03) if len(x) else 8.0
+    ax.axhspan(39.5, 40.5, color="#f0a30a", alpha=0.14, zorder=0)
+    ax.axhspan(40.5, y_top, color="#d62728", alpha=0.14, zorder=0)
+    ax.axvspan(x_lo, tol, color="#555555", alpha=0.20, zorder=0)
+    ax.text(x_hi * 0.985, 40.0, vt("warm: kern 39,5–40,5 °C", "warm: core 39.5–40.5 °C"), ha="right",
+            va="center", fontsize=10, color="#8a5a00")
+    ax.text(x_hi * 0.985, min(y_top - 0.15, 41.3), vt("heet: kern ≥ 40,5 °C", "hot: core ≥ 40.5 °C"),
+            ha="right", va="center", fontsize=10, color="#8B0000")
+    ax.text(tol + 0.08, y_lo + 0.05, vt("← hart op zijn limiet (≤ 0,05 L/min)", "← heart at its limit (≤ 0.05 L/min)"),
+            ha="left", va="bottom", fontsize=9, color="#333333")
+    sc = ax.scatter(x, y, c=c, cmap='RdYlGn_r', s=40, alpha=0.85, edgecolor='black', linewidth=0.3, zorder=3,
+                    vmin=0, vmax=max(5.0, float(np.nanpercentile(c, 99))) if len(c) else 5.0)
+    ax.set_xlim(x_lo, x_hi)
+    ax.set_ylim(y_lo, y_top)
+    ax.set_xlabel(vt("laagste hartreserve tijdens loop en nafase (L/min)",
+                     "lowest cardiac reserve during run and after the finish (L/min)"))
+    ax.set_ylabel(vt("hoogste kerntemperatuur (°C)", "highest core temperature (°C)"))
+    ax.set_title(vt(f"Hoogste kerntemperatuur tegen laagste hartreserve, per deelnemer — {title}",
+                    f"Highest core temperature against lowest cardiac reserve, per participant — {title}"))
     cbar = fig.colorbar(sc, ax=ax)
-    cbar.set_label("Individual collapse probability (%)")
+    cbar.set_label(vt("berekende kans per deelnemer (%)", "calculated probability per participant (%)"))
     ax.grid(True, alpha=0.3)
-
-    # Two explanatory boxes, stacked vertically and fixed in figure-fraction
-    # coordinates (not data coordinates), so they land in the same safe
-    # spot below the plot regardless of where any given run's own data
-    # happens to fall: top = what EHE/EHS mean medically and why they
-    # matter, bottom = how the weighted collapse-probability score works.
-    # Every line below is manually broken short enough to fit a 10-inch
-    # canvas at this font size -- fig.text()'s own wrap=True was tried and
-    # rejected: it does not reliably wrap long lines in practice, letting
-    # text run past the canvas edge instead (confirmed by direct visual
-    # check), so every line here is deliberately kept short instead of
-    # relying on it.
-    fig.subplots_adjust(bottom=0.60)
-    medical_text = (
-        "Wat betekenen deze twee criteria medisch?\n"
-        "\n"
-        "EHE (hitte-uitputting): vermoeidheid, duizeligheid, misselijkheid\n"
-        "door cardiovasculaire overbelasting -- bewustzijn blijft helder.\n"
-        "Reageert meestal goed op rust, koeling en vocht; zelden blijvende\n"
-        "schade bij tijdige herkenning.\n"
-        "\n"
-        "EHS / 'klinisch criterium' (hitteberoerte): kerntemperatuur >40,5°C\n"
-        "MÉT verstoord bewustzijn (verwardheid, coördinatieverlies,\n"
-        "black-out) -- een medisch spoedgeval. Onbehandeld risico op\n"
-        "orgaanschade en overlijden. Snelheid van koelen (bij voorkeur\n"
-        "ijswaterbad, vóór vervoer) is bepalend voor de uitkomst.\n"
-        "\n"
-        "Het model toetst niet direct bewustzijn: CO_reserve≤0,05 is een\n"
-        "oorzakelijke schakel via cerebrale onderperfusie bij falende\n"
-        "cardiac output (Starling's-Law-cascade; Périard et al. 2021).\n"
-        "Boven ~42°C kan T_rect zelf, los van CO_reserve, ook direct\n"
-        "hersenweefsel beschadigen (Hubbard: kritieke grens 41,6-42,0°C;\n"
-        "Gähwiler 1972: onomkeerbare neuronale schade vanaf 42-43°C).\n"
-        "Dit conjunctieve criterium dekt vooral het cardiovasculaire pad;\n"
-        "zie pct_thermal_only_critical voor het thermische pad apart.\n"
-        "\n"
-        "(Hier 'klinisch criterium' genoemd i.p.v. 'EHS', om verwarring te\n"
-        "voorkomen met de aparte Falmouth-EHS-schatting elders in de suite\n"
-        "-- medisch is dit wél de EHS-definitie.)"
-    )
-    # [2026-10-15] Layout measured in inches instead of fixed figure
-    # fractions. The fixed positions (axes bottom 0.58, text at 0.565 and
-    # 0.01) let the explanation box cover the x tick labels / x-axis label,
-    # and the two boxes overlap each other whenever the line spacing differs
-    # (it does between matplotlib styles). Now: draw both boxes, measure
-    # their real heights, then size the figure so the axes, the medical box
-    # and the weight box are stacked without overlap.
-    t_med = fig.text(0.5, 0.5, medical_text, ha='center', va='top', fontsize=8.5,
-                     linespacing=1.5,
-                     bbox=dict(boxstyle='round,pad=0.5', facecolor='#FFF7ED', edgecolor='#C97A2B'))
-    weight_text = (
-        "Waarom een groen punt tóch in de oranje of rode zone kan liggen\n"
-        "De zones (positie) zijn JA/NEE-grenzen: wel of niet overschreden.\n"
-        "De kleur is een GEWOGEN risicoscore -- hoe ver overschreden weegt mee, niet alleen óf.\n"
-        "\n"
-        "Onderdeel van de score            Gewicht   Betekenis\n"
-        "T_rect boven 39,5 degC (EHE)        x 1,0   per graad erboven\n"
-        "T_rect boven 40,5 degC (klinisch)    x 4,0   per graad erboven -- zwaarst gewogen\n"
-        "CO_reserve onder 2,0 L/min           x 0,8   per L/min tekort\n"
-        "Dehydratie boven 3%                  x 0,5   per % erboven\n"
-        "\n"
-        "Een lichte overschrijding (bv. 40,6 degC) draagt weinig bij aan deze score --\n"
-        "vandaar een lage (groene) kans, ook al ligt het punt binnen een zone."
-    )
-    t_wt = fig.text(0.5, 0.01, weight_text, ha='center', va='bottom', fontsize=8.5,
-                    family='monospace', linespacing=1.5,
-                    bbox=dict(boxstyle='round,pad=0.5', facecolor='#F7F7FA', edgecolor='#999999'))
-    fig.canvas.draw()
-    _r = fig.canvas.get_renderer()
-    _dpi = fig.dpi
-    h_med = t_med.get_bbox_patch().get_window_extent(_r).height / _dpi
-    h_wt = t_wt.get_bbox_patch().get_window_extent(_r).height / _dpi
-    AX_IN, TOP_IN, XLAB_IN, GAP_IN, MARGIN_IN = 5.0, 0.9, 0.75, 0.3, 0.15
-    H = TOP_IN + AX_IN + XLAB_IN + h_med + GAP_IN + h_wt + MARGIN_IN
-    fig.set_size_inches(fig.get_size_inches()[0], H)
-    ax_bottom = (MARGIN_IN + h_wt + GAP_IN + h_med + XLAB_IN) / H
-    fig.subplots_adjust(bottom=ax_bottom, top=1.0 - TOP_IN / H)
-    t_med.set_y((MARGIN_IN + h_wt + GAP_IN + h_med) / H)
-    t_wt.set_y(MARGIN_IN / H)
+    fig.tight_layout()
     return fig
 
 
@@ -281,10 +217,11 @@ def plot_age_vs_collapse_risk(results_df: pd.DataFrame, title: str) -> plt.Figur
     for gender, color in [("male", "steelblue"), ("female", "salmon")]:
         sub = results_df[results_df['gender'] == gender]
         ax.scatter(sub['age'], sub.get('cvr_p_collapse_pct', 0), color=color,
-                   alpha=0.7, label=gender.capitalize(), s=50, edgecolor='black', linewidth=0.3)
-    ax.set_xlabel("Age (years)")
-    ax.set_ylabel("Individual collapse probability (%)")
-    ax.set_title(f"Collapse risk by age — {title}")
+                   alpha=0.7, label={"male": vt("man", "male"), "female": vt("vrouw", "female")}[gender],
+                   s=50, edgecolor='black', linewidth=0.3)
+    ax.set_xlabel(vt("leeftijd (jaar)", "age (years)"))
+    ax.set_ylabel(vt("berekende kans per deelnemer (%)", "calculated probability per participant (%)"))
+    ax.set_title(vt(f"Berekende kans per deelnemer naar leeftijd — {title}", f"Calculated probability per participant by age — {title}"))
     ax.legend()
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -354,26 +291,26 @@ def plot_conjunctive_criterion_individual(results: List[Dict], title: str) -> pl
     race_end = pd.to_datetime(results[-1]["time"])
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 9), gridspec_kw={'hspace': 0.35})
-    fig.suptitle(f"TCF dose time course — {title}", fontsize=14, weight='bold')
+    fig.suptitle(vt(f"Heet én hart over de limiet (TCF-dosis), verloop — {title}", f"Hot and heart past its limit (TCF dose), course — {title}"), fontsize=14, weight='bold')
 
     ax1.plot(times, rate, color='darkred', linewidth=2)
     ax1.fill_between(times, 0, rate, color='darkred', alpha=0.15)
-    ax1.axvline(race_end, color='black', linestyle='--', linewidth=1.2, label='Race end / finish')
-    ax1.set_title("Instantaneous rate: max(0, T_rect-40.5) × max(0, -CO_reserve)")
+    ax1.axvline(race_end, color='black', linestyle='--', linewidth=1.2, label=vt('finish', 'finish'))
+    ax1.set_title(vt("Per moment: (kern − 40,5 °C) × (tekort aan hartreserve), alleen als beide boven nul", "Per moment: (core − 40.5 °C) × (cardiac-reserve shortfall), only when both are above zero"))
     ax1.set_ylabel("°C · L/min")
     ax1.legend(fontsize=8)
     ax1.grid(True, alpha=0.3)
 
     ax2.plot(times, cumulative, color='black', linewidth=2.2)
     ax2.fill_between(times, 0, cumulative, color='firebrick', alpha=0.15)
-    ax2.axvline(race_end, color='black', linestyle='--', linewidth=1.2, label='Race end / finish')
-    ax2.set_title(f"Cumulative dose (time integral) -- final: {cumulative[-1]:.3f} °C·L")
-    ax2.set_ylabel("°C · L (cumulative)")
+    ax2.axvline(race_end, color='black', linestyle='--', linewidth=1.2, label=vt('finish', 'finish'))
+    ax2.set_title(vt(f"Opgeteld over de tijd — eindwaarde {cumulative[-1]:.3f} °C·L".replace(".", ","), f"Summed over time — final value {cumulative[-1]:.3f} °C·L"))
+    ax2.set_ylabel(vt("°C · L (opgeteld)", "°C · L (cumulative)"))
     ax2.legend(fontsize=8)
     ax2.grid(True, alpha=0.3)
 
     for ax in (ax1, ax2):
-        ax.set_xlabel("Time")
+        ax.set_xlabel(vt("Tijd", "Time"))
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
         ax.tick_params(axis='x', rotation=45)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
@@ -438,20 +375,21 @@ def plot_conjunctive_dose_extreme_cohorts(all_results: List[List[Dict]], results
             total_span_min = (times[-1] - times[0]).total_seconds() / 60.0
             step_min = total_span_min / max(1, len(times) - 1)
             dur_min = n_steps * step_min
-            episode_note = f" -- {n_episodes} episode(s), {dur_min:.0f} min"
+            episode_note = vt(f" — {n_episodes}×, {dur_min:.0f} min", f" — {n_episodes}×, {dur_min:.0f} min")
         else:
-            episode_note = " -- no episode"
+            episode_note = vt(" — geen", " — none")
         ax.plot(times, cumulative, color=cmap(rank / n_lines), linewidth=1.6, alpha=0.85,
-               label=f"#{int(row['participant_id'])} ({row['age']}y {row['gender']})"
-                     f"{episode_note}")
+               label=_wie(row) + episode_note)
 
-    if race_end is not None:
-        ax.axvline(race_end, color='black', linestyle='--', linewidth=1.5, label='Race end / finish')
-    ax.set_title(f"TCF dose, cumulative (T_rect > 40.5 °C and CO_reserve < 0 L/min) — {title}\n"
-                f"(top {n} by peak T_rect + bottom {n} by min CO_reserve; "
-                f"stricter than the EHS criterion, CO_reserve ≤ 0.05 L/min)")
-    ax.set_xlabel("Time")
-    ax.set_ylabel("Cumulative dose (°C · L)")
+    # [2026-12-14] geen losse finishlijn meer: elke deelnemer finisht op een eigen moment
+    ax.set_title(vt(f"Opgetelde tijd én mate van 'heet en hart over de limiet' (TCF-dosis) — {title}\n"
+                    f"({n} warmste deelnemers + {n} met de laagste hartreserve; kern > 40,5 °C én reserve < 0 L/min; "
+                    f"in de legenda: hoe vaak en hoe lang)",
+                    f"Summed time and degree of 'hot and heart past its limit' (TCF dose) — {title}\n"
+                    f"({n} hottest participants + {n} with the lowest cardiac reserve; core > 40.5 °C and reserve < 0 L/min; "
+                    f"legend: how often and how long)"))
+    ax.set_xlabel(vt("Tijd", "Time"))
+    ax.set_ylabel(vt("opgetelde dosis (°C · L)", "cumulative dose (°C · L)"))
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
     ax.tick_params(axis='x', rotation=45)
     ax.legend(fontsize=7, ncol=2, loc='upper left')
@@ -491,7 +429,7 @@ def plot_auc_klinisch_extreme_cohorts(all_results: List[List[Dict]], results_df:
         if race_end is None:
             race_end = times[-1]
         color = cmap(rank / n_lines)
-        label = f"#{int(row['participant_id'])} ({row['age']}y {row['gender']})"
+        label = _wie(row)
         ax.plot(times, auc_kl_race, color=color, linewidth=1.6, alpha=0.85, label=label)
         total = row.get('auc_klinisch_totaal', auc_kl_race[-1])
         if total is not None and total > auc_kl_race[-1] + 1e-6:
@@ -503,14 +441,15 @@ def plot_auc_klinisch_extreme_cohorts(all_results: List[List[Dict]], results_df:
                    color=color, linewidth=1.6, alpha=0.85, linestyle=':')
             ax.scatter([post_finish_time], [total], color=color, s=25, zorder=5)
 
-    if race_end is not None:
-        ax.axvline(race_end, color='black', linestyle='--', linewidth=1.5, label='Race end / finish')
+    # [2026-12-14] geen losse finishlijn meer: elke deelnemer finisht op een eigen moment
     ax.axhline(60, color='red', linestyle='--', linewidth=1.3,
-              label='Roberts clinical threshold (60 degC*min)')
-    ax.set_title(f"AUC_klinisch cumulative dose — {title}\n"
-                f"(top {n} by final AUC_klinisch; dotted line/dot = post-finish total, no interim series)")
-    ax.set_xlabel("Time")
-    ax.set_ylabel("AUC_klinisch (°C · min)")
+              label=vt('klinische grens volgens Roberts (60 °C·min)', 'clinical limit after Roberts (60 °C·min)'))
+    ax.set_title(vt(f"Hoe lang en hoe ver boven 40,5 °C, opgeteld (Roberts) — {title}\n"
+                    f"({n} deelnemers met de hoogste waarde; stippel = totaal inclusief de 30 min na de finish)",
+                    f"How long and how far above 40.5 °C, summed (Roberts) — {title}\n"
+                    f"({n} participants with the highest value; dotted = total including the 30 min after the finish)"))
+    ax.set_xlabel(vt("Tijd", "Time"))
+    ax.set_ylabel(vt("opgeteld boven 40,5 °C (°C · min)", "summed above 40.5 °C (°C · min)"))
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
     ax.tick_params(axis='x', rotation=45)
     ax.legend(fontsize=7, ncol=2, loc='upper left')
@@ -520,7 +459,7 @@ def plot_auc_klinisch_extreme_cohorts(all_results: List[List[Dict]], results_df:
 
 
 def plot_co_deficit_dose_extreme_cohorts(all_results: List[List[Dict]],
-                                         title: str, n: int = 10,
+                                         title: str, n: int = 10, results_df: pd.DataFrame = None,
                                          co_ref: float = 2.0) -> plt.Figure:
     """Cumulative CO_reserve-deficit dose over time:
         dose(t) = integral_0^t max(0, co_ref - CO_reserve(s)) ds   [L/min * min]
@@ -580,19 +519,21 @@ def plot_co_deficit_dose_extreme_cohorts(all_results: List[List[Dict]],
         times, dose = all_series[idx]
         if race_end is None:
             race_end = times[-1]
+        _r = results_df[results_df['participant_id'] == idx + 1] if results_df is not None else None
         ax.plot(times, dose, color=cmap(rank / n_lines), linewidth=1.6, alpha=0.85,
-               label=f"#{idx + 1}")
+               label=_wie(_r.iloc[0]) if _r is not None and len(_r) else f"#{idx + 1}")
 
-    if race_end is not None:
-        ax.axvline(race_end, color='black', linestyle='--', linewidth=1.5, label='Race end / finish')
+    # [2026-12-14] geen losse finishlijn meer: elke deelnemer finisht op een eigen moment
     ax.axhline(p95, color='gray', linestyle=':', linewidth=1.3,
-              label=f'Population P95 this run ({p95:.2f} L*min)')
+              label=vt(f'95% van deze groep lager ({p95:.2f} L/min·min)'.replace('.', ','), f'95% of this group lower ({p95:.2f} L/min·min)'))
     ax.axhline(p99, color='dimgray', linestyle='-.', linewidth=1.3,
-              label=f'Population P99 this run ({p99:.2f} L*min)')
-    ax.set_title(f"CO_reserve deficit dose cumulative — {title}\n"
-                f"(top {n} by final dose; T_rect-independent; NOT clinically calibrated, see docstring)")
-    ax.set_xlabel("Time")
-    ax.set_ylabel(f"CO deficit dose (L/min * min, reference {co_ref} L/min)")
+              label=vt(f'99% van deze groep lager ({p99:.2f} L/min·min)'.replace('.', ','), f'99% of this group lower ({p99:.2f} L/min·min)'))
+    ax.set_title(vt(f"Opgeteld tekort aan hartreserve, los van de temperatuur — {title}\n"
+                    f"({n} deelnemers met het grootste tekort; geen klinische grens)",
+                    f"Summed shortfall of cardiac reserve, apart from temperature — {title}\n"
+                    f"({n} participants with the largest shortfall; no clinical limit)"))
+    ax.set_xlabel(vt("Tijd", "Time"))
+    ax.set_ylabel(vt(f"opgeteld tekort onder {str(co_ref).replace('.', ',')} L/min (L/min · min)", f"summed shortfall below {co_ref} L/min (L/min · min)"))
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
     ax.tick_params(axis='x', rotation=45)
     ax.legend(fontsize=7, ncol=2, loc='upper left')
@@ -629,18 +570,19 @@ def plot_auc_thermisch_extreme_cohorts(all_results: List[List[Dict]], results_df
         if race_end is None:
             race_end = times[-1]
         ax.plot(times, auc_th, color=cmap(rank / n_lines), linewidth=1.6, alpha=0.85,
-               label=f"#{int(row['participant_id'])} ({row['age']}y {row['gender']})")
+               label=_wie(row))
 
-    if race_end is not None:
-        ax.axvline(race_end, color='black', linestyle='--', linewidth=1.5, label='Race end / finish')
+    # [2026-12-14] geen losse finishlijn meer: elke deelnemer finisht op een eigen moment
     p95 = stats.get('auc_thermisch_p95')
     if p95 is not None:
         ax.axhline(p95, color='gray', linestyle=':', linewidth=1.3,
-                  label=f'Population P95 this run ({p95:.1f} degC*min)')
-    ax.set_title(f"AUC_thermisch cumulative dose — {title}\n"
-                f"(top {n} by final AUC_thermisch; diagnostic measure, 39.0degC threshold, no clinical cutoff)")
-    ax.set_xlabel("Time")
-    ax.set_ylabel("AUC_thermisch (°C · min)")
+                  label=vt(f'95% van deze groep lager ({p95:.1f} °C·min)'.replace('.', ','), f'95% of this group lower ({p95:.1f} °C·min)'))
+    ax.set_title(vt(f"Hoe lang en hoe ver boven 39,0 °C, opgeteld — {title}\n"
+                    f"({n} deelnemers met de hoogste waarde; hulpmaat zonder klinische grens)",
+                    f"How long and how far above 39.0 °C, summed — {title}\n"
+                    f"({n} participants with the highest value; auxiliary measure without a clinical limit)"))
+    ax.set_xlabel(vt("Tijd", "Time"))
+    ax.set_ylabel(vt("opgeteld boven 39,0 °C (°C · min)", "summed above 39.0 °C (°C · min)"))
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
     ax.tick_params(axis='x', rotation=45)
     ax.legend(fontsize=7, ncol=2, loc='upper left')
@@ -661,9 +603,9 @@ def plot_individual_timeseries(results: List[Dict], title: str) -> plt.Figure:
 
     ax1 = axs[0, 0]
     ax1.plot(times_dt, [r.get("t_rect") for r in results], color='blue', linewidth=2)
-    ax1.axhline(39.0, color='gold', linestyle='--', label='Heat stress (39°C)')
-    ax1.axhline(40.5, color='red', linestyle='--', label='Conjunctive trigger (40.5°C)')
-    ax1.set_title("Core temperature (T_rect)")
+    ax1.axhline(39.0, color='gold', linestyle='--', label=vt('hittebelasting (39 °C)', 'heat stress (39 °C)'))
+    ax1.axhline(40.5, color='red', linestyle='--', label=vt('heet: 40,5 °C', 'hot: 40.5 °C'))
+    ax1.set_title(vt("Kerntemperatuur (rectaal)", "Core temperature (rectal)"))
     ax1.set_ylabel("°C")
     ax1.legend(fontsize=8)
 
@@ -671,36 +613,36 @@ def plot_individual_timeseries(results: List[Dict], title: str) -> plt.Figure:
     co_res = [r.get("co_reserve") for r in results]
     if any(v is not None for v in co_res):
         ax2.plot(times_dt, co_res, color='darkred', linewidth=2)
-        ax2.axhline(2.0, color='darkorange', linestyle='--', label='Decompensation risk (2.0 L/min)')
-        ax2.axhline(0.0, color='red', linestyle='-', label='CO_reserve = 0')
+        ax2.axhline(2.0, color='darkorange', linestyle='--', label=vt('krap: 2 L/min', 'tight: 2 L/min'))
+        ax2.axhline(0.0, color='red', linestyle='-', label=vt('hart op zijn limiet (0)', 'heart at its limit (0)'))
         ax2.legend(fontsize=8)
     else:
         ax2.text(0.5, 0.5, "CVR module not available", ha='center', va='center', transform=ax2.transAxes)
-    ax2.set_title("Cardiac output reserve")
+    ax2.set_title(vt("Hartreserve (hoeveel het hart nog extra kan pompen)", "Cardiac reserve (how much more the heart can pump)"))
     ax2.set_ylabel("L/min")
 
     ax3 = axs[1, 0]
     hr_vals = [r.get("hr_geschat") for r in results]
     if any(v is not None for v in hr_vals):
         ax3.plot(times_dt, hr_vals, color='darkgreen', linewidth=2)
-    ax3.set_title("Estimated heart rate")
-    ax3.set_ylabel("bpm")
+    ax3.set_title(vt("Berekende hartslag", "Calculated heart rate"))
+    ax3.set_ylabel(vt("slagen/min", "bpm"))
 
     ax4 = axs[1, 1]
     rpe = [r.get("rpe_total") for r in results]
-    ax4.plot(times_dt, rpe, color='purple', linewidth=2, label='RPE')
-    ax4.axhline(17, color='purple', linestyle=':', label='Exhaustion (RPE 17)')
-    ax4.set_ylabel("RPE (6-20)", color='purple')
+    ax4.plot(times_dt, rpe, color='purple', linewidth=2, label=vt('ervaren inspanning', 'perceived exertion'))
+    ax4.axhline(17, color='purple', linestyle=':', label=vt('zeer zwaar (RPE 17)', 'very hard (RPE 17)'))
+    ax4.set_ylabel(vt("ervaren inspanning (6–20)", "perceived exertion (6–20)"), color='purple')
     ax4b = ax4.twinx()
     water = [r.get("water") for r in results]
     if any(v is not None for v in water):
-        ax4b.plot(times_dt, water, color='teal', linestyle='--', label='Cumulative water loss (g)')
-        ax4b.set_ylabel("Water loss (g)", color='teal')
-    ax4.set_title("Perceived exertion & hydration")
+        ax4b.plot(times_dt, water, color='teal', linestyle='--', label=vt('opgeteld vochtverlies (g)', 'cumulative fluid loss (g)'))
+        ax4b.set_ylabel(vt("vochtverlies (g)", "fluid loss (g)"), color='teal')
+    ax4.set_title(vt("Ervaren inspanning en vochtverlies", "Perceived exertion and fluid loss"))
     ax4.legend(fontsize=8, loc='upper left')
 
     for ax in axs.flat:
-        ax.set_xlabel("Time")
+        ax.set_xlabel(vt("Tijd", "Time"))
         ax.grid(True, linestyle='--', alpha=0.5)
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
         ax.tick_params(axis='x', rotation=45)
@@ -727,7 +669,7 @@ def plot_extreme_cohorts_timeseries(all_results: List[List[Dict]], results_df: p
         if 'cvr_co_reserve_min' in results_df.columns else results_df.iloc[0:0]
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 12), gridspec_kw={'hspace': 0.35})
-    fig.suptitle(f"Extreme-cohort time course — {title}", fontsize=15, weight='bold')
+    fig.suptitle(vt(f"Verloop bij de uitersten — {title}", f"Course of the extremes — {title}"), fontsize=15, weight='bold')
 
     # [2026-09-19, fix requested by the author] race_end_time used to be set once,
     # from the FIRST participant encountered in the sorted top-N loop, then
@@ -754,15 +696,15 @@ def plot_extreme_cohorts_timeseries(all_results: List[List[Dict]], results_df: p
                 combined_trect.append(t_rect_val)
         ax1.plot(combined_times, combined_trect, color=color,
                  linewidth=1.6, alpha=0.85,
-                 label=f"#{int(row['participant_id'])} ({row['age']}y {row['gender']})")
+                 label=_wie(row))
         ax1.plot(race_times[-1], race_trect[-1], marker='o', markersize=5,
                  color=color, markeredgecolor='black', markeredgewidth=0.6, zorder=5)
 
     ax1.plot([], [], marker='o', markersize=5, color='0.4', markeredgecolor='black',
-             markeredgewidth=0.6, linestyle='none', label="Eigen finish (per deelnemer)")
-    ax1.axhline(40.5, color='red', linestyle=':', linewidth=1.2, label='Conjunctive trigger (40.5°C)')
-    ax1.set_title(f"Top {n} by peak T_rect — race + {int(hestia.PF_DUUR_MIN)} min post-finish")
-    ax1.set_ylabel("T_rect (°C)")
+             markeredgewidth=0.6, linestyle='none', label=vt("finish van deze deelnemer", "finish of this participant"))
+    ax1.axhline(40.5, color='red', linestyle=':', linewidth=1.2, label=vt('heet: 40,5 °C', 'hot: 40.5 °C'))
+    ax1.set_title(vt(f"De {n} deelnemers met de hoogste kerntemperatuur — loop + {int(hestia.PF_JOS3_DUUR_MIN if getattr(hestia, 'PF_JOS3', False) else hestia.PF_DUUR_MIN)} min na de finish", f"The {n} participants with the highest core temperature — run + {int(hestia.PF_JOS3_DUUR_MIN if getattr(hestia, 'PF_JOS3', False) else hestia.PF_DUUR_MIN)} min after the finish"))
+    ax1.set_ylabel(vt("kerntemperatuur (°C)", "core temperature (°C)"))
     ax1.legend(fontsize=7, ncol=2, loc='lower right')
     ax1.grid(True, alpha=0.3)
 
@@ -783,21 +725,21 @@ def plot_extreme_cohorts_timeseries(all_results: List[List[Dict]], results_df: p
                 combined_co.append(co_val)
         ax2.plot(combined_times, combined_co, color=color,
                  linewidth=1.6, alpha=0.85,
-                 label=f"#{int(row['participant_id'])} ({row['age']}y {row['gender']})")
+                 label=_wie(row))
         ax2.plot(race_times[-1], race_co[-1], marker='o', markersize=5,
                  color=color, markeredgecolor='black', markeredgewidth=0.6, zorder=5)
 
     ax2.plot([], [], marker='o', markersize=5, color='0.4', markeredgecolor='black',
-             markeredgewidth=0.6, linestyle='none', label="Eigen finish (per deelnemer)")
-    ax2.axhline(2.0, color='darkorange', linestyle=':', linewidth=1.2, label='Decompensation risk (2.0 L/min)')
-    ax2.axhline(0.0, color='red', linestyle=':', linewidth=1.2, label='CO_reserve = 0')
-    ax2.set_title(f"Bottom {n} by minimum CO_reserve — race + {int(hestia.PF_DUUR_MIN)} min post-finish")
-    ax2.set_ylabel("CO_reserve (L/min)")
-    ax2.legend(fontsize=7, ncol=2, loc='lower left')
+             markeredgewidth=0.6, linestyle='none', label=vt("finish van deze deelnemer", "finish of this participant"))
+    ax2.axhline(2.0, color='darkorange', linestyle=':', linewidth=1.2, label=vt('krap: 2 L/min', 'tight: 2 L/min'))
+    ax2.axhline(0.0, color='red', linestyle=':', linewidth=1.2, label=vt('hart op zijn limiet (0)', 'heart at its limit (0)'))
+    ax2.set_title(vt(f"De {n} deelnemers met de laagste hartreserve — loop + {int(hestia.PF_JOS3_DUUR_MIN if getattr(hestia, 'PF_JOS3', False) else hestia.PF_DUUR_MIN)} min na de finish", f"The {n} participants with the lowest cardiac reserve — run + {int(hestia.PF_JOS3_DUUR_MIN if getattr(hestia, 'PF_JOS3', False) else hestia.PF_DUUR_MIN)} min after the finish"))
+    ax2.set_ylabel(vt("hartreserve (L/min)", "cardiac reserve (L/min)"))
+    ax2.legend(fontsize=7, ncol=2, loc='upper left')
     ax2.grid(True, alpha=0.3)
 
     for ax in (ax1, ax2):
-        ax.set_xlabel("Time")
+        ax.set_xlabel(vt("Tijd", "Time"))
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M'))
         ax.tick_params(axis='x', rotation=45)
     fig.tight_layout(rect=[0, 0, 1, 0.96])
@@ -880,7 +822,7 @@ def generate_population_plots(all_results, results_df, stats, city, start_time,
     plt.close(fig)
     saved.append(p)
 
-    fig = plot_co_deficit_dose_extreme_cohorts(all_results, f"{city}, {start_time}")
+    fig = plot_co_deficit_dose_extreme_cohorts(all_results, f"{city}, {start_time}", results_df=results_df)
     p = os.path.join(out_dir, f"HESTIA_plot11_co_deficit_dose_extreme_cohorts_{label}.png")
     fig.savefig(p, dpi=140, bbox_inches="tight")
     plt.close(fig)
@@ -896,7 +838,7 @@ def generate_individual_plots(results, city, start_time, age=None, gender=None,
         out_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(out_dir, exist_ok=True)
     who = f"{age}-year-old {gender}" if age and gender else "participant"
-    title = f"HESTIA individual simulation — {who}, {city}, {start_time}"
+    title = vt(f"HESTIA, één deelnemer — {who}, {city}, {start_time}", f"HESTIA individual simulation — {who}, {city}, {start_time}")
     label = f"{city}_{pd.to_datetime(start_time).date()}_individual"
 
     fig = plot_individual_timeseries(results, title)
