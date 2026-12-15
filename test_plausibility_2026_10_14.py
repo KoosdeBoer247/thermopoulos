@@ -98,12 +98,12 @@ np.random.seed(999); _r2 = H.worker_monte_carlo_adult(_args)
 check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
-print("\n   Intercepts after recalibration (2026-12-12)")
-check("ehs intercept -10.844525", abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-10.844525)) < 1e-6)
+print("\n   Intercepts after recalibration (2026-12-15)")
+check("ehs intercept -11.131427", abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-11.131427)) < 1e-6)
 check("ehs target 4.5/10,000 (2026-10-17)", H.COLLAPSE_ENDPOINTS["ehs"]["p_obs"] == 4.5 / 10_000)
 check("ehs source is Breslow 2021 MSSE, not the non-existent AJSM reference",
       "1818-1825" in H.COLLAPSE_ENDPOINTS["ehs"]["source"] and "2696" not in H.COLLAPSE_ENDPOINTS["ehs"]["source"])
-check("hospitalisation intercept -10.425385", abs(H.COLLAPSE_ENDPOINTS["hospitalisation"]["intercept_kal"] - (-10.425385)) < 1e-6)
+check("hospitalisation intercept -10.832318", abs(H.COLLAPSE_ENDPOINTS["hospitalisation"]["intercept_kal"] - (-10.832318)) < 1e-6)
 
 print("\n3. Post-finish after-glow")
 # WBGT 35 -> passive cooling term is exactly 0, so the rise is the after-glow alone.
@@ -177,6 +177,19 @@ check("charts are section 6 of the main text", "## 6. Grafieken" in txt2)
 check("no stale references to old section numbers 7-12",
       not any(f"sectie {k}" in txt2 for k in ("7", "8", "9", "10", "11", "12")))
 check("appendix after the main text", txt2.index("## Technische bijlage") > txt2.index("## 6. Grafieken"))
+
+print("\nBody size and VO2max (2026-12-15, TECHNICAL_REFERENCE 4.6.2a; DtD, n=3000, seed 11)")
+_pop = H.generate_base_population(3000, 0.5, 0.6, random_seed=11, sample_pace=True, event_dist_km=16.1)
+for _g, _lo, _hi, _med in (("male", -0.45, -0.18, (49.0, 54.0)), ("female", -0.60, -0.35, (42.5, 47.5))):
+    _P = [q for q in _pop if q.gender == _g]
+    _bmi = np.array([q.weight / q.height ** 2 for q in _P]); _v = np.array([q.vo2max for q in _P])
+    _r = float(np.corrcoef(_bmi, _v)[0, 1])
+    check(f"{_g}: r(BMI, VO2max per kg) negative ({_r:.2f})", _lo <= _r <= _hi, f"{_r:.2f}")
+    check(f"{_g}: median VO2max unchanged ({np.median(_v):.1f})", _med[0] <= float(np.median(_v)) <= _med[1])
+check("body-size factor is 1 for the reference body",
+      abs(H.body_size_vo2_factor(23.0 * 1.78 ** 2, 1.78, 40, "male") - 1.0) < 1e-12)
+check("heavier at the same height: lower VO2max per kg",
+      H.body_size_vo2_factor(90.0, 1.78, 40, "male") < H.body_size_vo2_factor(70.0, 1.78, 40, "male"))
 
 print()
 if FAILS:

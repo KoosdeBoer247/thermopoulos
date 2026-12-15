@@ -2341,6 +2341,38 @@ Switch: `PACE_FITNESS_ABSOLUTE` (False = previous behaviour). The Boston
 fixed-pace calibration population (ehs) does not use this path. Tested in
 `test_plausibility_2026_10_14.py`.
 
+#### 4.6.2a Body size and VO2max (runners) [2026-12-15, author's decision]
+
+Until 2026-12-15 relative VO2max (mL/kg/min) was drawn independently of
+body weight, so absolute VO2max grew in proportion to body mass (exponent
+1.0). In the Dam tot Damloop test run (n=1000) this put heavy, very fit
+runners in the tail (e.g. 85 kg, VO2max 78, 6.6 L/min) who carried most of
+the calibrated heat-stroke expectation. Literature:
+
+| Finding | Source |
+|---|---|
+| Absolute VO2max scales with body mass^0.70 (95% CL 0.64–0.76) and fat-free mass^0.90 (0.83–0.96); body-mass exponent 0.52 women, 0.76 men | Lolli et al. 2017, Sports Med 47:1405 (meta-analysis, n=6514) |
+| Absolute VO2peak predicted by age, height and sex; BMI adds nothing | Takken et al. 2022, J Sci Sport Exerc (LowLands registry, n=8470) |
+| Body fat % = 1.20·BMI + 0.23·age − 10.8·sex − 5.4 | Deurenberg et al. 1991, Br J Nutr 65:105 |
+| r(BMI, VO2max per kg) −0.28 men, −0.51 women (estimated VO2max) | Ehrman et al. 2013, Nutr J 12:12 |
+
+Two steps (`BODY_SIZE_VO2`, runners only; walkers unchanged):
+
+1. The drawn VO2max is read as the value for a reference body of the same
+   age and sex (1.78 m / BMI 23 men, 1.65 m / BMI 21.5 women) and rescaled
+   with `body_size_vo2_factor()`: × (FFM/FFM_ref)^0.90 × (W_ref/W), fat % by
+   Deurenberg. Also applied to every fitness redraw in the pace loop.
+2. The BMI draw is correlated with the fitness z-score (`BMI_FITNESS_RHO`
+   −0.15 men, −0.45 women; redraws of fitness are conditional on the same
+   BMI noise so the link survives). Tuned on n=5000 (DtD, seed 7) to an
+   overall r(BMI, VO2max per kg) of −0.31 men / −0.48 women. Step 2 rests on
+   weaker evidence (general population, estimated VO2max): author's assumption.
+
+Effect (n=5000, DtD): medians unchanged (men 51.4, women 45.0 mL/kg/min);
+maximum absolute VO2max men 6.76 → 6.30 L/min; men with VO2max > 65 and
+weight > 75 kg 58 → 33. The sampled `body_fat_pct` used by JOS-3 is still
+drawn independently of BMI for runners (not changed here).
+
 ---
 
 ### 4.6.3 Walkers' population [2026-11-02, author's decision]

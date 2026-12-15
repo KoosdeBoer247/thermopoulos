@@ -60,8 +60,12 @@ check("ceiling falls with heat (monotonic)", all(a > b for a, b in zip(caps, cap
 
 print("\n2. Engine: Amsterdam runners pushed past the ceiling are forced down")
 # Same population and weather as the Amsterdam comparison (N=1000, seed 42,
-# sample_pace=True, 42.195 km, start 2026-10-18 09:00). Participants 731,
-# 813 and 279 were the three with the largest forced reduction there.
+# sample_pace=True, 42.195 km, start 2026-10-18 09:00). The three
+# participants below reach the ceiling there.
+# [2026-12-15] Were 731, 813 and 279. The body-size link
+# (TECHNICAL_REFERENCE 4.6.2a) changes who is drawn at each index, and 279
+# no longer reached the ceiling; reselected from the same population by the
+# largest forced reduction. The mechanism under test is unchanged.
 import contextlib, io
 import run_hestia
 from thermopoulos_loader import ThermopoulosData
@@ -74,7 +78,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 # into runners who do: no drinking (thirst threshold 99 %), no voluntary
 # pacing and full motivation (never quit on RPE).
 sel = [pop[k].__class__(**{**pop[k].__dict__, "thirst_threshold": 99.0, "kp_pacing": 0.0,
-                           "mf_score": 1.0}) for k in (731, 813, 279)]
+                           "mf_score": 1.0}) for k in (82, 531, 976)]
 
 
 def run(flag):

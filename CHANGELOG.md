@@ -8,6 +8,61 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-15c] Body size and VO2max: fat-free-mass scaling and a BMI-fitness link
+
+Author's decision, after the independent review asked why one simulated
+runner carried a third of the calibrated heat-stroke expectation.
+
+**The error.** Relative VO2max (mL/kg/min) was drawn independently of body
+weight and then multiplied by weight, so absolute VO2max grew in proportion
+to body mass: 20% heavier meant 20% more aerobic capacity at the same
+fitness. The DtD test run (n=1000, 14:00) therefore contained heavy, very
+fast runners — the top case 84.7 kg with VO2max 78, i.e. 6.6 L/min at a
+3:22/km pace — whose heat production drove the tail of the risk.
+
+**The fix** (TECHNICAL_REFERENCE 4.6.2a; runners only, walkers unchanged).
+Step 1 `BODY_SIZE_VO2`: the drawn VO2max is read as the value for a
+reference body of the same age and sex and rescaled with
+`body_size_vo2_factor()` as (FFM/FFM_ref)^0.90 × (W_ref/W), fat % from BMI,
+age and sex. Sources: Lolli et al. 2017 Sports Med 47:1405
+(doi:10.1007/s40279-016-0655-1, meta-analysis n=6514, fat-free-mass exponent
+0.90, 95% CL 0.83–0.96); Takken et al. 2022 (doi:10.1007/s42978-021-00143-z,
+LowLands registry n=8470: BMI adds nothing to age, height and sex);
+Deurenberg et al. 1991 Br J Nutr 65:105 (doi:10.1079/bjn19910073, fat %).
+Step 2 `BMI_FITNESS_RHO` (−0.15 men, −0.45 women): fitter runners draw a
+lower BMI, tuned to an overall r(BMI, VO2max per kg) of −0.31 / −0.48, as
+reported by Ehrman et al. 2013 Nutr J 12:12 (doi:10.1186/1475-2891-12-12).
+Step 2 rests on weaker evidence (general population, estimated VO2max) and
+is marked as the author's assumption.
+
+**Effect** (n=5000, DtD): medians unchanged; r(BMI, VO2max per kg) 0.0 →
+−0.31 (men) / −0.48 (women); highest absolute VO2max 6.76 → 6.30 L/min;
+oxygen uptake at race pace above 4.5 L/min in 34 → 16 men; men with VO2max
+> 65 and weight > 75 kg 58 → 33.
+
+**Recalibrated** (N=5000; Boston seed 42, DtD seeds 42/43):
+ehs −11.131427 (was −10.844525), hospitalisation −10.832318 (was
+−10.425385), first_aid −9.342792 (was −9.028366), EAC_LN_K 3.913960 (was
+3.912308); the first_aid sensitivity table was re-run with it. Calibration
+population P50 peak T_rect: Boston 39.47, DtD 39.68/39.65 °C.
+
+**Risk is less concentrated.** DtD test run (n=1000, 14:00, seed 42): the
+single highest participant carried 35% of the summed collapse probability
+before and 18% after; the ten highest 76% → 59%; highest individual chance
+72% → 29%. Expected per 1000: heat stroke 2.05 → 1.63, hospital admission
+2.72 → 2.13, first aid 6.89 → 7.25. Raw counts EHS 32 → 26, EHE 68 → 66.
+The seed sensitivity of the key figure, which the review also raised, is not
+resolved by this and still needs a multi-seed run.
+
+Golden reference regenerated: engine_df, engine_stats and engine_trace0
+change because the sampled population itself changes, and in loper_per_run
+p_collapse and eac_kans because of the new intercepts; the weather
+pipelines, Klimatos, HEAT-Lim, radiation, PYROX and clinic entries are
+identical. In `test_cv_ceiling.py` the three test runners were reselected
+from the same population (82, 531, 976; were 731, 813, 279): at the old
+indices other people are now drawn and one of them no longer reached the
+ceiling. The mechanism under test is unchanged.
+
 ## [2026-12-15b] Event report: stopped share removed
 
 Author's decision. The report row "Gestopt wegens uitputting" always showed 0%.

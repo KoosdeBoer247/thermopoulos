@@ -24,7 +24,14 @@ PYROX entries were checked to be identical to the previous reference.
 [2026-12-12, later] Regenerated for the two-time-constant heart-rate recovery
 in the clinic reconstruction (version 2 the same day: slow part only after a
 stop): only clinic.*.hr.*.hr changed and the column
-hr_direct was added; co_reserve, co_vraag and co_max are identical. This test
+hr_direct was added; co_reserve, co_vraag and co_max are identical.
+[2026-12-15] Regenerated after body size and VO2max were linked
+(TECHNICAL_REFERENCE 4.6.2a) and the intercepts recalibrated: the sampled
+population itself changes, so engine_df, engine_stats and engine_trace0
+changed by design, and in loper_per_run only p_collapse and eac_kans (the
+recalibrated intercepts). The weather pipelines, Klimatos, HEAT-Lim,
+radiation, reference weather, PYROX and clinic entries were checked to be
+identical to the previous reference. This test
 re-runs the same seeded computations (weather pipelines, HESTIA event engine,
 runner module, clinic reconstruction, calibration reference weather, PYROX)
 and requires every number to match within a relative tolerance of 1e-9, so a

@@ -1162,6 +1162,49 @@ SUSTAINABLE_VO2MAX_FRACTION_LONG_EVENT = 0.72
 # [flagged for author review] Domain choice: Daniels-Gilbert as the ceiling.
 USE_DURATION_INTENSITY_CEILING = True
 
+# [2026-12-15, author's decision] Body size and VO2max (runners only).
+# Before: relative VO2max was drawn independently of body weight and then
+# multiplied by weight, so absolute VO2max grew in proportion to body mass
+# (exponent 1.0) and a heavy runner was as fit per kilogram as a light one.
+# Literature: absolute VO2max scales with fat-free mass^0.90 (Lolli et al.
+# 2017, Sports Med 47:1405, doi:10.1007/s40279-016-0655-1, meta-analysis
+# n=6514); in the Dutch/Flemish LowLands registry BMI added nothing to age,
+# height and sex in predicting absolute VO2peak (Takken et al. 2022,
+# doi:10.1007/s42978-021-00143-z, n=8470).
+# Step 1 (BODY_SIZE_VO2): the drawn VO2max is read as the value for a
+#   reference body (same age; 1.78 m/BMI 23 men, 1.65 m/BMI 21.5 women) and
+#   rescaled: VO2max_rel = drawn x (FFM/FFM_ref)^0.90 x (W_ref/W), with fat %
+#   from BMI, age and sex (Deurenberg et al. 1991, Br J Nutr 65:105,
+#   doi:10.1079/bjn19910073). Median unchanged; heavier at the same height
+#   = lower VO2max per kg.
+# Step 2 (BMI_FITNESS_RHO): fitter runners draw a lower BMI. Target: overall
+#   correlation BMI vs relative VO2max about -0.30 (men) and -0.50 (women),
+#   as in Ehrman et al. 2013 (Nutr J 12:12, doi:10.1186/1475-2891-12-12;
+#   general population, estimated VO2max). The rho values below were tuned
+#   on generated populations to reach that target (see CHANGELOG).
+#   Weaker evidence than step 1: author's assumption.
+BODY_SIZE_VO2          = True
+VO2_FFM_EXPONENT       = 0.90
+BODY_SIZE_REF          = {"male": (1.78, 23.0), "female": (1.65, 21.5)}   # (height m, BMI)
+BMI_FITNESS_RHO        = {"male": -0.15, "female": -0.45}                 # tuned: gives r = -0.31 / -0.48 (n=5000, DtD)
+
+
+def _deurenberg_fat_pct(bmi: float, age: float, gender: str) -> float:
+    """Body fat % from BMI, age and sex (Deurenberg et al. 1991, adults)."""
+    return 1.20 * bmi + 0.23 * age - 10.8 * (1 if gender == "male" else 0) - 5.4
+
+
+def body_size_vo2_factor(weight: float, height: float, age: float, gender: str) -> float:
+    """[2026-12-15] Factor on relative VO2max for this body versus the
+    reference body of the same age and sex (step 1, see BODY_SIZE_VO2)."""
+    h_ref, bmi_ref = BODY_SIZE_REF["male" if gender == "male" else "female"]
+    w_ref = bmi_ref * h_ref ** 2
+    bmi = weight / height ** 2
+    ffm = weight * (1.0 - _deurenberg_fat_pct(bmi, age, gender) / 100.0)
+    ffm_ref = w_ref * (1.0 - _deurenberg_fat_pct(bmi_ref, age, gender) / 100.0)
+    return float((ffm / ffm_ref) ** VO2_FFM_EXPONENT * (w_ref / weight))
+
+
 # [2026-10-16] Pace follows ABSOLUTE fitness, not fitness relative to peers.
 # -----------------------------------------------------------------------------
 # PROBLEM: the pace-vo2max copula (PACE_VO2MAX_CORRELATION) used each runner's
@@ -1344,7 +1387,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        4.5 / 10_000,           # 0.00045
         'n_obs':        4.5,
         'n_participants': 10_000,
-        'intercept_kal': -10.844525,  # [2026-12-12] fluid deficit acts on JOS-3 thermoregulation; N=5000 seed 42 (was -10.777930)
+        'intercept_kal': -11.131427,  # [2026-12-15] body size and VO2max (TECHNICAL_REFERENCE 4.6.2a); N=5000 seed 42 (was -10.844525)
                                        # [2026-12-07]: -10.777930; natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
                                        # [2026-11-01]: -9.130380; heat acclimation in JOS-3 sweating + plasma volume; N=5000 seed 42 (was -9.567524)
                                        # [2026-10-31]: -9.567524; Liljegren globe + RH_urban; mean of seeds 42/43 (was -8.892508)
@@ -1438,7 +1481,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
-        'intercept_kal': -10.425385,  # [2026-12-12] fluid deficit acts on JOS-3 thermoregulation; mean of N=5000 seeds 42/43 (-10.318059/-10.532711; was -10.414497)
+        'intercept_kal': -10.832318,  # [2026-12-15] body size and VO2max; mean of N=5000 seeds 42/43 (-10.817690/-10.846946; was -10.425385)
                                        # [2026-12-07]: -10.414497; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
                                        # [2026-11-01]: -8.490417; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-8.429063/-8.551770; was -8.677948)
                                        # [2026-10-31]: -8.677948; Liljegren globe + RH_urban (was -7.922109)
@@ -1521,7 +1564,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        150.0 / 35_000,         # 0.00429; central estimate
         'n_obs':        150.0,                   # uncertain: range 100-250
         'n_participants': 35_000,
-        'intercept_kal': -9.028366,  # [2026-12-12] fluid deficit acts on JOS-3 thermoregulation; mean of N=5000 seeds 42/43 (-8.972976/-9.083756; was -9.016232)
+        'intercept_kal': -9.342792,  # [2026-12-15] body size and VO2max; mean of N=5000 seeds 42/43 (-9.365816/-9.319768; was -9.028366)
                                        # [2026-12-07]: -9.016232; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
                                        # [2026-11-01]: -7.262350; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-7.231262/-7.293437; was -7.471756)
                                        # [2026-10-31]: -7.471756; Liljegren globe + RH_urban (was -6.771391)
@@ -1564,14 +1607,14 @@ COLLAPSE_ENDPOINTS = {
                          '(N=800). The sensitivity table below has NOT been '
                          're-run under sample_pace=True and should not be trusted '
                          'until it is.'),
-        'sensitivity': {   # [2026-12-12] fluid deficit acts on JOS-3: mean of N=5000 seeds 42/43, sample_pace=True (2026-12-07 table had 150: -9.016232)
-            100: -9.553954,
-            125: -9.266551,
-            150: -9.028366,
-            175: -8.824304,
-            200: -8.645366,
-            225: -8.485745,
-            250: -8.341466,
+        'sensitivity': {   # [2026-12-15] body size and VO2max: mean of N=5000 seeds 42/43, sample_pace=True (2026-12-12 table had 150: -9.028366)
+            100: -9.902818,
+            125: -9.596301,
+            150: -9.342792,
+            175: -9.126130,
+            200: -8.936607,
+            225: -8.767928,
+            250: -8.615777,
         },
     },
 }
@@ -1920,7 +1963,7 @@ EAC_SIGMA    = 0.35    # spread of individual tolerance (log units), model choic
 EAC_CORE_CAP = 38.3    # degC, upper end of the tested core range (Pearson 2017)
 EAC_BASE_P   = 0.0010  # heat-independent EAC probability per standing runner (model choice)
 EAC_WBGT_VALID_MAX = 28.0  # degC; above this (ACSM black flag, no field data) EAC is reported as "zeer hoog", not as a number. Name kept for compatibility: nothing below it is validated either.
-EAC_LN_K     = 3.912308  # [2026-12-12] fluid deficit acts on JOS-3; seeds 42 (3.911979) / 43 (3.912638); was 3.905535
+EAC_LN_K     = 3.913960  # [2026-12-15] body size and VO2max; seeds 42 (3.915535) / 43 (3.912386); was 3.912308
 # [2026-12-07]: 3.905535; natural wet bulb, power-law wind, GMT; seeds 42 (3.905280) / 43 (3.905789); was 3.972239
 # [2026-11-01]: 3.891821, heat acclimation (JOS-3 sweating + plasma volume), seeds 42 (3.891628) / 43 (3.892014); was 3.970524
 # [2026-10-31]: 3.970524; Liljegren globe + RH_urban (was 3.803705)
@@ -2533,10 +2576,14 @@ def generate_base_population(
         # Target BMI range: [18.0, 30.0] (active runner population).
         # Ref: Tanda & Knechtle (2013) J Hum Kinet 38:169-177.
         # BMI target mu: 23.0 (male), 21.5 (female).
+        # [2026-12-15] step 2: fitter runners draw a lower BMI (BMI_FITNESS_RHO)
+        _z_fit = (vo2max - vo2max_mu) / vo2max_sigma if (BODY_SIZE_VO2 and not walkers) else 0.0
+        _rho = BMI_FITNESS_RHO["male" if gender == "male" else "female"] if (BODY_SIZE_VO2 and not walkers) else 0.0
+        _bmi_noise = _rho * _z_fit + np.sqrt(1.0 - _rho ** 2) * np.random.normal()
         if gender == "male":
-            bmi_target = np.clip(np.random.normal(loc=23.0, scale=2.0), 18.0, 30.0)
+            bmi_target = np.clip(23.0 + 2.0 * _bmi_noise, 18.0, 30.0)
         else:
-            bmi_target = np.clip(np.random.normal(loc=21.5, scale=2.0), 18.0, 28.0)
+            bmi_target = np.clip(21.5 + 2.0 * _bmi_noise, 18.0, 28.0)
         if walkers:   # [2026-11-02] Terink et al. 2018
             _mb, _sb = WALKER_BMI["male" if gender == "male" else "female"]
             bmi_target = np.clip(np.random.normal(loc=_mb, scale=_sb), 18.0, 40.0)
@@ -2554,6 +2601,17 @@ def generate_base_population(
         bmi = weight / (height ** 2)
         if not (18.0 <= bmi <= (40.0 if walkers else 32.0)):
             continue
+        # [2026-12-15] step 1: VO2max for this body (BODY_SIZE_VO2); runners only
+        _f_body = (body_size_vo2_factor(weight, height, age, gender)
+                   if (BODY_SIZE_VO2 and not walkers) else 1.0)
+        vo2max = vo2max * _f_body
+
+        def _redraw_vo2():
+            """New fitness for the same body; keeps the BMI-fitness link of step 2
+            by drawing z conditional on this person's BMI noise."""
+            _z = _rho * _bmi_noise + np.sqrt(1.0 - _rho ** 2) * np.random.normal()
+            return float(np.clip(vo2max_mu + vo2max_sigma * _z,
+                                 vo2max_clip[0], vo2max_clip[1])) * _f_body
         if walkers:   # [2026-11-02] fat % from BMI, age, sex (Deurenberg 1991)
             body_fat_pct = float(np.clip(walker_body_fat(bmi, age, gender)
                                          + np.random.normal(0.0, 4.0), 8.0, 50.0))
@@ -2599,9 +2657,7 @@ def generate_base_population(
             _ok = False
             for _try in range(50):
                 if _try > 0:
-                    vo2max = float(np.clip(
-                        np.random.normal(loc=vo2max_mu, scale=vo2max_sigma),
-                        vo2max_clip[0], vo2max_clip[1]))
+                    vo2max = _redraw_vo2()   # [2026-12-15] same body, new fitness
                 vo2max_z = _pace_fitness_z(vo2max, vo2max_base_mu, vo2max_mu, vo2max_sigma)
                 pace_this_runner = sample_recreational_pace_min_per_km(
                     gender, event_dist_km, vo2max_z=vo2max_z)
@@ -2663,9 +2719,7 @@ def generate_base_population(
                 for _try in range(50):
                     if vo2_at_event_pace / vo2max <= _ceil_fixed:
                         break
-                    vo2max = float(np.clip(
-                        np.random.normal(loc=vo2max_mu, scale=vo2max_sigma),
-                        vo2max_clip[0], vo2max_clip[1]))
+                    vo2max = _redraw_vo2()   # [2026-12-15]
                 else:
                     continue
         pct_vo2max_det = vo2_at_event_pace / vo2max
