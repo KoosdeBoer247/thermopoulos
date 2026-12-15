@@ -102,7 +102,7 @@ def generate_recommendation_report(event_name: str,
     event_window_trend_significant : bool, optional
         Of de evenement-venster-trend (niet de jaarlijkse extremen)
         statistisch significant was. None laat de kanttekening generiek
-        ("mogelijk niet significant, zie de feitenrapportage").
+        ("mogelijk niet significant, zie de modelrapporten").
     collapse_calibration_note : str, optional
         Vrije tekst over de ijkingsherkomst van het collapse-risico-
         eindpunt voor dít evenement (bijv. "geijkt op een 100 minuten durend
@@ -123,8 +123,8 @@ def generate_recommendation_report(event_name: str,
     A(f"*Automatisch gegenereerd op {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} "
       f"door generate_recommendation_report.py (proefversie).*")
     A("")
-    A("**Dit is een ADVIESDOCUMENT, geen feitenrapport.** In tegenstelling "
-      "tot de EHS/collapse-risico-feitenrapporten van deze suite bevat dit "
+    A("**Dit is een ADVIESDOCUMENT, geen modelrapport.** In tegenstelling "
+      "tot de EHS/collapse-risico-modelrapporten van deze suite bevat dit "
       "document een afweging en een aanbeveling, op basis van de "
       "onderliggende modelcijfers. Het gaat uitsluitend over TIJDSTIP-"
       "interventies (starttijd, datum/seizoen) -- niet over andere "
@@ -197,7 +197,7 @@ def generate_recommendation_report(event_name: str,
         A(f"Referentiewaarden (huidige klimaat, {reference_label}): {_fmt(ref_ehs, 2)} EHS per 1.000 "
           f"deelnemers (Falmouth, temperatuur-alleen); {_fmt(ref_collapse, 2)} "
           f"per 1.000 voor het collapse-risico-eindpunt (gekalibreerd, "
-          f"PROVISIONAL -- zie de feitenrapporten van deze suite voor de "
+          f"PROVISIONAL -- zie de modelrapporten van deze suite voor de "
           f"volledige kanttekening).")
         A("")
         A("| Doeljaar | EHS/1000 | x referentie | Collapse-risico/1000 | x referentie |")
@@ -250,7 +250,7 @@ def generate_recommendation_report(event_name: str,
           "evenement-venster daadwerkelijk verschuift, is onzeker.")
     elif event_window_trend_significant is None:
         A("- De statistische significantie van de evenement-venster-trend "
-          "specifiek is hier niet apart vermeld -- zie de feitenrapportage "
+          "specifiek is hier niet apart vermeld -- zie de modelrapporten "
           "van deze suite voor die toets.")
     A("- Het collapse-risico-eindpunt is PROVISIONAL (gereduceerde N)."
       + (f" {collapse_calibration_note}" if collapse_calibration_note else ""))

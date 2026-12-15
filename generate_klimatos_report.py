@@ -2,12 +2,12 @@
 generate_klimatos_report.py -- Klimatos.ClimateShift event report generator
 (rev1, 2026-08-27)
 
-Genereert een vast, feitelijk rapport uit de uitkomst van een Klimatos-run
+Genereert een vast modelrapport uit de uitkomst van een Klimatos-run
 (Klimatos_ClimateShift.main()'s eigen resultaat-DataFrames -- dezelfde
 DataFrames die save_results() al naar Excel schrijft). Zelfde doel en
 dezelfde stijlregels als generate_event_report.py (het HESTIA-rapport):
 organisaties en hulpverlening kunnen zelf conclusies trekken uit de cijfers
--- dit rapport bevat daarom uitsluitend feitelijke, door het model
+-- dit rapport bevat daarom uitsluitend door het model
 berekende waarden en hun herkomst, geen aanbevelingen, adviezen of
 interpretatie van wat er "zou moeten" gebeuren.
 
@@ -116,7 +116,7 @@ def generate_klimatos_report(event_name: str,
                               documented_reference: str = None,
                               plot_paths: list = None) -> str:
     """
-    Genereer een vast, feitelijk rapport uit een Klimatos-klimaattrendrun en
+    Genereer een vast modelrapport uit een Klimatos-klimaattrendrun en
     schrijf het weg als Markdown.
 
     Parameters
@@ -189,11 +189,14 @@ def generate_klimatos_report(event_name: str,
          f"*Automatically generated on {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} "
       f"by generate_klimatos_report.py (HESTIA-PYROX suite).*"))
     A("")
-    A(vt("**Dit rapport bevat uitsluitend feitelijke, door het model berekende "
-      "waarden en hun herkomst. Er zijn geen aanbevelingen of adviezen "
-      "toegevoegd.**",
-         "**This report contains only factual values calculated by the model "
-      "and their provenance. No recommendations or advice "
+    # [2026-12-15] "feitelijk" beloofde meer zekerheid dan een model kan geven (besluit auteur)
+    A(vt("**Dit rapport bevat modelberekeningen, geen metingen. De getallen zijn "
+      "schattingen met een ruime onzekerheid: gebruik ze om situaties met elkaar "
+      "te vergelijken, niet als voorspelling van werkelijke aantallen. Er zijn "
+      "geen aanbevelingen of adviezen toegevoegd.**",
+         "**This report contains model calculations, not measurements. The numbers "
+      "are estimates with a wide uncertainty: use them to compare situations, "
+      "not as a prediction of actual numbers. No recommendations or advice "
       "have been added.**"))
     A("")
     A("---")

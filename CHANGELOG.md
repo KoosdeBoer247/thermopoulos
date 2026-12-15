@@ -8,6 +8,16 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-15] Reports: "model report" instead of "fact report"
+
+Author's decision. The word "feitenrapport" and the line "bevat uitsluitend
+feitelijke, door het model berekende waarden" suggested a certainty and accuracy
+the model cannot deliver. The badge now reads MODELRAPPORT, and the opening line
+of the HESTIA, PYROX and Klimatos reports says plainly that these are model
+calculations, not measurements, with a wide uncertainty, meant for comparing
+situations and not as a prediction of actual numbers. The advisory report refers
+to "modelrapporten". No calculations changed.
+
 ## [2026-12-14b] Charts and report texts in plain Dutch
 
 - All HESTIA charts (population, individual, pediatric) now have Dutch titles,

@@ -26,7 +26,7 @@ or 'npm install' is needed. The original Node/docx-js renderer
 (build_report_docx.js) is kept and can be chosen with the environment
 variable THERMOPOULOS_DOCX_ENGINE=node.
 
-report_kind is "facts" (steady blue-teal palette, "FEITENRAPPORT" badge) or
+report_kind is "facts" (steady blue-teal palette, "MODELRAPPORT" badge) or
 "advisory" (distinct amber palette, "ADVIESRAPPORT" badge) -- matching, in
 visual form, the same facts-vs-recommendation distinction the Markdown
 reports already make in their own opening disclaimer line.
@@ -197,7 +197,7 @@ def parse_markdown_report(md_text: str) -> dict:
 # facts-vs-advisory distinction already made in the Markdown disclaimer line.
 THEMES = {
     "facts": {
-        "badge": vt("FEITENRAPPORT", "FACT REPORT"),
+        "badge": vt("MODELRAPPORT", "MODEL REPORT"),
         "accent": "1F5C7A",       # steady blue-teal
         "accent_light": "DCEBF0",
         "badge_text": "FFFFFF",
