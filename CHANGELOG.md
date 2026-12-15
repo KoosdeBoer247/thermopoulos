@@ -8,6 +8,36 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-15d] Sampling margin of the key figure, and larger default runs
+
+Author's decision, after a six-seed test showed that the key figure is not
+steady at n=1000. Dam tot Damloop at 14:00, seeds 42–47, 1000 participants:
+expected heat strokes per 1000 came out as 2.05 / 1.85 / 1.71 / 0.88 / 2.17 /
+2.17 before the body-size fix and 1.63 / 1.54 / 0.56 / 0.97 / 2.17 / 1.26
+after it — a factor 2.5 and 3.9 between lowest and highest. The body-size fix
+(2026-12-15c) did reduce the concentration (highest participant's share of the
+summed probability 31% → 25% on average, highest individual chance 57% → 36%,
+bootstrap spread within one population 39% → 24%), but the spread across seeds
+is unchanged in absolute terms (sd 0.49 → 0.56 per 1000, six seeds): at this
+population size one or two expected cases simply cannot be a steady number.
+
+- `run_monte_carlo_adult` now also reports, per endpoint in
+  `stats['endpoints_per_1000']`, a bootstrap over the participants of that run
+  (`BOOTSTRAP_N` = 2000 resamples, fixed `BOOTSTRAP_SEED`): `steek_lo`,
+  `steek_hi` (90%), `steek_sd` and `n_deelnemers`. This is a different kind of
+  uncertainty from the lo/hi range (a fixed ±0.5 log-odds sensitivity of the
+  calibration) and is reported beside it, never merged with it.
+- Event report: a column "Steekproefmarge (90%)" in the key-figure table, a
+  paragraph "Hoeveel deelnemers?" that says what the margin belongs to, and a
+  warning when the run has fewer than `STEEKPROEF_MIN_N` (4000) participants.
+- Population window: the margin is on the tiles, the plain explanation says it
+  is separate from the range, and the same warning appears below 4000.
+- Default participant numbers raised (`SNEL_N` 100 → 1000, `VOLLEDIG_N` 1000 →
+  5000), so a full run matches the calibration population size. Required
+  sampling precision for the key figure, by bootstrap: 1000 participants ±24%,
+  4000 ±12%, 16000 ±6%.
+- `test_cv_ceiling.py`, `test_plausibility_2026_10_14.py` extended.
+
 ## [2026-12-15c] Body size and VO2max: fat-free-mass scaling and a BMI-fitness link
 
 Author's decision, after the independent review asked why one simulated

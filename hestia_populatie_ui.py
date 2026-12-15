@@ -26,8 +26,8 @@ roept alleen bestaande functies aan, in dezelfde volgorde als run_hestia.py
 
 Uitvoering
 ----------
-* Live (bij elke wijziging): een snelle schatting met n = 100 (hestia_bridge.QUICK_N).
-  Knop 'Volledige run': hetzelfde met het grotere aantal (standaard 1000).
+* Live (bij elke wijziging): een snelle schatting met n = SNEL_N (1000).
+  Knop 'Volledige run': hetzelfde met VOLLEDIG_N (5000). [2026-12-15 verhoogd]
 * De deelnemers worden parallel over alle kernen verdeeld; de banden worden
   bijgewerkt zodra er deelnemers klaar zijn. Omdat worker_monte_carlo_adult()
   elke deelnemer zelf zaait uit zijn eigen profiel, is het resultaat
@@ -70,6 +70,13 @@ import numpy as np
 import pandas as pd
 
 from hestia_loper_ui import HIER, Weer, WeerBron, _opwarmen, _suite, _vervang, _werker_init
+
+# [2026-12-15, auteursbesluit] Standaardaantallen van het venster. Bij 1000
+# deelnemers is de steekproefmarge van het kerncijfer groot: zes seeds op de
+# Dam tot Damloop om 14:00 gaven 0,56 tot 2,17 hitteberoertes per 1000. De
+# volledige run gebruikt daarom hetzelfde aantal als de kalibratie (5000).
+SNEL_N     = 1000
+VOLLEDIG_N = 5000
 
 # =============================================================================
 # 1. WERKPROCES
@@ -642,8 +649,10 @@ def _start_ui(na_start=None):
                              "more participants = smaller sampling margin, but slower."))
             self._keuze(r, "eindpunt", vt("Eindpunt collapsrisico", "Collapse-risk endpoint"), list(EP_TXT.values()), EP_TXT["ehs"],
                         breed=38)
-            self._tekst(r, "n_snel", vt("Live (snel): deelnemers", "Live (quick): participants"), str(hb.QUICK_N))
-            self._tekst(r, "n_vol", vt("Volledige run: deelnemers", "Full run: participants"), "1000", herreken=False)
+            # [2026-12-15] standaard omhoog (auteursbesluit): bij 1000 deelnemers is de
+            # steekproefmarge van het kerncijfer groot (6 seeds DtD 14:00: 0,56-2,17 per 1000)
+            self._tekst(r, "n_snel", vt("Live (snel): deelnemers", "Live (quick): participants"), str(SNEL_N))
+            self._tekst(r, "n_vol", vt("Volledige run: deelnemers", "Full run: participants"), str(VOLLEDIG_N), herreken=False)
             self._tekst(r, "seed", "Seed", "42")
             rij = ttk.Frame(r)
             rij.pack(fill="x", pady=4)
@@ -1214,7 +1223,11 @@ def _start_ui(na_start=None):
                 else:
                     waarde = vt(f"{nl(x['per_1000'], 1)} per 1000", f"{nl(x['per_1000'], 1)} per 1000")
                     sub = (vt(f"bandbreedte {nl(x['lo'], 1)}–{nl(x['hi'], 1)}; ", f"range {nl(x['lo'], 1)}–{nl(x['hi'], 1)}; ")
-                           if x["lo"] is not None else "") + x["afgesteld"]
+                           if x["lo"] is not None else "")
+                    if x.get("steek_lo") is not None and np.isfinite(x["steek_lo"]):   # [2026-12-15]
+                        sub += vt(f"steekproefmarge {nl(x['steek_lo'], 1)}–{nl(x['steek_hi'], 1)}; ",
+                                  f"sampling margin {nl(x['steek_lo'], 1)}–{nl(x['steek_hi'], 1)}; ")
+                    sub += x["afgesteld"]
                 items.append(dict(titel=x["naam"], waarde=waarde, sub=sub, kleur=kleur_ep.get(x["sleutel"])))
             items.append(dict(titel=vt("Piek-T_rect", "Peak T_rect"), waarde=f"{nl(s['peak_t_rect_mean'], 1)} °C",
                               sub=vt(f"gemiddeld; warmste 5%: {nl(pk, 1)} °C", f"mean; hottest 5%: {nl(pk, 1)} °C"),
@@ -1238,6 +1251,19 @@ def _start_ui(na_start=None):
                            "calibration. These are model expectations, not counts of patients. Heat exhaustion (EHE) "
                            "has no calibration of its own yet; first-aid contact comes closest but also counts other "
                            "incidents. The raw model counts are in the text below (for model checking)."))
+            # [2026-12-15] steekproefmarge: het kerncijfer hangt aan enkele zwaarst
+            # belaste deelnemers en verschuift met het aantal deelnemers
+            uitleg += vt(" De steekproefmarge geldt bij dit aantal deelnemers en staat los van de bandbreedte: "
+                         "meer deelnemers maken de marge kleiner, niet de bandbreedte.",
+                         " The sampling margin belongs to this number of participants and is separate from the "
+                         "range: more participants make the margin smaller, not the range.")
+            if n < getattr(hm, "STEEKPROEF_MIN_N", 4000):
+                uitleg += vt(f" LET OP: met {n} deelnemers is die marge groot. Gebruik het kerncijfer dan niet "
+                             f"als los getal; vergelijk scenario's, of draai met minstens "
+                             f"{getattr(hm, 'STEEKPROEF_MIN_N', 4000)} deelnemers.",
+                             f" NOTE: with {n} participants that margin is wide. Do not use the key figure as a "
+                             f"standalone number; compare scenarios, or run with at least "
+                             f"{getattr(hm, 'STEEKPROEF_MIN_N', 4000)} participants.")
             self.tegels.zet(items, uitleg)
             nu = pd.Timestamp.now(tz=t.start_aware.tz)
             hist = t.start_aware < nu

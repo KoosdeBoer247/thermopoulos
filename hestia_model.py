@@ -1183,6 +1183,16 @@ USE_DURATION_INTENSITY_CEILING = True
 #   general population, estimated VO2max). The rho values below were tuned
 #   on generated populations to reach that target (see CHANGELOG).
 #   Weaker evidence than step 1: author's assumption.
+# [2026-12-15] Bootstrap over the participants of a run, for the sampling
+# spread of the calibrated expectations (stats['endpoints_per_1000']).
+# A fixed seed keeps the reported interval reproducible for one run.
+BOOTSTRAP_N            = 2000
+BOOTSTRAP_SEED         = 12345
+# Below this many participants the key figure is too unsteady to quote on its
+# own; the window and the report say so (author's decision, measured on the
+# Dam tot Damloop at 14:00: 6 seeds at n=1000 gave 0.56-2.17 per 1000).
+STEEKPROEF_MIN_N       = 4000
+
 BODY_SIZE_VO2          = True
 VO2_FFM_EXPONENT       = 0.90
 BODY_SIZE_REF          = {"male": (1.78, 23.0), "female": (1.65, 21.5)}   # (height m, BMI)
@@ -5935,7 +5945,27 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
             for _ic in (_ep['intercept_kal'], _ep['intercept_kal'] - 0.5, _ep['intercept_kal'] + 0.5):
                 _p = 1.0 / (1.0 + np.exp(-(_ic + z_zonder_intercept)))
                 _vals.append(float(np.nanmean(_p)) * 1000.0)
+            # [2026-12-15] Sampling spread: this is a finite draw of
+            # participants, and a handful of extreme ones carry most of the
+            # expectation, so the key figure moves from one seed to the next.
+            # Bootstrap over the participants of THIS run (BOOTSTRAP_N
+            # resamples with replacement) gives the 90% interval that belongs
+            # to the population size used. It is a different kind of
+            # uncertainty from the lo/hi band above (a fixed +/- 0.5 log-odds
+            # sensitivity of the calibration), so it is reported separately.
+            _p0 = 1.0 / (1.0 + np.exp(-(_ep['intercept_kal'] + z_zonder_intercept)))
+            _p0 = np.asarray(_p0, dtype=float)
+            _p0 = _p0[np.isfinite(_p0)]
+            if _p0.size:
+                _rng = np.random.default_rng(BOOTSTRAP_SEED)
+                _bs = _rng.choice(_p0, size=(BOOTSTRAP_N, _p0.size), replace=True).mean(axis=1) * 1000.0
+                _s_lo, _s_hi = (float(np.percentile(_bs, 5)), float(np.percentile(_bs, 95)))
+                _s_sd = float(_bs.std())
+            else:
+                _s_lo = _s_hi = _s_sd = float('nan')
             _per_ep[_k] = {'per_1000': _vals[0], 'lo': _vals[1], 'hi': _vals[2],
+                           'steek_lo': _s_lo, 'steek_hi': _s_hi, 'steek_sd': _s_sd,
+                           'n_deelnemers': int(_p0.size),
                            'p_obs_per_1000': float(_ep['p_obs']) * 1000.0,
                            'label': _ep.get('label', _k), 'source': _ep.get('source', ''),
                            'status': _ep.get('status', '')}

@@ -173,7 +173,13 @@ def gekalibreerde_eindpunten(stats: dict) -> list:
             continue
         e = ep[k]
         naam, afgesteld, betekenis = tekst[k]
+        # [2026-12-15] steekproefmarge erbij: tweede, andere soort onzekerheid
+        _sl, _sh = e.get("steek_lo"), e.get("steek_hi")
+        _steek = (vt(f"{_sig(_sl)}–{_sig(_sh)}", f"{_sig(_sl)}–{_sig(_sh)}")
+                  if _sl is not None and _sh is not None and np.isfinite(_sl) and np.isfinite(_sh) else None)
         rijen.append({"sleutel": k, "naam": naam, "per_1000": e["per_1000"], "lo": e["lo"], "hi": e["hi"],
+                      "steek_lo": _sl, "steek_hi": _sh, "steek": _steek,
+                      "n_deelnemers": e.get("n_deelnemers"),
                       "waarde": vt(f"{_sig(e['per_1000'])} (bandbreedte {_sig(e['lo'])}–{_sig(e['hi'])})",
                                    f"{_sig(e['per_1000'])} (range {_sig(e['lo'])}–{_sig(e['hi'])})"),
                       "afgesteld": afgesteld, "betekenis": betekenis, "bron": e.get("source", "")})
@@ -185,7 +191,7 @@ def gekalibreerde_eindpunten(stats: dict) -> list:
         w = _sig(pk)
     if pk is not None or stats.get("eac_buiten_bereik"):
         rijen.append({"sleutel": "eac", "naam": vt("Flauwvallen na de finish (EAC)", "Collapse after the finish (EAC)"),
-                      "per_1000": pk, "lo": None, "hi": None, "waarde": w,
+                      "per_1000": pk, "lo": None, "hi": None, "steek": None, "waarde": w,
                       "afgesteld": vt("Dam tot Damloop, 1,5 per 1.000 (Naidoo 2022)",
                                       "Dam tot Damloop, 1.5 per 1,000 (Naidoo 2022)"),
                       "betekenis": vt("vooral door staan na de finish; meestal snel herstel bij liggen",
@@ -338,11 +344,22 @@ def generate_report(event_name: str,
     A("")
     _rijen = gekalibreerde_eindpunten(stats)
     if _rijen:
-        A(vt("| Uitkomst | Verwacht per 1.000 | Wat het is | Afgesteld op |",
-             "| Outcome | Expected per 1,000 | What it is | Calibrated on |"))
-        A("|---|---|---|---|")
-        for _r in _rijen:
-            A(f"| {_r['naam']} | {_r['waarde']} | {_r['betekenis']} | {_r['afgesteld']} |")
+        # [2026-12-15] kolom met de steekproefmarge: het kerncijfer hangt sterk
+        # aan enkele zwaarst belaste deelnemers, en verschuift daardoor met het
+        # aantal gesimuleerde deelnemers (zie de alinea 'Hoe zeker is dit?').
+        _heeft_steek = any(_r.get("steek") for _r in _rijen)
+        if _heeft_steek:
+            A(vt("| Uitkomst | Verwacht per 1.000 | Steekproefmarge (90%) | Wat het is | Afgesteld op |",
+                 "| Outcome | Expected per 1,000 | Sampling margin (90%) | What it is | Calibrated on |"))
+            A("|---|---|---|---|---|")
+            for _r in _rijen:
+                A(f"| {_r['naam']} | {_r['waarde']} | {_r.get('steek') or NB} | {_r['betekenis']} | {_r['afgesteld']} |")
+        else:
+            A(vt("| Uitkomst | Verwacht per 1.000 | Wat het is | Afgesteld op |",
+                 "| Outcome | Expected per 1,000 | What it is | Calibrated on |"))
+            A("|---|---|---|---|")
+            for _r in _rijen:
+                A(f"| {_r['naam']} | {_r['waarde']} | {_r['betekenis']} | {_r['afgesteld']} |")
         A("")
         A(vt("Het model rekent per gesimuleerde deelnemer hoe warm het lichaam wordt, hoeveel het hart nog kan "
              "leveren en hoeveel vocht er verloren gaat. Elke uitkomst in de tabel is daarna afgesteld op één "
@@ -365,6 +382,28 @@ def generate_report(event_name: str,
              "share of first-aid contacts. Heat exhaustion (EHE) has no calibration of its own yet. The numbers "
              "are most reliable for comparing scenarios (day against day, start time against start time)."))
         A("")
+        # [2026-12-15] steekproefmarge in woorden, plus waarschuwing bij een kleine run
+        _nd = next((_r.get("n_deelnemers") for _r in _rijen if _r.get("n_deelnemers")), None)
+        if _heeft_steek and _nd:
+            A(vt(f"**Hoeveel deelnemers?** Deze run simuleert {duizend(_nd)} deelnemers. Het verwachte aantal "
+                 f"komt vooral van de zwaarst belaste deelnemers, en juist die zijn er weinig. Trek je opnieuw "
+                 f"een even grote groep, dan ligt de uitkomst met 90% kans binnen de steekproefmarge in de tabel. "
+                 f"Die marge staat los van de bandbreedte: de bandbreedte hoort bij de afstemming, de marge bij "
+                 f"het aantal deelnemers. Meer deelnemers maken de marge kleiner, niet de bandbreedte.",
+                 f"**How many participants?** This run simulates {duizend(_nd)} participants. The expected number "
+                 f"comes mostly from the most heavily loaded participants, and there are few of those. Draw a new "
+                 f"group of the same size and the outcome falls within the sampling margin in the table with 90% "
+                 f"probability. That margin is separate from the range: the range belongs to the calibration, the "
+                 f"margin to the number of participants. More participants make the margin smaller, not the range."))
+            A("")
+            if _nd < getattr(hestia, "STEEKPROEF_MIN_N", 4000):
+                A(vt(f"> **Let op:** met {duizend(_nd)} deelnemers is de steekproefmarge groot. Gebruik dit "
+                     f"kerncijfer dan niet als los getal; vergelijk scenario's, of draai de run met minstens "
+                     f"{duizend(getattr(hestia, 'STEEKPROEF_MIN_N', 4000))} deelnemers.",
+                     f"> **Note:** with {duizend(_nd)} participants the sampling margin is wide. Do not use this "
+                     f"key figure as a standalone number; compare scenarios, or run with at least "
+                     f"{duizend(getattr(hestia, 'STEEKPROEF_MIN_N', 4000))} participants."))
+                A("")
         import re as _re0
         _jaar = set(_re0.findall(r"\b(?:19|20)\d{2}\b", str(start_time)))
         _zelf = [_r["naam"] for _r in _rijen

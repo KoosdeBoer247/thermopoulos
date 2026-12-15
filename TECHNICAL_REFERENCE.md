@@ -2341,6 +2341,27 @@ Switch: `PACE_FITNESS_ABSOLUTE` (False = previous behaviour). The Boston
 fixed-pace calibration population (ehs) does not use this path. Tested in
 `test_plausibility_2026_10_14.py`.
 
+#### 4.6.2b Sampling margin of the key figure [2026-12-15, author's decision]
+
+The calibrated expectation per 1000 comes mostly from the few most heavily
+loaded participants, so it moves with the draw. Measured on the Dam tot
+Damloop at 14:00, six seeds of 1000 participants: 0.56 to 2.17 heat strokes
+per 1000 (sd 0.56). `run_monte_carlo_adult` therefore bootstraps over the
+participants of the run (`BOOTSTRAP_N` = 2000 resamples with replacement,
+fixed `BOOTSTRAP_SEED` so one run gives one reproducible interval) and stores
+per endpoint `steek_lo`, `steek_hi` (5th and 95th percentile), `steek_sd` and
+`n_deelnemers` in `stats['endpoints_per_1000']`.
+
+This is a different quantity from the `lo`/`hi` range, which is the fixed
+intercept ±0.5 log-odds sensitivity of the calibration. The report and the
+window show them side by side and never add them together: more participants
+shrink the sampling margin, not the range. Required population size (bootstrap
+on the Dam tot Damloop run, 14:00): 1000 participants ±24%, 4000 ±12%, 16000
+±6%. Below `STEEKPROEF_MIN_N` (4000) the report and the window warn that the
+key figure should not be quoted on its own.
+
+---
+
 #### 4.6.2a Body size and VO2max (runners) [2026-12-15, author's decision]
 
 Until 2026-12-15 relative VO2max (mL/kg/min) was drawn independently of

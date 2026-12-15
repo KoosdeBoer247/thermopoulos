@@ -160,10 +160,13 @@ check("no stale 'sectie 10' references to the criteria", "uit sectie 10" not in 
 
 # [2026-12-14] new layout: calibrated endpoints as key figure, raw counts in appendix B1
 stats2 = dict(stats)
-stats2["endpoints_per_1000"] = {
-    "ehs": {"per_1000": 2.0, "lo": 1.4, "hi": 2.9, "source": "Breslow 2021"},
-    "hospitalisation": {"per_1000": 2.7, "lo": 1.9, "hi": 3.8, "source": "GHOR (Dam tot Damloop 2024)"},
-    "first_aid": {"per_1000": 6.9, "lo": 5.0, "hi": 9.5, "source": "GHOR (Dam tot Damloop 2024)"}}
+stats2["endpoints_per_1000"] = {   # [2026-12-15] steek_* = bootstrap-steekproefmarge
+    "ehs": {"per_1000": 2.0, "lo": 1.4, "hi": 2.9, "source": "Breslow 2021",
+            "steek_lo": 1.1, "steek_hi": 3.2, "steek_sd": 0.6, "n_deelnemers": 1000},
+    "hospitalisation": {"per_1000": 2.7, "lo": 1.9, "hi": 3.8, "source": "GHOR (Dam tot Damloop 2024)",
+            "steek_lo": 1.6, "steek_hi": 4.1, "steek_sd": 0.8, "n_deelnemers": 1000},
+    "first_aid": {"per_1000": 6.9, "lo": 5.0, "hi": 9.5, "source": "GHOR (Dam tot Damloop 2024)",
+            "steek_lo": 4.6, "steek_hi": 9.8, "steek_sd": 1.6, "n_deelnemers": 1000}}
 stats2["eac_per_1000"] = 1.4
 txt2 = R.generate_report("Test", _D(), stats2, df, "2024-09-22 14:00", 2.5, "test", n,
                          _REPORT_PATH, sample_pace=True, event_dist_km=16.1)
@@ -177,6 +180,13 @@ check("charts are section 6 of the main text", "## 6. Grafieken" in txt2)
 check("no stale references to old section numbers 7-12",
       not any(f"sectie {k}" in txt2 for k in ("7", "8", "9", "10", "11", "12")))
 check("appendix after the main text", txt2.index("## Technische bijlage") > txt2.index("## 6. Grafieken"))
+check("sampling margin column in the key figure",
+      "Steekproefmarge (90%)" in txt2 and "| 1,1–3,2 |" in txt2)
+check("sampling margin explained apart from the range", "Hoeveel deelnemers?" in txt2
+      and "staat los van de bandbreedte" in txt2)
+check("warning below the minimum population (n=1000)",
+      "**Let op:**" in txt2 and "is de steekproefmarge groot" in txt2)
+check("no sampling margin column without the data", "Steekproefmarge (90%)" not in txt)
 
 print("\nBody size and VO2max (2026-12-15, TECHNICAL_REFERENCE 4.6.2a; DtD, n=3000, seed 11)")
 _pop = H.generate_base_population(3000, 0.5, 0.6, random_seed=11, sample_pace=True, event_dist_km=16.1)
