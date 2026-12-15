@@ -152,7 +152,7 @@ def plot_adult_results(results, stats, city_name, start_time, duration_hours):
     ax3.legend(loc='upper left')
 
     ax5 = axs[1, 1]
-    ax5.plot(times_dt, stats['percent_stopped'],    color='black',     linestyle='--', label=vt('% gestopt', '% stopped'))
+    # [2026-12-15] lijn '% gestopt' weggelaten (besluit auteur), zie generate_event_report.py
     ax5.plot(times_dt, stats['percent_first_aid'],       color='magenta',   linestyle='--', label=vt('% met screeningsvlag (ruime signalering, geen EHBO-voorspelling)', '% with screening flag (wide signal, no first-aid forecast)'))
     ax5.plot(times_dt, stats['percent_unliveable'], color='darkviolet',linewidth=2.5,  label=vt('% in niet vol te houden toestand', '% in an unsustainable state'))
     ax5.fill_between(times_dt, 0, stats['percent_unliveable'], color='darkviolet', alpha=0.2)

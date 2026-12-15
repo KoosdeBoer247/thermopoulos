@@ -153,6 +153,7 @@ check("screening flag named correctly, no 'EHBO-contact' row",
       "Ruime screeningsvlag" in txt and "met EHBO-contact" not in txt)
 check("finish time never shows ':60'", ":60" not in txt)
 check("no 'Klinische drempel' label", "Klinische drempel" not in txt)
+check("no stopped-share row (author 2026-12-15)", "Gestopt wegens" not in txt and "stopped (RPE" not in txt)
 check("no NSAID share row for the tail group", "NSAID-gebruik in deze groep" not in txt)
 check("no stale 'sectie 10' references to the criteria", "uit sectie 10" not in txt
       and "criterium in sectie 10" not in txt)

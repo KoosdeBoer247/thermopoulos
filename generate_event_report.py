@@ -617,11 +617,8 @@ def generate_report(event_name: str,
               f"{getal(_pr.median(), 1)}% / {getal(_pr.quantile(.95), 1)}% |"))
     else:
         A(vt(f"| Gemiddelde kern-temperatuur (T_rect), laatste tijdstap | {_fmt(stats.get('mean_t_rect'), 2, ' °C')} |", f"| Mean core temperature (T_rect), last time step | {_fmt(stats.get('mean_t_rect'), 2, ' °C')} |"))
-    _stopped = stats.get('percent_stopped')
-    _stopped_max = (float(np.nanmax(np.asarray(_stopped, dtype=float)))
-                    if _stopped is not None and np.size(_stopped) and not np.all(np.isnan(np.asarray(_stopped, dtype=float)))
-                    else None)
-    A(vt(f"| Gestopt wegens uitputting, hoogste aandeel over de tijd | {_fmt(_stopped_max, 1, '%')} |", f"| % participants stopped (RPE threshold), highest value over time | {_fmt(_stopped_max, 1, '%')} |"))
+    # [2026-12-15] rij 'gestopt wegens uitputting' verwijderd (besluit auteur): het stopmodel kan bij
+    # trainingsfactor > ~0,17 niet afgaan (Borg-maximum 20*(1-0,15*tf) < drempel 19,5), dus het getal misleidt.
     # [2026-10-14] 'percent_ehbo' never existed in stats (always "n.b."),
     # while plot 1 showed a "% First Aid" curve up to ~80%. That curve is
     # hestia_model's broad screening flag (T_rect>=40.5 OR water loss>=2%

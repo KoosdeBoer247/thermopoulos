@@ -8,6 +8,20 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-15b] Event report: stopped share removed
+
+Author's decision. The report row "Gestopt wegens uitputting" always showed 0%.
+Cause: in the heart-rate based Borg path the training modifier scales the whole
+6–20 value, so a person's maximum is 20 x (1 - 0.15 x training factor); at
+training factor 0.5 that is 18.5, below the stop threshold of 19.5. Above a
+training factor of about 0.17 nobody can stop. A test run without the modifier
+(300 participants, DtD 2024 at 14:00) gave 14% stopped and an EHS expectation
+of 0.25 instead of 2.05 per 1000, so changing the stop model shifts the
+calibration and needs a reference (actual dropouts). Until then the row is removed
+from the report and the "% gestopt" line from plot 1. The model itself is unchanged;
+the population window keeps its existing warning and the CSV export keeps the value
+for model checks.
+
 ## [2026-12-15] Reports: "model report" instead of "fact report"
 
 Author's decision. The word "feitenrapport" and the line "bevat uitsluitend
