@@ -35,6 +35,21 @@ import hestia_model as hestia
 from taal import vt   # [2026-12-14] grafieken tweetalig, Nederlands standaard
 
 
+def _ep_kort(stats) -> str:
+    """[2026-12-15] Alleen de uitkomst, voor assen en titels: 'hitteberoerte'.
+    Zonder dit staat er alleen 'berekende kans' en weet een buitenstaander niet
+    waar de kans over gaat (auteursbesluit)."""
+    if isinstance(stats, pd.DataFrame):          # uit de kolom collapse_endpoint
+        _k = (str(stats['collapse_endpoint'].iloc[0])
+              if 'collapse_endpoint' in stats.columns and len(stats) else "")
+    else:
+        _k = (stats or {}).get("active_endpoint", "")
+    return {"ehs": vt("hitteberoerte", "heat stroke"),
+            "hospitalisation": vt("ziekenhuisopname", "hospital admission"),
+            "first_aid": vt("EHBO-contact", "first-aid contact")}.get(
+        _k, vt("het gekozen eindpunt", "the chosen endpoint"))
+
+
 def _wie(row) -> str:
     """Legendalabel voor een deelnemer: '#12 (34 j, man)'."""
     g = {"male": vt("man", "male"), "female": vt("vrouw", "female")}.get(row['gender'], row['gender'])
@@ -120,17 +135,18 @@ def plot_collapse_risk_distribution(stats: Dict, title: str) -> Optional[plt.Fig
     ax.axvline(np.nanpercentile(p, 95), color='darkorange', linestyle='--', linewidth=2,
                label=vt(f"95% van de deelnemers lager dan {np.nanpercentile(p, 95):.2f}%".replace('.', ','),
                         f"95% of participants below {np.nanpercentile(p, 95):.2f}%"))
-    ax.set_xlabel(vt("berekende kans per deelnemer (%, logaritmische schaal)", "calculated probability per participant (%, log scale)"))
+    ax.set_xlabel(vt(f"berekende kans op {_ep_kort(stats)} per deelnemer (%, logaritmische schaal)",
+                     f"calculated probability of {_ep_kort(stats)} per participant (%, log scale)"))
     ax.set_ylabel(vt("aantal deelnemers (logaritmisch)", "number of participants (log)"))
-    ep_label = {"ehs": vt("afgesteld op hitteberoerte, Boston-marathon (Breslow 2021)",
-                          "calibrated on heat stroke, Boston Marathon (Breslow 2021)"),
-                "hospitalisation": vt("afgesteld op ziekenhuisopname, Dam tot Damloop 2024",
-                                      "calibrated on hospital admission, Dam tot Damloop 2024"),
-                "first_aid": vt("afgesteld op EHBO-contact, Dam tot Damloop 2024",
-                                "calibrated on first-aid contact, Dam tot Damloop 2024")}.get(
+    ep_label = {"ehs": vt("afgesteld op de Boston-marathon (Breslow 2021)",
+                          "calibrated on the Boston Marathon (Breslow 2021)"),
+                "hospitalisation": vt("afgesteld op de Dam tot Damloop 2024",
+                                      "calibrated on the Dam tot Damloop 2024"),
+                "first_aid": vt("afgesteld op de Dam tot Damloop 2024",
+                                "calibrated on the Dam tot Damloop 2024")}.get(
         stats.get('active_endpoint', ''), stats.get('active_endpoint_label', ''))
-    ax.set_title(vt(f"Verdeling van de berekende kans per deelnemer — {title}",
-                    f"Distribution of the calculated probability per participant — {title}")
+    ax.set_title(vt(f"Verdeling van de berekende kans op {_ep_kort(stats)} per deelnemer — {title}",
+                    f"Distribution of the calculated probability of {_ep_kort(stats)} per participant — {title}")
                  + (f"\n({ep_label})" if ep_label else ""))
     ax.legend()
     ax.grid(True, alpha=0.3)
@@ -203,7 +219,7 @@ def plot_conjunctive_risk_scatter(results_df: pd.DataFrame, title: str) -> plt.F
     ax.set_title(vt(f"Hoogste kerntemperatuur tegen laagste hartreserve, per deelnemer — {title}",
                     f"Highest core temperature against lowest cardiac reserve, per participant — {title}"))
     cbar = fig.colorbar(sc, ax=ax)
-    cbar.set_label(vt("berekende kans per deelnemer (%)", "calculated probability per participant (%)"))
+    cbar.set_label(vt(f"berekende kans op {_ep_kort(results_df)} (%)", f"calculated probability of {_ep_kort(results_df)} (%)"))
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
     return fig
@@ -220,8 +236,9 @@ def plot_age_vs_collapse_risk(results_df: pd.DataFrame, title: str) -> plt.Figur
                    alpha=0.7, label={"male": vt("man", "male"), "female": vt("vrouw", "female")}[gender],
                    s=50, edgecolor='black', linewidth=0.3)
     ax.set_xlabel(vt("leeftijd (jaar)", "age (years)"))
-    ax.set_ylabel(vt("berekende kans per deelnemer (%)", "calculated probability per participant (%)"))
-    ax.set_title(vt(f"Berekende kans per deelnemer naar leeftijd — {title}", f"Calculated probability per participant by age — {title}"))
+    ax.set_ylabel(vt(f"berekende kans op {_ep_kort(results_df)} (%)", f"calculated probability of {_ep_kort(results_df)} (%)"))
+    ax.set_title(vt(f"Berekende kans op {_ep_kort(results_df)} naar leeftijd — {title}",
+                    f"Calculated probability of {_ep_kort(results_df)} by age — {title}"))
     ax.legend()
     ax.grid(True, alpha=0.3)
     fig.tight_layout()

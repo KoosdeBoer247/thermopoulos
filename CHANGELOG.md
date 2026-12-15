@@ -8,6 +8,18 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-15e] Section 5 and the risk charts say which outcome the probability is about
+
+Author's decision: an outsider could not see what "berekende kans" was a
+probability of. Section 5 now names the chosen endpoint in its heading
+("Berekende kans op hitteberoerte, per deelnemer"), in the opening sentence,
+and in every row of the table ("Gemiddelde kans op een hitteberoerte"). It
+closes with what such a number means in people: a probability of 0.2% is two
+expected cases in 1000 such participants, and says little about one person.
+The same name now appears on the axes, colour bar and titles of the risk
+charts (4, 5 and 6); charts 5 and 6 read it from the `collapse_endpoint`
+column, which they already carried. No numbers changed.
+
 ## [2026-12-15d] Sampling margin of the key figure, and larger default runs
 
 Author's decision, after a six-seed test showed that the key figure is not

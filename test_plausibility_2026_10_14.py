@@ -187,6 +187,15 @@ check("sampling margin explained apart from the range", "Hoeveel deelnemers?" in
 check("warning below the minimum population (n=1000)",
       "**Let op:**" in txt2 and "is de steekproefmarge groot" in txt2)
 check("no sampling margin column without the data", "Steekproefmarge (90%)" not in txt)
+# [2026-12-15] sectie 5 moet zeggen waar de kans over gaat (auteursbesluit)
+stats3 = dict(stats2); stats3["active_endpoint"] = "ehs"
+txt3 = R.generate_report("Test", _D(), stats3, df, "2024-09-22 14:00", 2.5, "test", n,
+                         _REPORT_PATH, sample_pace=True, event_dist_km=16.1)
+check("section 5 names the outcome in its heading", "## 5. Berekende kans op hitteberoerte" in txt3)
+check("section 5 names the outcome in its rows",
+      "| Gemiddelde kans op een hitteberoerte |" in txt3
+      and "Verwacht aantal gevallen van hitteberoerte per 1.000 deelnemers" in txt3)
+check("section 5 explains what a probability means", "op 1.000 zulke deelnemers" in txt3)
 
 print("\nBody size and VO2max (2026-12-15, TECHNICAL_REFERENCE 4.6.2a; DtD, n=3000, seed 11)")
 _pop = H.generate_base_population(3000, 0.5, 0.6, random_seed=11, sample_pace=True, event_dist_km=16.1)

@@ -146,6 +146,16 @@ def _ep_naam(stats: dict) -> str:
         stats.get("active_endpoint", ""), stats.get("active_endpoint_label", ""))
 
 
+def _ep_kort(stats: dict) -> str:
+    """[2026-12-15] Alleen de uitkomst zelf, zonder bron: 'een hitteberoerte'.
+    Voor een buitenstaander moet in sectie 5 bij elke regel staan waar de kans
+    over gaat (auteursbesluit)."""
+    return {"ehs": vt("een hitteberoerte", "a heat stroke"),
+            "hospitalisation": vt("een ziekenhuisopname", "a hospital admission"),
+            "first_aid": vt("een EHBO-contact", "a first-aid contact")}.get(
+        stats.get("active_endpoint", ""), vt("deze uitkomst", "this outcome"))
+
+
 def gekalibreerde_eindpunten(stats: dict) -> list:
     """[2026-12-14] Kerncijfer (auteursbesluit): de gekalibreerde verwachting per
     1.000 deelnemers per eindpunt, met de bandbreedte (intercept +/- 0,5), in
@@ -710,17 +720,21 @@ def generate_report(event_name: str,
     A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 5. Berekende kans per deelnemer (gekalibreerd model)", "## 5. Collapse risk in detail (calibrated model)"))
+    _kort = _ep_kort(stats)              # [2026-12-15] 'een hitteberoerte'
+    _kort_z = _kort.split(" ", 1)[-1]    # zonder lidwoord: 'hitteberoerte'
+    A(vt(f"## 5. Berekende kans op {_kort_z}, per deelnemer (gekalibreerd model)",
+         "## 5. Collapse risk in detail (calibrated model)"))
     A("")
     # [2026-10-17] Make explicit that this is a model quantity, not a
     # diagnosis (external review 2026-10-17, point 4.1).
-    A(vt("De kans per deelnemer is een **berekende modelkans**, geen klinische diagnose. "
+    A(vt(f"Deze sectie gaat over één uitkomst: **de kans dat een deelnemer {_kort} krijgt**. Het kerncijfer "
+      f"vooraan telt die kansen bij elkaar op; hier staat hoe ze over de deelnemers verdeeld zijn. "
+      f"Wie zwaar belast is, heeft een hogere kans dan de rest, en dat verschil is groot.\n\n"
+      f"Het is een **berekende modelkans**, geen klinische diagnose. "
       "Ze volgt uit de kerntemperatuur, de hartreserve en het vochtverlies van "
       "elke gesimuleerde deelnemer, en is zo afgesteld dat het model onder de "
       "omstandigheden van het referentie-evenement het daar waargenomen aantal geeft. "
-      "De verwachtingen per eindpunt staan in het kerncijfer; hieronder de verdeling over de deelnemers "
-      "voor het eindpunt dat in het venster is gekozen. De drempelcriteria in bijlage B1 en B2 zijn "
-      "screeningscriteria, ook geen diagnose.",
+      "De drempelcriteria in bijlage B1 en B2 zijn screeningscriteria, ook geen diagnose.",
          "The collapse probability is a **calculated model probability**, not a clinical diagnosis. "
       "It follows from core temperature, cardiovascular reserve and fluid loss of "
       "each simulated participant, with an intercept calibrated so that "
@@ -734,10 +748,15 @@ def generate_report(event_name: str,
     A("|---|---|")
     # [2026-10-25] Rounded to 2 significant digits, with the calibration band.
     _lo, _hi = stats.get('p_collapse_mean_lo'), stats.get('p_collapse_mean_hi')
-    A(vt(f"| Gemiddelde kans per deelnemer | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |", f"| Mean individual collapse probability | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |"))
-    A(vt(f"| Kans per deelnemer, 95% van de deelnemers lager dan | {_sig(stats.get('p_collapse_p95'))} % |", f"| Collapse probability, P95 | {_sig(stats.get('p_collapse_p95'))} % |"))
-    A(vt(f"| Deelnemers met een kans boven 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |", f"| % participants with individual collapse probability > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |"))
-    A(vt(f"| Verwacht aantal per 1.000 deelnemers | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |", f"| Expected number per 1,000 participants | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |"))
+    A(vt(f"| Gemiddelde kans op {_kort} | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |", f"| Mean individual collapse probability | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 1.0, ' %')} |"))
+    A(vt(f"| Kans op {_kort}: 95% van de deelnemers lager dan | {_sig(stats.get('p_collapse_p95'))} % |", f"| Collapse probability, P95 | {_sig(stats.get('p_collapse_p95'))} % |"))
+    A(vt(f"| Deelnemers met een kans boven 50% op {_kort} | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |", f"| % participants with individual collapse probability > 50% | {_fmt(stats.get('pct_high_collapse_risk'), 1, '%')} |"))
+    A(vt(f"| Verwacht aantal gevallen van {_kort_z} per 1.000 deelnemers | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |", f"| Expected number per 1,000 participants | {_sig_band(stats.get('p_collapse_mean'), _lo, _hi, 10.0)} |"))
+    A("")
+    A(vt(f"Een kans van bijvoorbeeld 0,2% betekent: op 1.000 zulke deelnemers verwacht het model twee gevallen "
+      f"van {_kort_z}. Voor één persoon zegt het getal weinig; over een heel deelnemersveld wel.",
+         f"A probability of, say, 0.2% means: in 1,000 such participants the model expects two cases. For one "
+         f"person the number says little; across a whole field it does."))
     A("")
     A(vt(f"Gekozen eindpunt: {_ep_naam(stats)}. Deze absolute getallen zijn onzeker: elk eindpunt is gekalibreerd op één "
       "referentie-evenement. Gebruik ze vooral om scenario's onderling te "
@@ -1033,7 +1052,7 @@ def generate_report(event_name: str,
                       'Highest core temperature, perceived exertion and fluid loss per age group, for men and women separately. Shows whether certain groups come out structurally higher than the mean in section 3.')),
         ('plot3_', vt('De laagste hartreserve die elke deelnemer bereikte: hoeveel het hart op het zwaarste moment nog extra kon pompen. Oranje: onder 2 L/min is het krap. Rood: bij 0 zit het hart op zijn limiet; samen met een hete kern op hetzelfde moment is dat het criterium in bijlage B1.',
                       'The lowest cardiac reserve each participant reached: how much more the heart could still pump at the hardest moment. Orange: below 2 L/min it is tight. Red: at 0 the heart is at its limit; together with a hot core at the same moment that is the criterion in appendix B1.')),
-        ('plot4_', vt('Verdeling van de berekende kans per deelnemer (het gekalibreerde model uit sectie 5), op logaritmische schalen. Bij de meeste deelnemers is de kans heel klein; een kleine groep heeft een veel hogere kans en bepaalt grotendeels het gemiddelde.',
+        ('plot4_', vt('Verdeling van de berekende kans op het gekozen eindpunt per deelnemer (sectie 5), op logaritmische schalen. Bij de meeste deelnemers is de kans heel klein; een kleine groep heeft een veel hogere kans en bepaalt grotendeels het gemiddelde.',
                       'Distribution of the calculated probability per participant (the calibrated model of section 5), on logarithmic scales. For most participants the probability is very small; a small group has a much higher probability and largely sets the mean.')),
         ('plot5_', vt('Elke stip is één deelnemer: de hoogste kerntemperatuur tegen de laagste hartreserve, gekleurd naar de berekende kans. Wie linksboven staat, was heet en had het hart op zijn limiet. Let op: beide waarden zijn de uitersten van de hele loop en vallen niet altijd op hetzelfde moment; voor de criteria telt alleen hetzelfde moment (bijlage B1). Een stip in een zone kan toch groen zijn: de kans weegt mee hoe ver iemand over een grens gaat, niet alleen óf.',
                       'Each dot is one participant: the highest core temperature against the lowest cardiac reserve, coloured by the calculated probability. Whoever is at the top left was hot with the heart at its limit. Note: both values are the extremes of the whole run and do not always fall at the same moment; for the criteria only the same moment counts (appendix B1). A dot inside a zone can still be green: the probability weighs how far someone goes past a limit, not only whether.')),
