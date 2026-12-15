@@ -8,6 +8,60 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-15f] The other reports: name the outcome, and the small sample in Klimatos
+
+Author's decision, after checking all six report generators for the problem
+fixed in the event report (a probability with no statement of what it is a
+probability of).
+
+**Klimatos report.** Section 6 was "Collapse-risico" with a column "per
+1.000" that never said per 1000 of what, nor which endpoint; Klimatos runs on
+`COLLAPSE_ENDPOINT = "hospitalisation"`, which no reader could know. It is now
+"Berekende kans op ziekenhuisopname" (it follows the endpoint), with the
+outcome in the opening sentence and in the column header.
+The ratio column was moved in front of the absolute one, with a note to read
+the ratio and not the standalone number: the absolute value rests on
+`EHS_ENSEMBLE_N` x (2 x `EVENT_DAY_WINDOW` + 1) = 5 x 7 = 35 participant
+draws, while the bootstrap of 2026-12-15d showed ±24% at 1000. The ratio is a
+fair comparison because the seed is `42 + off` with no year term, so every
+year is run with the same simulated participants in different weather. `meta`
+now carries `collapse_endpoint`, `collapse_n` and `collapse_n_uitleg` so the
+report can state this.
+The comment at `EHS_ENSEMBLE_N` ("invariant to ensemble size and seed") holds
+for the epidemiological EHS evolution in section 5, not for this collapse
+column, which was added later; whether to raise n for it is a separate
+decision (runtime in every Klimatos run).
+Section 7 was "EHE / klinisch criterium"; "klinisch" became EHS across the
+suite on 2026-12-15. Its thresholds were formulas ("T_rect>=40,5 EN COr<=0")
+and are now words. The margin is measured to a reserve of 0 L/min while the
+criterion allows 0.05 L/min; all three copies of the margin function use 0.0,
+so the numbers are unchanged and a sentence now states the difference.
+"Dichtstbijzijnde waargenomen combinatie" became "gesimuleerde", as in the
+event report.
+
+**Personal runner report.** "Collapsekans (model)" and "Collapsekans per
+1000" / "(fractie)" now name the endpoint ("Kans op een hitteberoerte"),
+following `ACTIVE_ENDPOINT`. The criterion rows were formulas and are now
+words ("Grens hitteberoerte (EHS): kern boven 40,5 °C én het hart op zijn
+limiet, op hetzelfde moment"); likewise the Roberts and TCF rows.
+
+**Work report.** The line listing what is not modelled said "een EHS-kans"
+without saying why; it now states that the probability exists in the runners'
+event report but is calibrated on running events, and that no such
+calibration exists for a working day.
+
+**PYROX report.** Checked, nothing to change: it reports a load index
+(Piekbelasting, Waarschuwing, Gevaar, Noodgeval), not a probability per
+participant, and its labels are already plain.
+
+**Clinic report.** Left alone: a validation document comparing model with
+measurement, for a different reader, with no probability per participant.
+
+Tests extended: `test_loper.py` (the outcome is named, no bare "Collapsekans",
+criteria in words) and `test_leefbaarheid_uren.py` (section 6 names the
+outcome, ratio column first, small-sample warning, EHS instead of "klinisch").
+No numbers changed anywhere.
+
 ## [2026-12-15e] Section 5 and the risk charts say which outcome the probability is about
 
 Author's decision: an outsider could not see what "berekende kans" was a

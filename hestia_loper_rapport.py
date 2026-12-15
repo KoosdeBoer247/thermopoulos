@@ -148,6 +148,16 @@ def _per1000(p):
     return nl(v, 1) if v < 10 else f"{v:.0f}"
 
 
+def _ep_kort(lidwoord: bool = True) -> str:
+    """[2026-12-15, auteursbesluit] De uitkomst waar de kans over gaat.
+    'Collapsekans' zei niet waarvan; in een persoonlijk rapport moet dat erbij."""
+    _k = {"ehs": (vt("een hitteberoerte", "a heat stroke"), vt("hitteberoerte", "heat stroke")),
+          "hospitalisation": (vt("een ziekenhuisopname", "a hospital admission"), vt("ziekenhuisopname", "hospital admission")),
+          "first_aid": (vt("een EHBO-contact", "a first-aid contact"), vt("EHBO-contact", "first-aid contact"))}.get(
+        ACTIVE_ENDPOINT, (vt("deze uitkomst", "this outcome"), vt("deze uitkomst", "this outcome")))
+    return _k[0] if lidwoord else _k[1]
+
+
 def maak_rapport(r: LoperResultaat, plots: dict, pad: str | Path) -> Path:
     inv, af, a = r.invoer, r.afgeleid, r.assessment
     s = r.samenvatting()
@@ -434,25 +444,28 @@ def maak_rapport(r: LoperResultaat, plots: dict, pad: str | Path) -> Path:
             vt("Figuur 8. Kerntemperatuur tegen hartreserve voor enkele representatieve runs.", "Figure 8. Core temperature against cardiac reserve for a few representative runs."))
     p_ = s["p_collapse"]
     rijen = [[vt("Maat", "Measure"), vt("Uitkomst", "Result"), vt("Toelichting", "Explanation")],
-             [vt("Roberts-dosis (hitte boven 40,5 °C)", "Roberts dose (heat above 40.5 °C)"),
+             [vt("Hoeveel én hoe lang je boven 40,5 °C zat (Roberts-dosis)", "How far and how long you were above 40.5 °C (Roberts dose)"),
               vt(f"mediaan {nl(s['roberts']['med'])}, ongunstig {nl(s['roberts']['hi'])} °C·min; "
               f"boven {AUC_ROBERTS_GRENS:.0f}: {_frac_tekst(s['f_roberts'])}",
                  f"median {nl(s['roberts']['med'])}, unfavourable {nl(s['roberts']['hi'])} °C·min; "
               f"above {AUC_ROBERTS_GRENS:.0f}: {_frac_tekst(s['f_roberts'])}"),
               vt("Klinische grens 60 °C·min (Roberts 2007/2010)", "Clinical limit 60 °C·min (Roberts 2007/2010)")],
-             [vt("EHS-criterium tijdens de loop: > 40,5 °C én hartreserve op (≤ 0,05 L/min) op hetzelfde moment", "EHS criterion during the run: > 40.5 °C and cardiac reserve used up (≤ 0.05 L/min) at the same moment"),
+             [vt("Grens hitteberoerte (EHS): kern boven 40,5 °C én het hart op zijn limiet, op hetzelfde moment",
+              "Heat-stroke limit (EHS): core above 40.5 °C and the heart at its limit, at the same moment"),
               _frac_tekst(s["f_conjunctie"]),
               vt(f"Waarvan in het model hersteld: {s['f_hersteld']}", f"Of which recovered in the model: {s['f_hersteld']}")],
-             [vt("TCF-dosis (hitte × tekort × tijd): > 40,5 °C én hartreserve onder 0 L/min; strenger dan het EHS-criterium (≤ 0,05 L/min)", "TCF dose (heat × deficit × time): > 40.5 °C and cardiac reserve below 0 L/min; stricter than the EHS criterion (≤ 0.05 L/min)"),
+             [vt("Hoeveel én hoe lang je over beide grenzen zat (TCF-dosis): kern boven 40,5 °C én een hartreserve onder nul; iets strenger dan de EHS-grens hierboven",
+              "How far and how long you were past both limits (TCF dose): core above 40.5 °C and a cardiac reserve below zero; slightly stricter than the EHS limit above"),
               vt(f"ongunstig {nl(s['tcf']['hi'])} °C·L; ≥ {TCF_CFG.relevant_dose:g}: "
               f"{_frac_tekst(s['f_tcf_relevant'])}",
                  f"unfavourable {nl(s['tcf']['hi'])} °C·L; ≥ {TCF_CFG.relevant_dose:g}: "
               f"{_frac_tekst(s['f_tcf_relevant'])}"),
               vt("Klassen 5/20/60 zijn niet gevalideerd", "Classes 5/20/60 are not validated")],
-             [vt("EHE-criterium (hitte-uitputting): > 39,5 °C én hartreserve op (≤ 0,05 L/min), tijdens de loop", "EHE criterion (heat exhaustion): > 39.5 °C and cardiac reserve used up (≤ 0.05 L/min), during the run"),
+             [vt("Grens hitte-uitputting (EHE): kern boven 39,5 °C én het hart op zijn limiet, tijdens de loop",
+              "Heat-exhaustion limit (EHE): core above 39.5 °C and the heart at its limit, during the run"),
               _frac_tekst(s["f_ehe"]), vt("Signaal, niet gekalibreerd", "Signal, not calibrated")],
              [vt("Collaps na de finish (EAC)", "Collapse after the finish (EAC)"), _frac_tekst(s["f_eac"]), vt("Voorlopig: gekalibreerd op één punt (1,5 per 1000), niet gevalideerd", "Provisional: calibrated on one point (1.5 per 1000), not validated")],
-             [vt("Collapsekans (model)", "Collapse probability (model)"),
+             [vt(f"Kans op {_ep_kort()} (model)", f"Probability of {_ep_kort()} (model)"),
               vt(f"{_per1000(p_['mean'])} per 1000 lopers zoals jij "
               f"(runs: {_per1000(p_['lo'])}–{_per1000(p_['hi'])})",
                  f"{_per1000(p_['mean'])} per 1000 runners like you "
@@ -467,7 +480,7 @@ def maak_rapport(r: LoperResultaat, plots: dict, pad: str | Path) -> Path:
         _p(doc, vt("Langzamer lopen betekent minder warmteproductie, maar ook langer in de zon. "
                 "Het model rekent beide mee. Hieronder dezelfde berekening bij een tempo dat 30 en "
                 "60 seconden per kilometer langzamer is (met een kleiner aantal runs). "
-                "Kijk vooral naar temperatuur en hartreserve. De collapsekans in de laatste kolom "
+                f"Kijk vooral naar temperatuur en hartreserve. De kans in de laatste kolom "
                 "wordt bepaald door enkele runs in de staart en springt daardoor heen en weer; "
                 "kleine verschillen daarin betekenen niets.",
                    "Running slower means less heat production, but also longer in the sun. "
@@ -477,7 +490,7 @@ def maak_rapport(r: LoperResultaat, plots: dict, pad: str | Path) -> Path:
                 "is set by a few runs in the tail and therefore jumps around; "
                 "small differences in it mean nothing."))
         rijen = [[vt("Tempo", "Pace"), vt("Looptijd", "Running time"), vt("Piektemp. mediaan (10% ongunstig)", "Peak temp. median (10% unfavourable)"),
-                  vt("Laagste reserve mediaan (10% ongunstig)", "Lowest reserve median (10% unfavourable)"), vt("Vochtverlies", "Fluid loss"), vt("Collapsekans per 1000", "Collapse probability per 1000")]]
+                  vt("Laagste reserve mediaan (10% ongunstig)", "Lowest reserve median (10% unfavourable)"), vt("Vochtverlies", "Fluid loss"), vt(f"Kans op {_ep_kort()} per 1000", f"Probability of {_ep_kort()} per 1000")]]
         for _, rr in g.iterrows():
             rijen.append([f"{rr['tempo']} min/km" + (" *" if rr.get("begrensd", False) else ""),
                           _uur(rr["duur_min"]),
@@ -537,12 +550,12 @@ def maak_rapport(r: LoperResultaat, plots: dict, pad: str | Path) -> Path:
         "fluid loss have been compared with measurements of ten runners on one cool day; the model was "
         "then partly adjusted to those measurements. The cardiac reserve below zero, the TCF classes and the "
         "EHE/EAC criteria have not been compared with measurements."),
-        vt(f"De collapsekans gebruikt een voorlopige kalibratie ({COLLAPSE_ENDPOINTS[ACTIVE_ENDPOINT]['label']}): "
+        vt(f"De kans op {_ep_kort()} gebruikt een voorlopige kalibratie ({COLLAPSE_ENDPOINTS[ACTIVE_ENDPOINT]['label']}): "
         f"alleen het basisniveau is afgesteld op één referentie-evenement; hoe de kans meestijgt "
         f"met kerntemperatuur, hartreserve en uitdroging is een expertoordeel en niet getoetst. "
         f"Lees het getal als orde van grootte voor 1000 lopers zoals jij, niet als jouw "
         f"persoonlijke kans.",
-           f"The collapse probability uses a provisional calibration ({COLLAPSE_ENDPOINTS[ACTIVE_ENDPOINT]['label']}): "
+           f"The probability of {_ep_kort()} uses a provisional calibration ({COLLAPSE_ENDPOINTS[ACTIVE_ENDPOINT]['label']}): "
         f"only the base level is set on one reference event; how the probability rises "
         f"with core temperature, cardiac reserve and dehydration is expert judgement and untested. "
         f"Read the number as an order of magnitude for 1000 runners like you, not as your "
@@ -588,7 +601,7 @@ def maak_rapport(r: LoperResultaat, plots: dict, pad: str | Path) -> Path:
                            ("roberts_auc", vt("Roberts-dosis (°C·min)", "Roberts dose (°C·min)"), 1),
                            ("tcf_dosis", vt("TCF-dosis (°C·L)", "TCF dose (°C·L)"), 2),
                            ("ehe_dosis", vt("EHE-dosis (L)", "EHE dose (L)"), 2),
-                           ("p_collapse", vt("Collapsekans (fractie)", "Collapse probability (fraction)"), 5)):
+                           ("p_collapse", vt(f"Kans op {_ep_kort()} (fractie)", f"Probability of {_ep_kort()} (fraction)"), 5)):
         v = d[kol].astype(float)
         rijen.append([naam] + [nl(float(np.nanpercentile(v, q)), dec) for q in (50, 2.5, 97.5)])
     _tabel(doc, rijen, pt=11)

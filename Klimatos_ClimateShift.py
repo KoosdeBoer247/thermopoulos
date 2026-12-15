@@ -4500,6 +4500,13 @@ def main():
                           f"Normal fits (event-window MEANS, not block maxima)")
                          if ENABLE_EVENT_WINDOW else "disabled"),
         "era5_land_sea_correction": KUSTCORRECTIE_INFO or f"KUSTCORRECTIE = {KUSTCORRECTIE}",
+        # [2026-12-15] eindpunt en steekproefomvang mee naar het rapport: zonder
+        # deze twee kan een lezer niet zien waar 'per 1.000' over gaat en hoe
+        # hard dat absolute getal is (auteursbesluit)
+        "collapse_endpoint": COLLAPSE_ENDPOINT,
+        "collapse_n": (EHS_ENSEMBLE_N * (2 * EVENT_DAY_WINDOW + 1)) if ENABLE_EHS_EVOLUTION else 0,
+        "collapse_n_uitleg": (f"{EHS_ENSEMBLE_N} deelnemers x {2 * EVENT_DAY_WINDOW + 1} dagen, "
+                              f"elk jaar dezelfde deelnemers"),
         "model": "Klimatos.ClimateShift v1.5 (Thermopoulos thermal pipeline)",
         "generated": datetime.now().isoformat(timespec="seconds"),
     }

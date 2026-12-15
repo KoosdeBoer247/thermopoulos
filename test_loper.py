@@ -228,6 +228,12 @@ def test_end_to_end():
         tekst = "\n".join(p.text for p in Document(doc).paragraphs)
         check("rapport geschreven", doc.exists() and "Samenvatting" in tekst)
         check("niet-gemodelleerde factor in rapport", "infectie" in tekst)
+        # [2026-12-15] het rapport moet zeggen waar de kans over gaat
+        tabeltekst = "\n".join(c.text for t in Document(doc).tables for r_ in t.rows for c in r_.cells)
+        check("kans noemt de uitkomst", "Kans op een hitteberoerte" in tabeltekst,
+              [l for l in tabeltekst.split("\n") if "ans" in l][:4])
+        check("geen kale 'Collapsekans' meer", "Collapsekans" not in tabeltekst + tekst)
+        check("criteria in gewone taal", "Grens hitteberoerte (EHS)" in tabeltekst)
         xl = hl.exporteer_excel(r, d / "r.xlsx")
         check("Excel met 8 bladen (incl. Weer_loop en Weer_dag)", {"Weer_loop", "Weer_dag"} <= set(pd.ExcelFile(xl).sheet_names) and len(pd.ExcelFile(xl).sheet_names) == 8, str(pd.ExcelFile(xl).sheet_names))
 

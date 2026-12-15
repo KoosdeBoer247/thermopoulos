@@ -160,10 +160,15 @@ def maak_rapport(r: dict, weer_label: str, pad, profiel_tekst: str = "") -> Path
             "with drinking to thirst."),
             vt("Controle met het PHS-model van ISO 7933:2023 voor een gemiddelde werker.", "Check with the PHS model of ISO 7933:2023 for an average worker."),
         ])
+        # [2026-12-15] benoem waar de ontbrekende kans over gaat (auteursbesluit)
         _p(doc, vt("Niet gemodelleerd: dampdichte beschermende kleding, vrijwillig langzamer werken, nagloei bij het "
-                "stoppen en een EHS-kans (de collaps-kalibratie van HESTIA geldt voor lopers).",
+                "stoppen, en een berekende kans op een hitteberoerte (EHS). Die kans staat wel in het "
+                "evenementrapport voor lopers, maar is daar afgesteld op hardloopevenementen; voor werk op een "
+                "werkdag bestaat zo'n afstelling niet, dus dit rapport geeft geen kans in getallen.",
                    "Not modelled: vapour-barrier protective clothing, voluntary slowing down, after-glow on "
-                "stopping and an EHS probability (the HESTIA collapse calibration applies to runners)."), cursief=True)
+                "stopping, and a calculated probability of heat stroke (EHS). That probability does appear in the "
+                "event report for runners, but it is calibrated there on running events; for a working day no such "
+                "calibration exists, so this report gives no probability in numbers."), cursief=True)
         ph = r["phs"]
         if ph["stappen_buiten"]:
             _p(doc, vt(f"PHS valt in {ph['stappen_buiten']} van {ph['stappen']} stappen buiten het geldigheidsgebied "

@@ -97,6 +97,23 @@ try:
     check("report: hours table present", "Oudere: zelfs rust niet volhoudbaar" in txt)
     check("report: projection table present", "Doorgetrokken trend 1995-2025" in txt)
     check("report: floor note present", "rustniveau" in txt)
+    # [2026-12-15] sectie 6 moet zeggen om welke uitkomst het gaat en dat het
+    # losse getal op een kleine steekproef rust
+    import pandas as _pd
+    _ehs = _pd.DataFrame({"target_year": [2040], "collapse_per_1000": [2.31],
+                          "collapse_ratio_vs_reference": [1.42],
+                          "collapse_per_1000_early_start": [1.55],
+                          "reference_collapse_per_1000": [1.63]})
+    _meta = dict(meta, collapse_endpoint="hospitalisation", collapse_n=35,
+                 collapse_n_uitleg="5 deelnemers x 7 dagen, elk jaar dezelfde deelnemers")
+    txt3 = generate_klimatos_report("Test", _meta, annual, (1951, 1980), (1996, 2025),
+                                    os.path.join(TMP, "rapport3.md"), ehs_df=_ehs)
+    check("report: section 6 names the outcome", "## 6. Berekende kans op ziekenhuisopname" in txt3)
+    check("report: ratio column first", txt3.index("x referentie") < txt3.index("per 1.000 (orde van grootte)"))
+    check("report: small-sample warning", "Lees de verhouding, niet het losse getal" in txt3
+          and "5 deelnemers x 7 dagen" in txt3)
+    check("report: EHS instead of 'klinisch' in section 7",
+          "hitteberoerte (EHS)" in txt3 and "klinisch criterium" not in txt3)
 except Exception as exc:  # pragma: no cover
     check(f"report generation ({type(exc).__name__}: {exc})", False)
 

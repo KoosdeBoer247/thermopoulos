@@ -15,7 +15,7 @@ Waar het HESTIA-rapport één specifieke populatie-Monte-Carlo-run beschrijft
 (thermische/cardiovasculaire uitkomsten op één moment), beschrijft dit
 rapport een KLIMAATTREND: jaarlijkse extremen over decennia, een
 evenement-venster met projecties, en (indien ingeschakeld) de EHS/EHE/
-klinisch-criterium-evolutie daarvan. Andere inhoud, dezelfde vaste
+EHS-criterium-evolutie daarvan. Andere inhoud, dezelfde vaste
 structuur en toon.
 
 Gebruik
@@ -404,39 +404,65 @@ def generate_klimatos_report(event_name: str,
     A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 6. Collapse-risico", "## 6. Collapse risk"))
+    # [2026-12-15, auteursbesluit] Het eindpunt staat nu in de kop en in de
+    # kolomnaam: 'per 1.000' zei niet per 1.000 wat. De verhouding staat
+    # vooraan, omdat die een eerlijke vergelijking is (elk jaar dezelfde
+    # deelnemers, ander weer) terwijl het absolute getal op een kleine
+    # steekproef rust (meta['collapse_n']).
+    _cep = {"ehs": vt("hitteberoerte", "heat stroke"),
+            "hospitalisation": vt("ziekenhuisopname", "hospital admission"),
+            "first_aid": vt("EHBO-contact", "first-aid contact")}.get(
+        (meta or {}).get("collapse_endpoint", ""), vt("het gekozen eindpunt", "the chosen endpoint"))
+    A(vt(f"## 6. Berekende kans op {_cep}", "## 6. Collapse risk"))
     A("")
     if ehs_df is not None and not ehs_df.empty and "collapse_per_1000" in ehs_df.columns:
         ref_collapse = (ehs_df["reference_collapse_per_1000"].iloc[0]
                         if "reference_collapse_per_1000" in ehs_df.columns else np.nan)
-        A(vt(f"Referentiewaarde: {_fmt(ref_collapse, 2)} per 1.000 deelnemers.", f"Reference value: {_fmt(ref_collapse, 2)} per 1,000 participants."))
+        A(vt(f"Deze sectie gaat over één uitkomst: **de kans dat een deelnemer {_cep.replace('hitteberoerte', 'een hitteberoerte').replace('ziekenhuisopname', 'een ziekenhuisopname').replace('EHBO-contact', 'een EHBO-contact')} krijgt**, "
+             f"en hoe die kans met het klimaat meeschuift. Het is een berekende modelkans, geen klinische diagnose.",
+             f"This section is about one outcome: **the probability that a participant has {_cep}**, and how that "
+             f"probability shifts with the climate. It is a calculated model probability, not a clinical diagnosis."))
         A("")
-        A(vt("Anders dan EHE heeft dit een gekalibreerde basiswaarde: ook een "
-          "scenario waarin niemand in de steekproef een fysiologische "
-          "drempel overschrijdt, geeft het geijkte achtergrondniveau, niet "
-          "nul. Status: **PROVISIONAL** (geijkt op één referentie-evenement, N=5000; zie "
-          "hestia_model.py's COLLAPSE_ENDPOINTS-tabel).",
-             "Unlike EHE this has a calibrated baseline: even a "
-          "scenario in which nobody in the sample exceeds a physiological "
-          "threshold gives the calibrated background level, not "
-          "zero. Status: **PROVISIONAL** (calibrated on one reference event, N=5000; see "
-          "the COLLAPSE_ENDPOINTS table in hestia_model.py)."))
+        A(vt(f"Referentiewaarde: {_fmt(ref_collapse, 2)} per 1.000 deelnemers.",
+             f"Reference value: {_fmt(ref_collapse, 2)} per 1,000 participants."))
         A("")
-        A(vt("| Doeljaar | per 1.000 | x referentie | Vroege start |", "| Target year | per 1,000 | x reference | Early start |"))
+        A(vt("Anders dan bij hitte-uitputting (EHE) hoort hier een geijkte basiswaarde bij: ook een "
+          "scenario waarin niemand in de steekproef een fysiologische drempel overschrijdt, geeft het "
+          "geijkte achtergrondniveau, niet nul. Status: **voorlopig** (geijkt op één referentie-evenement, "
+          "N=5000; zie de tabel COLLAPSE_ENDPOINTS in hestia_model.py).",
+             "Unlike heat exhaustion (EHE) this has a calibrated baseline: even a "
+          "scenario in which nobody in the sample exceeds a physiological threshold gives the calibrated "
+          "background level, not zero. Status: **provisional** (calibrated on one reference event, N=5000; "
+          "see the COLLAPSE_ENDPOINTS table in hestia_model.py)."))
+        A("")
+        A(vt(f"**Lees de verhouding, niet het losse getal.** Elk jaar wordt doorgerekend met dezelfde "
+             f"gesimuleerde deelnemers in ander weer, dus de kolom 'x referentie' is een eerlijke "
+             f"vergelijking tussen jaren. De kolom 'per 1.000' rust op een kleine steekproef"
+             + (f" ({meta['collapse_n_uitleg']})" if (meta or {}).get("collapse_n_uitleg") else "")
+             + f" en is daardoor als los getal onzeker; gebruik die alleen als orde van grootte.",
+             f"**Read the ratio, not the standalone number.** Every year is run with the same simulated "
+             f"participants in different weather, so the 'x reference' column is a fair comparison between "
+             f"years. The 'per 1,000' column rests on a small sample"
+             + (f" ({meta['collapse_n_uitleg']})" if (meta or {}).get("collapse_n_uitleg") else "")
+             + f" and is uncertain as a standalone number; use it only as an order of magnitude."))
+        A("")
+        A(vt(f"| Doeljaar | x referentie | {_cep} per 1.000 (orde van grootte) | Bij een vroege start |",
+             f"| Target year | x reference | {_cep} per 1,000 (order of magnitude) | With an early start |"))
         A("|---|---|---|---|")
         for _, row in ehs_df.iterrows():
-            A(f"| {int(row['target_year'])} | {_fmt(row.get('collapse_per_1000'), 2)} | "
-              f"{_fmt(row.get('collapse_ratio_vs_reference'), 2, 'x')} | "
+            A(f"| {int(row['target_year'])} | {_fmt(row.get('collapse_ratio_vs_reference'), 2, 'x')} | "
+              f"{_fmt(row.get('collapse_per_1000'), 2)} | "
               f"{_fmt(row.get('collapse_per_1000_early_start'), 2)} |")
     else:
         A(vt("Niet beschikbaar voor deze run.", "Not available for this run."))
     A("")
 
     # ------------------------------------------------------------------ #
-    A(vt("## 7. EHE / klinisch criterium en marge-tot-drempel", "## 7. EHE / clinical criterion and margin to threshold"))
+    A(vt("## 7. Drempels voor hitte-uitputting (EHE) en hitteberoerte (EHS), en hoe dicht de steekproef erbij komt",
+         "## 7. Thresholds for heat exhaustion (EHE) and heat stroke (EHS), and how close the sample comes"))
     A("")
-    A(vt("De EHE- en klinische drempel worden hieronder tegen dezelfde onderliggende "
-      "steekproef (T_rect, CO_reserve) getoetst -- de mediaan- en "
+    A(vt("Beide drempels worden hieronder tegen dezelfde onderliggende "
+      "steekproef (kerntemperatuur en hartreserve) getoetst -- de mediaan- en "
       "dichtstbijzijnde-punt-waarden kunnen daardoor in beide subsecties "
       "identiek zijn (het is dezelfde data); de afstand tot elke drempel "
       "('t.o.v. de X-drempel') verschilt wél, en is het cijfer dat aangeeft "
@@ -453,10 +479,20 @@ def generate_klimatos_report(event_name: str,
         ref_pairs = scen.get("ref_current", {}).get("scatter_pairs", [])
         proj_key = ehs_evolution_res.get("_report_proj_key")  # e.g. "proj_2030_central"
         proj_pairs = scen.get(proj_key, {}).get("scatter_pairs", []) if proj_key else []
-        for label, tt, ct in ((vt("EHE-drempel (T_rect>39,5 EN COr<0)", "EHE threshold (T_rect>39.5 AND COr<0)"), 39.5, 0.0),
-                              (vt("Klinische drempel (T_rect>=40,5 EN COr<=0)", "Clinical threshold (T_rect>=40.5 AND COr<=0)"), 40.5, 0.0)):
+        # [2026-12-15] 'klinisch' heet overal in de suite EHS; drempels in woorden
+        for label, tt, ct in ((vt("Grens hitte-uitputting (EHE): kern boven 39,5 °C en het hart op zijn limiet",
+                                  "Heat-exhaustion limit (EHE): core above 39.5 °C and the heart at its limit"), 39.5, 0.0),
+                              (vt("Grens hitteberoerte (EHS): kern boven 40,5 °C en het hart op zijn limiet",
+                                  "Heat-stroke limit (EHS): core above 40.5 °C and the heart at its limit"), 40.5, 0.0)):
             A(f"**{label}:**")
             A("")
+            if ct == 0.0:   # [2026-12-15] verschil drempel/tolerantie benoemen
+                A(vt("De marge hieronder wordt gemeten tot een hartreserve van 0 L/min. Het criterium zelf "
+                     "gebruikt een tolerantie van 0,05 L/min, dus een marge van 0,05 betekent dat het "
+                     "criterium al afgaat.",
+                     "The margin below is measured to a cardiac reserve of 0 L/min. The criterion itself uses "
+                     "a tolerance of 0.05 L/min, so a margin of 0.05 means the criterion already fires."))
+                A("")
             for scen_label, pairs in (("Referentieperiode", ref_pairs),
                                       (vt(f"Projectie {proj_key.split('_')[1]} (centrale helling)", f"Projection {proj_key.split('_')[1]} (central slope)")
                                        if proj_key else "Projectie", proj_pairs)):
@@ -477,21 +513,21 @@ def generate_klimatos_report(event_name: str,
                   f"({_sg(stats['c_p50'] - ct, 2)} vs the {getal(ct, 1)} L/min threshold)"))
                 bn = stats["closest_bottleneck"]
                 if bn > 0:
-                    A(vt(f"  dichtstbijzijnde waargenomen combinatie: "
+                    A(vt(f"  dichtstbijzijnde gesimuleerde combinatie: "
                       f"T_rect={getal(stats['closest_t'], 2)} °C, "
                       f"CO_reserve={getal(stats['closest_c'], 2)} L/min "
                       f"-> {getal(bn, 2)} verwijderd van de moeilijkst te sluiten drempel",
-                         f"  closest observed combination: "
+                         f"  closest simulated combination: "
                       f"T_rect={getal(stats['closest_t'], 2)} °C, "
                       f"CO_reserve={getal(stats['closest_c'], 2)} L/min "
                       f"-> {getal(bn, 2)} away from the hardest threshold to close"))
                 else:
-                    A(vt(f"  dichtstbijzijnde waargenomen combinatie: "
+                    A(vt(f"  dichtstbijzijnde gesimuleerde combinatie: "
                       f"T_rect={getal(stats['closest_t'], 2)} °C, "
                       f"CO_reserve={getal(stats['closest_c'], 2)} L/min "
                       f"-> beide drempels op dit moment overschreden "
                       f"(momentopname, niet per se een aanhoudende treffer)",
-                         f"  closest observed combination: "
+                         f"  closest simulated combination: "
                       f"T_rect={getal(stats['closest_t'], 2)} °C, "
                       f"CO_reserve={getal(stats['closest_c'], 2)} L/min "
                       f"-> both thresholds exceeded at this moment "
@@ -502,7 +538,7 @@ def generate_klimatos_report(event_name: str,
                 A, plot_paths, "plot_trect_co_reserve_scatter.png",
                 vt("Elk punt is één gesimuleerd steekproefmoment (kerntemperatuur tegen "
                 "hartminuutvolume-reserve), referentieperiode naast de projectie voor "
-                "het gekozen doeljaar, met de EHE- en klinische-criteriumdrempel als "
+                "het gekozen doeljaar, met de EHE- en EHS-drempel als "
                 "horizontale zones -- dezelfde onderliggende data als de "
                 "marge-tot-drempel-cijfers hierboven, nu visueel in plaats van in getallen.",
                    "Each point is one simulated sample moment (core temperature against "
