@@ -8,6 +8,27 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-16c] Traced why the EHS intercept is a factor of three low on both real events
+
+Measurement only; nothing in the model was changed.
+
+Under the shipped `ehs` intercept both tested events come out a factor of three
+low: Boston 0.150 against 0.45 observed, Falmouth 0.693 against 2.07. Each event
+on its own demands -8.299; the shipped value is -9.397.
+
+Rerunning the real Boston editions with the reference block's own field
+(0.30 / 0.35) splits the 1.098 log-odds gap: 0.078 from the field assumption,
+1.020 from the weather. `REF_CONDITIONS_BOSTON` assumes a dry bulb rising
+18 -> 22 degC while the 2017 edition it names ran at 16.5 degC with a WBGT of
+15.2, and all five editions behind the 4.5 / 10,000 target were cooler than the
+block. A warmer reference forces the intercept down.
+
+`hospitalisation` and `first_aid` are unaffected: their `dtd` block replays a
+real weather file rather than a synthetic ramp.
+
+Written up in onderzoek_intercept_2026-12-16.md, with the arguments for and
+against recalibrating on the real editions. The decision is the author's.
+
 ## [2026-12-16b] Checked whether the Falmouth test ran with the ERA5 coastal correction
 
 It did not, and the answer matters because Falmouth is on the open coast. All
