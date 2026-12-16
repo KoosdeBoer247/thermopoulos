@@ -8,6 +8,25 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-16b] Checked whether the Falmouth test ran with the ERA5 coastal correction
+
+It did not, and the answer matters because Falmouth is on the open coast. All
+eight years of the W_T2 investigation were run on uncorrected ERA5: the
+neighbour-cell fetches the correction needs hit Open-Meteo's daily request
+limit. A rerun got three of the eight years corrected before the limit closed
+again; the correction adds about +0.5 degC at race hours and raises the
+modelled rate by 2 to 7 per cent.
+
+The calibrated intercepts are unaffected. `ehs` is fitted on the `boston`
+reference block, which holds scalar conditions and no ERA5 data;
+`hospitalisation` and `first_aid` are fitted on the Dam tot Damloop 2024
+hindcast file, which reports 0 of 48 hours corrected (Amsterdam is classified
+inland). W_T2 = 0.1 and the three new intercepts stand unchanged.
+
+Recorded in onderzoek_helling_2026-12-16.md section 8, together with a separate
+gap the rerun made visible: under the shipped `ehs` intercept the eight
+Falmouth years average 0.693 per 1000 against 2.07 observed.
+
 ## [2026-12-16] W_T2 lowered from 4.0 to 0.1, and the whole suite recalibrated
 
 Author's decision, after the first out-of-sample test of the suite.

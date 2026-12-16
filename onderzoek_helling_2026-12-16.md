@@ -134,3 +134,56 @@ anchors have to be rechecked under any new weight, and the clinical weighting of
 temperature against circulation still needs the Radboudumc data. DeMartini's 2.6
 is also a ratio of case counts rather than rates, which is close to the rate
 ratio only because the field size is roughly stable.
+
+## 8. Addendum: were these runs made with the ERA5 coastal correction?
+
+No, and the question deserved a direct answer, because Falmouth sits on the open
+coast of Cape Cod -- the exact situation the correction exists for. All eight
+Falmouth years in sections 1 to 6 were run with uncorrected ERA5: the
+neighbour-cell fetches the correction needs ran into Open-Meteo's daily request
+limit. Boston did reach the correction and had 0 to 1 hours corrected, the site
+being classified inland.
+
+### What the correction does at Falmouth
+
+Rerun on 16 December with the same seed and n = 2000, the correction came
+through for three of the eight years before the daily limit closed again:
+
+| Year | Correction at race hours | WBGT uncorrected -> corrected | Modelled rate per 1000 |
+| --- | --- | --- | --- |
+| 2014 | +0.45 degC | 22.04 -> 22.27 | 0.395 -> 0.413 (x1.05) |
+| 2017 | +0.54 degC | 25.60 -> 25.86 | 0.748 -> 0.766 (x1.02) |
+| 2019 | +0.64 degC | 26.97 -> 27.27 | 1.217 -> 1.308 (x1.07) |
+
+So the correction raises race-hour temperature by about half a degree and the
+modelled rate by 2 to 7 per cent. 2012, 2013, 2015, 2016 and 2018 could not be
+corrected; 2015 is the hottest year and the largest single contributor, so the
+eight-year figure here is incomplete and the full rerun needs a fresh daily
+quota.
+
+### Effect on the calibrated intercepts: none
+
+The three intercepts are not fitted on ERA5 data at Falmouth or anywhere else.
+They are fitted on reference-conditions blocks in intercept_estimation.py:
+
+- `ehs` uses the `boston` block, which is a set of scalar conditions (dry bulb
+  rising 18 -> 22 degC) with no ERA5 data in it at all.
+- `hospitalisation` and `first_aid` use the `dtd` block, which replays the real
+  hourly weather of Dam tot Damloop 2024 from
+  DtD2024_Amsterdam_hindcast.xlsx. That file carries the correction columns and
+  reports 0 of 48 hours corrected: Amsterdam is classified inland, as Boston is.
+
+The coastal correction therefore changes none of the three calibrated
+intercepts, and the W_T2 = 0.1 result stands as it is. What it does touch is the
+Falmouth validation, where the modelled rates are a few per cent higher than
+section 3 reports.
+
+### A separate gap this rerun made visible
+
+Under the shipped `ehs` intercept of -9.397447 the eight Falmouth years average
+0.693 per 1000 against 2.07 observed, a factor of three low. The two-event fit
+of section 5 wanted -8.299. That gap is not caused by the coastal correction. It
+is the reference-scenario question already on the open list: the `boston` block
+assumes four hours at 18-22 degC, while the actual 2015-2019 race days ran at a
+WBGT of 5.5 to 15.1. The intercept that the real race days imply and the
+intercept the reference block produces are not the same number.
