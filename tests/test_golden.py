@@ -31,7 +31,12 @@ population itself changes, so engine_df, engine_stats and engine_trace0
 changed by design, and in loper_per_run only p_collapse and eac_kans (the
 recalibrated intercepts). The weather pipelines, Klimatos, HEAT-Lim,
 radiation, reference weather, PYROX and clinic entries were checked to be
-identical to the previous reference. This test
+identical to the previous reference.
+[2026-12-16] Regenerated again after W_T2 was lowered from 4.0 to 0.1 and
+every endpoint recalibrated (onderzoek_helling_2026-12-16.md). Only the
+collapse probability moved: engine_df, engine_stats and loper_per_run's
+p_collapse, 48 of 14749 fields. eac_kans is unchanged, which is the expected
+check that the EAC endpoint does not use the collapse score. This test
 re-runs the same seeded computations (weather pipelines, HESTIA event engine,
 runner module, clinic reconstruction, calibration reference weather, PYROX)
 and requires every number to match within a relative tolerance of 1e-9, so a

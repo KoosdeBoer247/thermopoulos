@@ -239,7 +239,8 @@ TOL_REL         = 1e-7    # convergence: |delta_intercept| < TOL_REL
 
 # --- Collapse risk model weights (must match HESTIA_Data_Engine_CVR_v8.py) ---
 W_T1 = 1.0   # T_rect above 39.5°C
-W_T2 = 4.0   # T_rect above 40.5°C (steep second phase)
+W_T2 = 0.1   # [2026-12-16] was 4.0; derived from Falmouth + Boston, see
+             # onderzoek_helling_2026-12-16.md and hestia_model.py
 W_C  = 0.8   # CO_reserve below 2.0
 W_D  = 0.5   # dehydration above 3% body weight
 

@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-16",
+ "note": "After W_T2 4.0 -> 0.1 (onderzoek_helling_2026-12-16.md). N=5000; Boston seed 42, DtD seeds 42/43. EAC_LN_K unchanged: the EAC endpoint does not use the collapse score.",
+ "W_T2_old": 4.0,
+ "W_T2_new": 0.1,
+ "ehs": -9.397447,
+ "hospitalisation": -8.172071,
+ "first_aid": -7.065558,
+ "eac_ln_k": 3.91396,
+ "boston_seed42": {
+  "ehs": -9.397447,
+  "T_rect_max_P50": 39.472,
+  "T_rect_max_P95": 40.506,
+  "pct_above_40_5": 5.1,
+  "dehydration_P50": 2.5,
+  "dehydration_P95": 4.55,
+  "co_reserve_P50": 0.992,
+  "pct_co_below_2": 79.8
+ },
+ "dtd_seed42": {
+  "hospitalisation": -8.188248,
+  "first_aid": -7.08196,
+  "eac_ln_k": 3.915535
+ },
+ "dtd_seed43": {
+  "hospitalisation": -8.155895,
+  "first_aid": -7.049156,
+  "eac_ln_k": 3.912386
+ },
+ "first_aid_sensitivity_mean": {
+  "100": -7.474964,
+  "125": -7.249848,
+  "150": -7.065558,
+  "175": -6.909443,
+  "200": -6.773953,
+  "225": -6.654214,
+  "250": -6.546903
+ }
+}

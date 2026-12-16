@@ -8,6 +8,69 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-16] W_T2 lowered from 4.0 to 0.1, and the whole suite recalibrated
+
+Author's decision, after the first out-of-sample test of the suite.
+
+**The finding.** The Falmouth Road Race (11.3 km, Massachusetts, August) was
+simulated for 2012-2019 with ERA5 weather per race day and 2000 runners a year.
+Observed: 2.07 heat strokes per 1000 over those years
+(doi:10.4085/1062-6050-0065.23), with a cool/warm contrast of about 2.6 and an
+essentially linear relation to WBGT (doi:10.4085/1062-6050-49.3.26). The model
+gave a factor of 44.6 between the cool and the warm half, multiplying the risk
+by 2.27 per degree of WBGT where the observation implies 1.13 to 1.31. Six of
+eight years came out at 0.06-0.65 per 1000 and two at 17 and 33.
+
+**The cause.** Decomposing the score showed 87% of the rise came from the two
+temperature terms, and essentially all of it from one: W_T2 = 4.0 above a core
+of 40.5 C. Holding the physiology fixed and varying only that weight gave
+cool/warm ratios of 77 (4.0), 12 (2.0), 5.0 (1.0), 3.4 (0.5) and 2.5 (0.0).
+Neither JOS-3 (core rises 0.21 C per degree of WBGT, physiologically ordinary)
+nor the pacing loop (slowing of 1.3% to 3.9%, in line with Ely et al. 2007,
+doi:10.1249/mss.0b013e31802d3aba) was responsible. Making the score conjunctive
+without touching W_T2 still left the slope about twice too steep, which
+corrects the first diagnosis of 2026-12-15.
+
+**The decisive test.** Boston 2015-2019 was simulated too. At W_T2 = 4.0 the two
+events demand intercepts 4.57 log-odds apart, a factor of 97; at 0.10 a single
+intercept covers both, and the cool/warm ratio - which played no part in the fit
+- comes out at 2.69 against 2.6 observed, with a linear fit of r2 = 0.81 against
+0.90. Two levels and one slope from three independent observations, satisfied by
+one two-parameter function.
+
+**Literature.** A core temperature above 40.5 C is common in healthy finishers:
+15% of 227 recreational runners in a 15-km race at WBGT 11 C finished at or
+above 40 C with no heat illness and with race times no different from the rest
+(Veltmeijer et al. 2015, doi:10.1016/j.jsams.2014.04.007), and 41.2 C has been
+recorded without clinical signs of severe coagulation (Veltmeijer et al. 2017,
+doi:10.1016/j.jsams.2016.01.007). Known issue 6 already cited the first of these
+for the thermal tail; it bears on the risk weighting as well.
+
+**Changes.**
+- `W_T2` 4.0 -> 0.1. The four Z-weights were promoted from locals in
+  `run_monte_carlo_adult` to module constants (`W_T1`, `W_T2`, `W_C`, `W_D`,
+  `Z_WEIGHTS`), so a weight this consequential is testable and visible.
+  W_T1, W_C and W_D are unchanged and remain expert judgement.
+- Recalibrated, N=5000 (Boston seed 42, DtD seeds 42/43): ehs -9.397447 (was
+  -11.131427), hospitalisation -8.172071 (was -10.832318), first_aid -7.065558
+  (was -9.342792), and the first_aid sensitivity table with it.
+  `EAC_LN_K` is unchanged at 3.913960: the EAC endpoint does not use the
+  collapse score, which the golden diff confirms (eac_kans identical).
+- Golden reference regenerated: 48 of 14749 fields changed, all of them the
+  collapse probability.
+- `test_cv_ceiling.py` unaffected; `test_plausibility_2026_10_14.py` extended
+  with the new intercepts and a check on `Z_WEIGHTS`.
+- README known issue 16 added; TECHNICAL_REFERENCE 4.4 rewritten: the shape of
+  the dose-response is no longer untested, but rests on two events.
+
+**What this does not settle.** Two events are two events, and 0.1 is derived
+from them rather than proven by them. Absolute rates away from the calibration
+point remain provisional, and the clinical weighting of temperature against
+circulation still needs the Radboudumc data. Also noted: the Boston reference
+scenario (4h, 18-22 C) is warmer than the actual 2015-2019 race days (WBGT 5.5
+to 15.1), so the calibrated intercept and the intercept derived from the real
+race days are not the same number.
+
 ## [2026-12-15f] The other reports: name the outcome, and the small sample in Klimatos
 
 Author's decision, after checking all six report generators for the problem

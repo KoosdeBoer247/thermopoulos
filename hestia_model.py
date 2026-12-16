@@ -526,11 +526,13 @@ rev15  2026-05     CALIBRATION UNCERTAINTY BANDS
                       introduces a systematic uncertainty estimated at ±0.5
                       in log-odds units (conservative; based on between-event
                       EHS rate variation in the literature).
-                   2. The Z-function coefficients (W_T1=1.0, W_T2=4.0,
-                      W_C=0.8, W_D=0.5) are expert judgement values, not
-                      regression estimates. No confidence interval exists for
-                      these parameters pending Radboudumc clinical
-                      calibration data.
+                   2. The Z-function coefficients (W_T1=1.0, W_C=0.8,
+                      W_D=0.5) are expert judgement values, not regression
+                      estimates. No confidence interval exists for these
+                      parameters pending Radboudumc clinical calibration
+                      data. [2026-12-16] W_T2 is no longer among them: it was
+                      lowered from 4.0 to 0.1, derived from the Falmouth and
+                      Boston incidence series (onderzoek_helling_2026-12-16.md).
 
                    SOLUTION (rev15):
                    A) _intercept_sensitivity(z_zonder_intercept, n_sim,
@@ -1193,6 +1195,36 @@ BOOTSTRAP_SEED         = 12345
 # Dam tot Damloop at 14:00: 6 seeds at n=1000 gave 0.56-2.17 per 1000).
 STEEKPROEF_MIN_N       = 4000
 
+# =============================================================================
+#  Z-FUNCTION WEIGHTS (collapse score)
+# =============================================================================
+# z = intercept + W_T1*max(0, T_rect-39.5) + W_T2*max(0, T_rect-40.5)
+#   + W_C*max(0, 2.0-CO_reserve) + W_D*max(0, dehydration_pct-3)
+#
+# [2026-12-16, author's decision] Promoted from locals in run_monte_carlo_adult
+# to module constants, so that a weight this consequential is testable and
+# visible. W_T1, W_C and W_D remain the author's expert judgement, not fitted.
+#
+# W_T2 lowered 4.0 -> 0.1, the first of the four to rest on incidence data.
+# See onderzoek_helling_2026-12-16.md: at 4.0 the Falmouth Road Race
+# (2012-2019) and the Boston Marathon (2015-2019) demand intercepts 4.57
+# log-odds apart (a factor 97) and the modelled cool/warm ratio within Falmouth
+# is 44.6 against about 2.6 observed; at 0.10 one intercept covers both events
+# and that ratio - which played no part in the fit - comes out at 2.69.
+# Literature: a core above 40.5 C is common in healthy finishers, so a steep
+# extra penalty above that line is not defensible (Veltmeijer et al. 2015,
+# doi:10.1016/j.jsams.2014.04.007, 15% at or above 40 C without illness;
+# Veltmeijer et al. 2017, doi:10.1016/j.jsams.2016.01.007, 41.2 C without
+# clinical signs of severe coagulation).
+# Status: PROVISIONAL, derived from two events and three observations. The
+# clinical weighting of temperature against circulation needs the Radboudumc
+# data. Changing any weight requires recalibrating every endpoint.
+W_T1 = 1.0
+W_T2 = 0.1
+W_C  = 0.8
+W_D  = 0.5
+Z_WEIGHTS = (W_T1, W_T2, W_C, W_D)
+
 BODY_SIZE_VO2          = True
 VO2_FFM_EXPONENT       = 0.90
 BODY_SIZE_REF          = {"male": (1.78, 23.0), "female": (1.65, 21.5)}   # (height m, BMI)
@@ -1397,7 +1429,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        4.5 / 10_000,           # 0.00045
         'n_obs':        4.5,
         'n_participants': 10_000,
-        'intercept_kal': -11.131427,  # [2026-12-15] body size and VO2max (TECHNICAL_REFERENCE 4.6.2a); N=5000 seed 42 (was -10.844525)
+        'intercept_kal': -9.397447,  # [2026-12-16] W_T2 4,0 -> 0,1 (onderzoek_helling_2026-12-16.md); N=5000 seed 42 (was -11.131427)
                                        # [2026-12-07]: -10.777930; natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
                                        # [2026-11-01]: -9.130380; heat acclimation in JOS-3 sweating + plasma volume; N=5000 seed 42 (was -9.567524)
                                        # [2026-10-31]: -9.567524; Liljegren globe + RH_urban; mean of seeds 42/43 (was -8.892508)
@@ -1491,7 +1523,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
-        'intercept_kal': -10.832318,  # [2026-12-15] body size and VO2max; mean of N=5000 seeds 42/43 (-10.817690/-10.846946; was -10.425385)
+        'intercept_kal': -8.172071,  # [2026-12-16] W_T2 4,0 -> 0,1; mean of N=5000 seeds 42/43 (-8.188248/-8.155895; was -10.832318)
                                        # [2026-12-07]: -10.414497; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
                                        # [2026-11-01]: -8.490417; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-8.429063/-8.551770; was -8.677948)
                                        # [2026-10-31]: -8.677948; Liljegren globe + RH_urban (was -7.922109)
@@ -1574,7 +1606,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        150.0 / 35_000,         # 0.00429; central estimate
         'n_obs':        150.0,                   # uncertain: range 100-250
         'n_participants': 35_000,
-        'intercept_kal': -9.342792,  # [2026-12-15] body size and VO2max; mean of N=5000 seeds 42/43 (-9.365816/-9.319768; was -9.028366)
+        'intercept_kal': -7.065558,  # [2026-12-16] W_T2 4,0 -> 0,1; mean of N=5000 seeds 42/43 (-7.081960/-7.049156; was -9.342792)
                                        # [2026-12-07]: -9.016232; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
                                        # [2026-11-01]: -7.262350; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-7.231262/-7.293437; was -7.471756)
                                        # [2026-10-31]: -7.471756; Liljegren globe + RH_urban (was -6.771391)
@@ -1617,14 +1649,14 @@ COLLAPSE_ENDPOINTS = {
                          '(N=800). The sensitivity table below has NOT been '
                          're-run under sample_pace=True and should not be trusted '
                          'until it is.'),
-        'sensitivity': {   # [2026-12-15] body size and VO2max: mean of N=5000 seeds 42/43, sample_pace=True (2026-12-12 table had 150: -9.028366)
-            100: -9.902818,
-            125: -9.596301,
-            150: -9.342792,
-            175: -9.126130,
-            200: -8.936607,
-            225: -8.767928,
-            250: -8.615777,
+        'sensitivity': {   # [2026-12-16] W_T2 4,0 -> 0,1: mean of N=5000 seeds 42/43, sample_pace=True (2026-12-15 table had 150: -9.342792)
+            100: -7.474964,
+            125: -7.249848,
+            150: -7.065558,
+            175: -6.909443,
+            200: -6.773953,
+            225: -6.654214,
+            250: -6.546903,
         },
     },
 }
@@ -5824,10 +5856,7 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
         # [rev12] intercept_kal and P_OBS now come from COLLAPSE_ENDPOINTS table.
         # The active endpoint is set by ACTIVE_ENDPOINT (module-level constant)
         # or overridden by the endpoint_key argument passed to this function.
-        W_T1 = 1.0
-        W_T2 = 4.0
-        W_C  = 0.8
-        W_D  = 0.5
+        W_T1, W_T2, W_C, W_D = Z_WEIGHTS   # [2026-12-16] moduleconstanten, zie Z_WEIGHTS
         P_OBS = P_OBS_COLLAPSE
 
         t_rect_max_per_sim = np.nanmax(t_rect_sims, axis=1)

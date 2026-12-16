@@ -1785,14 +1785,33 @@ calibrated intercept and never floor at exactly zero):
 **What is calibrated and what is not.** The collapse score is
 z = intercept + W_T1·max(0, T_rect−39.5) + W_T2·max(0, T_rect−40.5)
 + W_C·max(0, 2.0−CO_reserve) + W_D·max(0, dehydration−3 %), with
-W_T1 = 1.0, W_T2 = 4.0, W_C = 0.8, W_D = 0.5 (`hestia_model.py`,
-`run_monte_carlo_adult`). **These four weights are the author's expert
+W_T1 = 1.0, W_T2 = 0.1, W_C = 0.8, W_D = 0.5 (`hestia_model.py`,
+`run_monte_carlo_adult`). **W_T1, W_C and W_D are the author's expert
 judgement, not fitted to data and without a confidence interval.** Only the
 intercept is calibrated, per endpoint, so that the mean probability equals the
-observed rate on one reference event. The level is therefore anchored at one
-point, but how the risk changes with weather, pace or fitness (the shape of
-the dose-response) has not been tested against incidence data. This is the
-main reason why absolute rates in other conditions are provisional.
+observed rate on one reference event.
+
+**[2026-12-16] W_T2 lowered from 4.0 to 0.1 (author's decision).** It is the
+first of the four weights to rest on incidence data rather than judgement. Up
+to 2026-12-16 the shape of the dose-response had never been tested, and the
+paragraph here said so. It has now been tested against the Falmouth Road Race
+(eight years, 2012-2019) and the Boston Marathon (2015-2019), and the shape was
+wrong: at W_T2 = 4.0 the modelled rate changed by a factor of 44.6 between the
+cool and the warm half of the Falmouth years where the observation shows about
+2.6, and the two events demanded intercepts 4.57 log-odds apart. At W_T2 = 0.10
+one intercept covers both events, and the cool/warm ratio - which played no part
+in the fit - comes out at 2.69 against the observed 2.6. See
+`onderzoek_helling_2026-12-16.md` for the full analysis and
+`voorspelling_falmouth_seattle_2026-12-15.md` for the prediction written before
+the runs. The literature supports the change: a core temperature above 40.5 C is
+common in healthy finishers (Veltmeijer et al. 2015,
+doi:10.1016/j.jsams.2014.04.007; 2017, doi:10.1016/j.jsams.2016.01.007), so a
+steep extra penalty above that line is not defensible.
+
+The shape is therefore no longer untested, but it rests on two events and three
+observations, so absolute rates in other conditions remain provisional, and the
+clinical weighting of temperature against circulation still needs the Radboudumc
+data.
 
 **Calibration architecture history worth knowing**: all three endpoints
 were, for a period, calibrated against a *single shared reference scenario*
