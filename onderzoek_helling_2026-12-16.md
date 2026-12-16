@@ -79,7 +79,52 @@ The experimental thermoregulatory-control-failure dose is non-zero for 0.0 to
 0.5% of runners and is exactly zero in four of the eight years. It carries no
 information at this event.
 
-## 6. What this does not establish
+## 6. The decisive test: one function for two events
+
+Falmouth and Boston are 4.6x apart in observed rate (2.07 against 0.45 per
+1000), 3.7x apart in distance and about 10 C apart in WBGT. Boston 2015-2019
+was run as well (1000 runners a year, start 10:00, Hopkinton weather from the
+same archive); the race days came out at WBGT 5.5 to 15.1, well below the
+18-22 C the Boston intercept was originally calibrated at, and fluid loss at the
+95th percentile was 3.0-4.3%, so there the W_D term does contribute, as it
+cannot at Falmouth.
+
+With two free parameters, the intercept and W_T2, and the two observed means as
+the only constraints:
+
+| W_T2 | intercept for Falmouth = 2.07 | intercept for Boston = 0.45 | gap |
+|---|---|---|---|
+| 4.0 (current) | -12.91 | -8.34 | **4.57** |
+| 2.0 | -10.02 | -8.31 | 1.71 |
+| 1.0 | -8.95 | -8.30 | 0.64 |
+| 0.5 | -8.55 | -8.30 | 0.25 |
+| 0.0 | -8.25 | -8.30 | -0.05 |
+
+At the current weight the two events demand intercepts 4.57 log-odds apart, a
+factor of 97. **At W_T2 = 0.10 a single intercept of -8.299 fits both**: 2.07
+per 1000 at Falmouth and 0.450 against the observed 0.45 at Boston.
+
+The strongest part is what was not fitted. The cool/warm ratio played no part in
+finding W_T2 and the intercept, and it comes out at **2.69 against the observed
+2.6**, with a linear fit against WBGT of r2 = 0.810 against the observed 0.904.
+Three independent observations - two levels and one slope - are satisfied by one
+two-parameter function, where the current form needs a different intercept for
+each event.
+
+Per-year Falmouth rates then run 0.70 to 5.09 per 1000, and Boston 0.34 to 0.68.
+
+**A third event, with a caveat.** For the Dam tot Damloop run (14:00 scenario,
+1000 runners) the hospital-admission endpoint needs an intercept of -11.36 at
+W_T2 = 4.0 and -8.25 at W_T2 = 0.1. The spread of required intercepts across
+all three events therefore collapses from about 4.6 log-odds to about 0.05. But
+hospital admission is a different endpoint from heat stroke, observed at 1.43
+against 0.45 per 1000, so the two cannot legitimately share an intercept: the
+near-coincidence means the modelled score distribution at DtD offsets the
+difference, and this scenario is not the 11:30 conditions the endpoint was
+calibrated on. It needs a proper per-endpoint recalibration before anything is
+read into it.
+
+## 7. What this does not establish
 
 Removing W_T2 and recalibrating against Falmouth would make Falmouth fit by
 construction. What the test shows is that the current W_T2 is incompatible with
