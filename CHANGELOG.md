@@ -8,6 +8,29 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17l] The DtD endpoint relabelled: ambulance transport, not hospital admission
+
+The author confirmed that the 50 cases the GHOR supplied for Dam tot Damloop 2024
+are ambulance transports, not hospital admissions.
+
+That resolves a contradiction with the published series for the same race. As an
+admission rate, 1.43 per 1000 sat above the 1.20 per 1000 serious or
+life-threatening encounters Sewry et al. 2022 report over 2017-2019, and an
+admission is a subset of those. The 2024 edition ran at a WBGT of 21.9, warm for
+September in the Netherlands but not enough to explain it. As a transport rate
+there is no contradiction: not every transport is for a serious encounter and not
+every serious encounter is transported.
+
+So the calibration target is sound and only the name was wrong. Relabelled in
+hestia_model.py, intercept_estimation.py, generate_event_report.py,
+hestia_loper_rapport.py and generate_klimatos_report.py. The van Loenhout ERF
+sections of the Klimatos report, which are about general-population heat-related
+hospital admissions, are a different thing and were left alone.
+
+The dict key stays 'hospitalisation': Klimatos uses it as COLLAPSE_ENDPOINT, both
+reports and the saved results carry it, and the golden reference records it.
+Recorded as issue 21.
+
 ## [2026-12-17k] intercept_estimation.py brought in line: a third 'events' basis
 
 The divergence flagged in 2026-12-17j is closed. intercept_estimation.py now has

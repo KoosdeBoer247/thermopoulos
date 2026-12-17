@@ -368,7 +368,7 @@ rev12  2026-04     THREE-ENDPOINT CALIBRATION ARCHITECTURE
                      1818-1825, 2015-2019, 3.7/10,000; target 4.5/10,000.
                      intercept  : -10.071  (Newton, JOS-3 calibrated, rev11)
 
-                   Endpoint 2 -- Hospital admission
+                   Endpoint 2 -- Ambulance transport (was labelled hospital admission until 2026-12-17)
                      Definition : Medical admission after the race (EHS +
                                   severe exhaustion + cardiovascular incidents)
                      Source     : GHOR Noord-Holland Noord, DtD 2024
@@ -1555,7 +1555,18 @@ COLLAPSE_ENDPOINTS = {
                          'record, so the observed series is a lower bound.'),
     },
     'hospitalisation': {
-        'label':        'Hospital admission (DtD 2024)',
+        'label':        'Ambulance transport (DtD 2024)',
+        # [2026-12-17 evening] RELABELLED. The 50 cases the GHOR supplied are
+        # ambulance TRANSPORTS, not hospital admissions (confirmed by the author).
+        # Called an admission the figure contradicted the published series for the
+        # same race: 1.43 per 1000 admissions against 1.20 per 1000 serious or
+        # life-threatening encounters over 2017-2019 (Sewry et al. 2022,
+        # doi:10.1177/19417381221083594), and an admission is a subset of those.
+        # As a transport rate there is no contradiction: not every transport is for
+        # a serious encounter and not every serious encounter is transported. The
+        # calibration target is therefore sound; only the name was wrong. The dict
+        # KEY stays 'hospitalisation' for now because Klimatos, both reports, the
+        # saved results and the golden reference all carry it; see README issue 21.
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
@@ -1574,7 +1585,7 @@ COLLAPSE_ENDPOINTS = {
                                        # (N=800, seed=42) -- see note. Previous
                                        # value -7.282445 (N=200, sample_pace=False,
                                        # 2026-07-28) is kept below for reference.
-        'source':       'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024)',
+        'source':       'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024; the 50 cases are ambulance transports, not hospital admissions)',
         'status':       'PROVISIONAL',
         'notes':        ('50 hospital admissions / 35,000 Dam tot Damloop 2024 '
                          'participants. [2026-07, third recalibration] Previously '

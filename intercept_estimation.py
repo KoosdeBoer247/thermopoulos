@@ -232,7 +232,7 @@ ENDPOINTS = {
         'ref_conditions_key': 'events',
     },
     'hospitalisation': {
-        'label'   : 'Hospital admission (DtD 2024)',
+        'label'   : 'Ambulance transport (DtD 2024)',   # [2026-12-17] was 'Hospital admission'; the GHOR's 50 are transports
         'p_target': 50.0 / 35_000,         # 0.001429  GHOR NHN
         'source'  : 'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024)',
         'status'  : 'PROVISIONAL',
@@ -1075,7 +1075,7 @@ def print_final_report(calibration_results: dict, sensitivity: dict,
     label_map = {
         'ehs'            : 'Model risk calibrated on clinical EHS (Boston Marathon, Breslow 2021)',
         'ehe'            : 'Heat exhaustion (Falmouth Road Race 2012-2019, Stearns 2024)',
-        'hospitalisation': 'Hospital admission (DtD 2024)',
+        'hospitalisation': 'Ambulance transport (DtD 2024)',
         'ehbo'           : 'First-aid contact, all incidents (DtD 2024 estimate)',
     }
     p_obs_map = {

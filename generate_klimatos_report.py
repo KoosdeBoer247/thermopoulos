@@ -410,7 +410,7 @@ def generate_klimatos_report(event_name: str,
     # deelnemers, ander weer) terwijl het absolute getal op een kleine
     # steekproef rust (meta['collapse_n']).
     _cep = {"ehs": vt("hitteberoerte", "heat stroke"),
-            "hospitalisation": vt("ziekenhuisopname", "hospital admission"),
+            "hospitalisation": vt("ambulancevervoer", "ambulance transport"),
             "first_aid": vt("EHBO-contact", "first-aid contact")}.get(
         (meta or {}).get("collapse_endpoint", ""), vt("het gekozen eindpunt", "the chosen endpoint"))
     A(vt(f"## 6. Berekende kans op {_cep}", "## 6. Collapse risk"))
@@ -418,7 +418,7 @@ def generate_klimatos_report(event_name: str,
     if ehs_df is not None and not ehs_df.empty and "collapse_per_1000" in ehs_df.columns:
         ref_collapse = (ehs_df["reference_collapse_per_1000"].iloc[0]
                         if "reference_collapse_per_1000" in ehs_df.columns else np.nan)
-        A(vt(f"Deze sectie gaat over één uitkomst: **de kans dat een deelnemer {_cep.replace('hitteberoerte', 'een hitteberoerte').replace('ziekenhuisopname', 'een ziekenhuisopname').replace('EHBO-contact', 'een EHBO-contact')} krijgt**, "
+        A(vt(f"Deze sectie gaat over één uitkomst: **de kans dat een deelnemer {_cep.replace('hitteberoerte', 'een hitteberoerte').replace('ambulancevervoer', 'vervoer per ambulance').replace('EHBO-contact', 'een EHBO-contact')} krijgt**, "
              f"en hoe die kans met het klimaat meeschuift. Het is een berekende modelkans, geen klinische diagnose.",
              f"This section is about one outcome: **the probability that a participant has {_cep}**, and how that "
              f"probability shifts with the climate. It is a calculated model probability, not a clinical diagnosis."))

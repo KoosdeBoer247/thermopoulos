@@ -152,7 +152,7 @@ def _ep_kort(lidwoord: bool = True) -> str:
     """[2026-12-15, auteursbesluit] De uitkomst waar de kans over gaat.
     'Collapsekans' zei niet waarvan; in een persoonlijk rapport moet dat erbij."""
     _k = {"ehs": (vt("een hitteberoerte", "a heat stroke"), vt("hitteberoerte", "heat stroke")),
-          "hospitalisation": (vt("een ziekenhuisopname", "a hospital admission"), vt("ziekenhuisopname", "hospital admission")),
+          "hospitalisation": (vt("vervoer per ambulance", "an ambulance transport"), vt("ambulancevervoer", "ambulance transport")),
           "first_aid": (vt("een EHBO-contact", "a first-aid contact"), vt("EHBO-contact", "first-aid contact"))}.get(
         ACTIVE_ENDPOINT, (vt("deze uitkomst", "this outcome"), vt("deze uitkomst", "this outcome")))
     return _k[0] if lidwoord else _k[1]

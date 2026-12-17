@@ -139,7 +139,7 @@ def _sig_band(x, lo, hi, scale=1.0, suffix=""):
 def _ep_naam(stats: dict) -> str:
     """Naam van het in het venster gekozen eindpunt in gewone taal."""
     return {"ehs": vt("hitteberoerte, afgesteld op de Boston-marathon", "heat stroke, calibrated on the Boston Marathon"),
-            "hospitalisation": vt("ziekenhuisopname, afgesteld op de Dam tot Damloop 2024",
+            "hospitalisation": vt("ambulancevervoer, afgesteld op de Dam tot Damloop 2024",
                                   "hospital admission, calibrated on the Dam tot Damloop 2024"),
             "first_aid": vt("EHBO-contact, afgesteld op de Dam tot Damloop 2024",
                             "first-aid contact, calibrated on the Dam tot Damloop 2024")}.get(
@@ -151,7 +151,7 @@ def _ep_kort(stats: dict) -> str:
     Voor een buitenstaander moet in sectie 5 bij elke regel staan waar de kans
     over gaat (auteursbesluit)."""
     return {"ehs": vt("een hitteberoerte", "a heat stroke"),
-            "hospitalisation": vt("een ziekenhuisopname", "a hospital admission"),
+            "hospitalisation": vt("vervoer per ambulance", "an ambulance transport"),
             "first_aid": vt("een EHBO-contact", "a first-aid contact")}.get(
         stats.get("active_endpoint", ""), vt("deze uitkomst", "this outcome"))
 
@@ -164,21 +164,26 @@ def gekalibreerde_eindpunten(stats: dict) -> list:
     ep = stats.get("endpoints_per_1000") or {}
     tekst = {
         "ehs": (vt("Hitteberoerte (EHS)", "Heat stroke (EHS)"),
-                vt("Boston-marathon, 4,5 per 10.000 (Breslow 2021)",
-                   "Boston Marathon, 4.5 per 10,000 (Breslow 2021)"),
+                vt("Falmouth 2012-2019 en Boston 2015-2019, 1,02 per 1.000 (Stearns 2024, Breslow 2021)",
+                   "Falmouth 2012-2019 and Boston 2015-2019, 1.02 per 1,000 (Stearns 2024, Breslow 2021)"),
                 vt("levensbedreigend: oververhit met verwardheid of bewusteloosheid; direct koelen ter plaatse",
                    "life-threatening: overheated with confusion or unconsciousness; cool on site at once")),
-        "hospitalisation": (vt("Ziekenhuisopname", "Hospital admission"),
+        "ehe": (vt("Hitte-uitputting (EHE)", "Heat exhaustion (EHE)"),
+                vt("Falmouth 2012-2019, 2,76 per 1.000 (Stearns 2024)",
+                   "Falmouth 2012-2019, 2.76 per 1,000 (Stearns 2024)"),
+                vt("oververhit zonder verwardheid of bewusteloosheid; uit de wedstrijd halen en koelen",
+                   "overheated without confusion or unconsciousness; take out of the race and cool")),
+        "hospitalisation": (vt("Ambulancevervoer", "Ambulance transport"),
                 vt("Dam tot Damloop 2024: 50 op 35.000", "Dam tot Damloop 2024: 50 in 35,000"),
                 vt("alle oorzaken samen, niet alleen hitte", "all causes together, not only heat")),
         "first_aid": (vt("EHBO-contact", "First-aid contact"),
                 vt("Dam tot Damloop 2024: ongeveer 150 op 35.000 (schatting)",
                    "Dam tot Damloop 2024: about 150 in 35,000 (estimate)"),
-                vt("alle incidenten; het dichtst bij hitte-uitputting (EHE), maar telt ook blaren, vallen e.d.",
-                   "all incidents; closest to heat exhaustion (EHE), but also counts blisters, falls etc.")),
+                vt("alle incidenten samen, dus ook blaren, vallen en niet-hittegevallen",
+                   "all incidents together, so also blisters, falls and non-heat cases")),
     }
     rijen = []
-    for k in ("ehs", "hospitalisation", "first_aid"):
+    for k in ("ehs", "ehe", "hospitalisation", "first_aid"):   # [2026-12-17] ehe erbij
         if k not in ep:
             continue
         e = ep[k]
