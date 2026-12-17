@@ -187,3 +187,58 @@ is the reference-scenario question already on the open list: the `boston` block
 assumes four hours at 18-22 degC, while the actual 2015-2019 race days ran at a
 WBGT of 5.5 to 15.1. The intercept that the real race days imply and the
 intercept the reference block produces are not the same number.
+
+## 9. Addendum, 17 December: the two-event test and the clothing assumption
+
+Every Boston run behind section 5 used `clo = 0.2`, shorts and a T-shirt, at air
+temperatures of 5.7 to 16.5 degC. Issue 19 shows the suite never adapts clothing
+to the event. The editions were rerun at `clo = 0.5`, everything else identical
+(n = 1000, seed 42, 10:00 start, same cached weather), to see how much the result
+moves.
+
+| Year | Air temp | Core P50, clo 0.2 | clo 0.5 | Difference | Ceiling /1000, 0.2 | 0.5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2015 | 11.6 | 39.11 | 41.13 | +2.02 | 44.0 | 384.0 |
+| 2016 | 14.9 | 38.89 | 39.87 | +0.99 | 23.0 | 214.0 |
+| 2017 | 16.5 | 39.10 | 39.34 | +0.23 | 9.0 | 128.0 |
+| 2018 | 6.2 | 39.72 | 38.95 | **-0.77** | 2.0 | 53.0 |
+| 2019 | 13.5 | 38.89 | 39.45 | +0.56 | 17.0 | 159.0 |
+
+Above about 10 degC more clothing raises the core, as insulation should. In the
+coldest edition it lowers it, because warmer skin relieves the vasoconstriction
+of issue 19. The crossover sits near 8 to 10 degC.
+
+### The effect on the intercept
+
+| Clothing assumption | Boston intercept | Difference from Falmouth |
+| --- | --- | --- |
+| 0.2 everywhere (as used in section 5) | -8.299 | 0.000, factor 1.0 |
+| 0.5 everywhere | -11.011 | +2.712, factor 15.1 |
+| 0.2 except 2018 at 0.5 | -8.580 | +0.281, factor 1.3 |
+
+The third row is the defensible one: marathon racers at 11 to 16 degC do run in a
+singlet, so 0.2 clo is right for 2015 to 2017 and 2019, and only the 2018
+edition at 2 to 4 degC with rain and a head wind warranted more.
+
+**W_T2 = 0.1 survives this check.** At the Falmouth intercept, realistic Boston
+gives 0.595 per 1000 against 0.45 observed, 32 % high. At the Boston intercept,
+Falmouth gives 1.566 against 2.07, 24 % low. That is a factor of 1.3 between the
+two, where the error section 5 was built to detect was a factor of 97.
+
+### But the exact agreement was partly luck
+
+Section 5 reported that both events demand -8.299 to three decimals and treated
+that as strong independent confirmation. With a defensible change of one input
+the agreement becomes a factor of 1.3, and with a uniform 0.5 clo it becomes a
+factor of 15. The conclusion stands; the strength claimed for it does not. A test
+whose outcome moves by a factor of 15 with a clothing value is weaker evidence
+than three matching decimals suggest.
+
+### One further observation
+
+In 2018 at clo 0.5 the ceiling rate rises from 2.0 to 53.0 per 1000 while the
+core temperature falls from 39.72 to 38.95 degC. More clothing warms the skin,
+which raises the skin blood flow demand, which consumes cardiac reserve, while
+the better core-to-skin conductance lowers the core. The thermal and
+cardiovascular channels move in opposite directions. Any endpoint that combines
+them is sensitive to clothing in a way that neither channel is on its own.

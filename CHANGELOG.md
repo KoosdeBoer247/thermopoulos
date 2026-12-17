@@ -8,6 +8,26 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17d] Correction: it is the clothing, not JOS-3, and the two-event test survives
+
+Entry 2026-12-17c concluded the cold-end inversion is upstream in JOS-3. That is
+wrong. Repeating the sweep across clothing values shows it is conditional on the
+clo value: at 2 degC the core is 39.35 degC in 0.2 clo and 38.25 degC in 0.8 clo,
+with chest skin at 18.05 against 32.68 degC. JOS-3's control law responds to cold
+skin and does so correctly; the fault was the input.
+
+The defect that remains is the suite's: CLO_OPTIONS_ADULT offers 0.1 to 1.0 clo,
+the interface defaults to 0.2 (summer), and nothing adapts it to the event
+temperature or warns for a cold event. Issue 19 rewritten accordingly.
+
+The Boston editions were rerun at clo 0.5. With the defensible assignment -- 0.2
+for 2015 to 2017 and 2019, 0.5 only for the cold wet 2018 edition -- the Boston
+intercept moves from -8.299 to -8.580, a factor of 1.3 from Falmouth. W_T2 = 0.1
+survives. But a uniform 0.5 clo moves it by a factor of 15, so the exact
+three-decimal agreement reported on 16 December was partly luck and the strength
+claimed for that test does not stand. Recorded in
+onderzoek_helling_2026-12-16.md section 9.
+
 ## [2026-12-17c] Core temperature runs the wrong way below about 14 degC, and it is upstream
 
 Investigation only; nothing was changed.

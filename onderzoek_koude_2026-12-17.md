@@ -1,4 +1,10 @@
-# Core temperature runs the wrong way below about 14 degC
+# Core temperature runs the wrong way below about 14 degC -- but only in summer clothing
+
+**Correction, same day, 14:40.** Sections 4 to 6 below concluded that the cold-end
+inversion is a property of JOS-3 itself and not of the suite. That conclusion is
+wrong. Section 7, added after the fact, shows the inversion is conditional on the
+clothing value: with clothing that varies with temperature it largely disappears.
+The sections are left as written so the error stays visible; read section 7 first.
 
 17 December 2026. Nothing was changed. Investigation of why the coldest Boston
 edition produces the highest modelled core temperatures.
@@ -128,3 +134,72 @@ test is about the magnitude.
 No fix is proposed here. A vasodilation floor during exercise is the obvious
 candidate, but it would be a modification to an upstream published model on the
 strength of one unverified skin temperature, which is how W_T2 came to be.
+
+
+---
+
+## 7. Correction: it is the clothing, not the control law
+
+Everything in sections 2 to 6 was computed at `clo = 0.2`, shorts and a T-shirt,
+at every air temperature. Repeating the bare JOS-3 sweep at par 9 across
+clothing values:
+
+| Air temp | clo 0.2 | clo 0.4 | clo 0.6 | clo 0.8 |
+| --- | --- | --- | --- | --- |
+| 2 | **39.35** | 39.08 | 38.89 | **38.25** |
+| 6 | 39.21 | 38.97 | 38.65 | 38.34 |
+| 10 | 39.02 | 38.85 | 38.31 | 38.49 |
+| 14 | 38.91 | 38.28 | 38.43 | 38.74 |
+| 18 | 38.67 | 38.39 | 38.64 | 39.52 |
+| 22 | 38.37 | 38.57 | 39.08 | **40.78** |
+| 26 | 38.54 | 38.91 | 40.33 | **42.40** |
+
+With clothing chosen per temperature as a runner would dress (0.8 at 2 degC down
+to 0.2 above 18 degC):
+
+| Air temp | clo | Core | Chest skin | Skin blood flow |
+| --- | --- | --- | --- | --- |
+| 2 | 0.8 | 38.25 | 32.68 | 127.1 |
+| 6 | 0.6 | 38.65 | 27.97 | 69.6 |
+| 10 | 0.4 | 38.85 | 24.85 | 49.9 |
+| 14 | 0.3 | 38.81 | 26.02 | 58.0 |
+| 18 | 0.2 | 38.67 | 28.34 | 73.9 |
+| 22 | 0.2 | 38.37 | 32.97 | 151.7 |
+| 26 | 0.2 | 38.54 | 34.55 | 198.9 |
+
+The core is now **lowest** at 2 degC, chest skin is 32.68 degC instead of 18.05
+degC, and skin blood flow is 127 instead of 10. The gross inversion is gone; a
+small hump at 10 to 14 degC remains.
+
+JOS-3's vasomotor control responds to cold **skin**. At `clo = 0.2` in 2 degC air
+the skin genuinely does get cold, and the law then vasoconstricts correctly. The
+law is sound in the other direction too: 26 degC at clo 0.8 gives a core of 42.40
+degC, a correct response to over-dressing in heat. The fault was the input.
+
+### What this means for the suite
+
+`CLO_OPTIONS_ADULT` offers 0.1 to 1.0 clo, which is an adequate range. The
+interface defaults to option 1, "Shorts and T-shirt (summer)", 0.2 clo, and
+nothing adapts it to the event temperature or warns when the event is cold. Every
+Boston run in this repository used 0.2 clo at air temperatures of 5.7 to 16.2
+degC.
+
+That is defensible for a marathon at 10 to 16 degC, where racers do run in a
+singlet. It is not defensible for Boston 2018 at 2 to 4 degC with rain and a
+head wind -- which is precisely the edition that stood out.
+
+### What has to be redone
+
+The Boston runs of 16 December, on which the two-event test of
+`onderzoek_helling_2026-12-16.md` and the derivation of W_T2 = 0.1 rest, used the
+same 0.2 clo. At 10 degC the difference between clo 0.2 and clo 0.6 is about
+0.7 degC of core temperature, which moves the intercept Boston demands. Section 8
+of that document records the result of the rerun.
+
+### Standing conclusions from this investigation
+
+- The U-shape is real but conditional on clothing, not a defect of JOS-3.
+- The suite's default clothing is summer clothing and nothing adapts or warns.
+  That is the defect, and it is in the suite.
+- Mean chest skin temperature is the quantity that exposes it: 18.05 degC at 2
+  degC air in summer clothing against 32.68 degC in winter clothing.
