@@ -8,6 +8,27 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17j] EHS recalibrated on real editions; EHE given a calibration at all
+
+The ehs calibration basis changed from the synthetic boston reference block to
+the real editions of Falmouth 2012-2019 and Boston 2015-2019, weighted by
+participants: intercept -9.099201 -> -8.417054, p_obs 4.5/10,000 -> 1.019/1,000.
+Falmouth now gives 1.496 per 1000 against 2.071 observed (-28 %) and Boston 0.452
+against 0.370 (+22 %), where the reference block was a factor 2.73 and 1.62 low.
+That resolves issue 18.
+
+ehe became a calibrated endpoint of its own for the first time, fitted on the
+heat-exhaustion series Stearns 2024 Table 2 gives per edition: intercept
+-7.801276, p_obs 2.76/1,000, five of eight editions within 25 %.
+
+Both reproducible with the new kalibratie_evenementen.py from the shipped
+per-runner pickles. hospitalisation and first_aid untouched: their reference block
+replays real Dam tot Damloop weather, so the synthetic-day problem never applied.
+
+Golden reference regenerated. ALL TESTS PASSED. Written up in
+kalibratie_evenementen_2026-12-17.md, including what it costs: intercept_estimation.py
+still computes a reference-block ehs value and has diverged from the shipped number.
+
 ## [2026-12-17i] CLOTHING REPAIR CARRIED OUT: absorptivity 0.95 -> 0.70, intercepts recalibrated
 
 The first code change of the day. MRT as computed for a 0.15 m black globe was

@@ -1426,10 +1426,20 @@ COLLAPSE_ENDPOINTS = {
         # those conditions is above the pooled mean: ~6/10,000 if all cases
         # fell in 3 of 5 editions (95% CI 4.5-8.1). 4.5 lies between both.
         # Replace by the 2017 rate when the per-year table is available.
-        'p_obs':        4.5 / 10_000,           # 0.00045
+        'p_obs':        1.019 / 1_000,          # [2026-12-17 evening] participant-weighted observed
+                                                # rate over both events; was 4.5/10,000, the
+                                                # reference-block target
         'n_obs':        4.5,
         'n_participants': 10_000,
-        'intercept_kal': -9.099201,  # [2026-12-17] clothing absorptivity 0,95 -> 0,70 (voorstel_reparatie_2026-12-17.md); N=5000 seed 42 (was -9.397447)
+        'intercept_kal': -8.417054,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
+                                       # editions of Falmouth 2012-2019 and Boston 2015-2019 instead of the
+                                       # synthetic boston reference block, weighted by participants (84,000
+                                       # Falmouth finishers, 136,161 Boston starters). Reproduce with
+                                       # kalibratie_evenementen.py. Falmouth then gives 1.496 per 1000 against
+                                       # 2.071 observed (-28 %), Boston 0.452 against 0.370 (+22 %); the
+                                       # reference block gave a factor 2.73 and 1.62 too low. See
+                                       # kalibratie_evenementen_2026-12-17.md and README issue 18.
+                                       # [2026-12-17] -9.099201; clothing absorptivity 0,95 -> 0,70, reference block; N=5000 seed 42
                                        # [2026-12-07]: -10.777930; natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
                                        # [2026-11-01]: -9.130380; heat acclimation in JOS-3 sweating + plasma volume; N=5000 seed 42 (was -9.567524)
                                        # [2026-10-31]: -9.567524; Liljegren globe + RH_urban; mean of seeds 42/43 (was -8.892508)
@@ -1517,6 +1527,32 @@ COLLAPSE_ENDPOINTS = {
                          'agree within 0.012 (were 0.22 apart): much of the earlier seed '
                          'spread came from the few 60-65-year-olds that the step pushed '
                          'into the tail.'),
+    },
+    # [2026-12-17 evening] EHE gets a calibrated endpoint of its own for the first
+    # time. Until today heat exhaustion had no observed target anywhere in the
+    # suite and was reported only as a raw criterion count, which runs about 18x
+    # the observed rate. Stearns et al. 2024 Table 2 gives heat exhaustion per
+    # edition for the same eight Falmouth years the suite simulates, mean 2.76 per
+    # 1000 finishers. Fitted on that series the model lands within 25 % on five of
+    # the eight editions (+10, -24, +17, +9, -42, -14, +36, +33 %).
+    # Reproduce with kalibratie_evenementen.py.
+    'ehe': {
+        'label':        'Heat exhaustion (Falmouth Road Race 2012-2019, Stearns 2024)',
+        'p_obs':        2.76 / 1_000,
+        'n_obs':        2.76,
+        'n_participants': 1_000,
+        'intercept_kal': -7.801276,  # [2026-12-17 evening] fitted on the observed heat-exhaustion series
+                                       # over eight Falmouth editions; clo 0.20, clothing absorptivity 0.70,
+                                       # W_T2 0.10, n=500 per edition, seed 42
+        'source':       'Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',
+        'status':       'PROVISIONAL',   # one event, eight editions, n=500 per edition
+        'notes':        ('[2026-12-17] First calibrated EHE endpoint. The raw EHE criterion '
+                         '(T > 39.5 degC and cardiac reserve <= 0.05 at the same moment, race '
+                         'window) is unchanged and still runs about 18x this rate; it is a '
+                         'screening flag, not a case count. Heat exhaustion as counted here is '
+                         'a medical-tent diagnosis and is systematically under-ascertained: '
+                         'runners who slow down, sit in the shade and recover never enter a '
+                         'record, so the observed series is a lower bound.'),
     },
     'hospitalisation': {
         'label':        'Hospital admission (DtD 2024)',

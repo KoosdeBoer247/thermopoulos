@@ -98,8 +98,13 @@ np.random.seed(999); _r2 = H.worker_monte_carlo_adult(_args)
 check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
-print("\n   Intercepts after recalibration (2026-12-17, clothing absorptivity)")
-check("ehs intercept -9.099201", abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-9.099201)) < 1e-6)
+print("\n   Intercepts after recalibration (2026-12-17 evening, event-based for ehs/ehe)")
+check("ehs intercept -8.417054 (fitted on real editions, not the reference block)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.417054)) < 1e-6)
+check("ehe is a calibrated endpoint of its own (2026-12-17)",
+      "ehe" in H.COLLAPSE_ENDPOINTS
+      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-7.801276)) < 1e-6
+      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["p_obs"] - 2.76 / 1000) < 1e-9)
 check("Z-weights are module constants (2026-12-16)", H.Z_WEIGHTS == (1.0, 0.1, 0.8, 0.5))
 check("clothing absorptivity is a neutral 0.70, not the black globe's 0.95 (2026-12-17)",
       abs(H.KLEDING_ABSORPTIE - 0.70) < 1e-9 and abs(H.GLOBE_ABSORPTIVITEIT - 0.95) < 1e-9)
@@ -108,7 +113,8 @@ check("mrt_lichaam leaves night-time cooling and sunless hours alone (2026-12-17
       and abs(H.mrt_lichaam(70.0, 26.0, 800.0) - 58.42) < 0.01)
 check("as-worn clothing table covers cold and warm (2026-12-17)",
       H.kleding_bij_temperatuur(2.0)[0] == 0.60 and H.kleding_bij_temperatuur(25.0)[0] == 0.20)
-check("ehs target 4.5/10,000 (2026-10-17)", H.COLLAPSE_ENDPOINTS["ehs"]["p_obs"] == 4.5 / 10_000)
+check("ehs target is the participant-weighted rate over both events (2026-12-17 evening)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["p_obs"] - 1.019 / 1_000) < 1e-9)
 check("ehs source is Breslow 2021 MSSE, not the non-existent AJSM reference",
       "1818-1825" in H.COLLAPSE_ENDPOINTS["ehs"]["source"] and "2696" not in H.COLLAPSE_ENDPOINTS["ehs"]["source"])
 check("hospitalisation intercept -7.918707", abs(H.COLLAPSE_ENDPOINTS["hospitalisation"]["intercept_kal"] - (-7.918707)) < 1e-6)
