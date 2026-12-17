@@ -8,6 +8,27 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17h] The clothing value is not wrong after all, and a repair plan
+
+The observed WBGT slope constrains the clothing value, and it does not depend on
+the intercept. Over the eight Falmouth editions the observed slope is 1.26 per
+degC; the model gives 1.12 at clo 0.10, 1.27 at clo 0.20 and 1.31 at clo 0.30. The
+assumed value turns out to be the one the data implies, so issue 20's first half
+is answered by recording the derivation rather than changing the number.
+
+But W_T2 = 0.1 was derived from that same slope on 16 December. Two parameters
+fitted to one observable are a ridge, not a point, and adding clothing
+absorptivity makes it three. Issue 20 rewritten accordingly.
+
+What remains demonstrably wrong is the implicit absorptivity of 0.95: a neutral
+0.70 lowers the Falmouth 2015 endpoint by a factor of 1.4, which is a level shift
+and needs the intercepts refitted with it.
+
+Repair plan in voorstel_reparatie_2026-12-17.md: five ordered steps, of which the
+temperature-dependent default and its warning is the only one that is safe on its
+own. A field count of what runners wear would turn the refit from a ridge into a
+point.
+
 ## [2026-12-17g] Check: clothing is a first-order input, and the 17:00 verdict was wrong
 
 A verdict given at 17:00 held that the clothing proposal changes no validated
