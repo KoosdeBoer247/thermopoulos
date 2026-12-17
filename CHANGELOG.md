@@ -8,6 +8,23 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17k] intercept_estimation.py brought in line: a third 'events' basis
+
+The divergence flagged in 2026-12-17j is closed. intercept_estimation.py now has
+a third reference basis beside boston and dtd: 'events'. Endpoints naming it are
+not simulated against a synthetic scenario; the script calls
+kalibratie_evenementen.fit_intercepts(), which holds that fit, so the shipped
+numbers and the calibration tool have one source.
+
+Running it now reports ehs -8.417054 and ehe -7.801276, the shipped values, beside
+the unchanged reference-block calibration of hospitalisation and first_aid. The
+printed COLLAPSE_ENDPOINTS block covers ehe as well, with ehs and ehe expressed per
+1000 since they are fitted on editions rather than on a reference event; n_obs and
+n_participants in hestia_model.py were aligned with that (ehs 4.5/10,000 -> 1.019
+per 1000).
+
+Golden reference regenerated. ALL TESTS PASSED.
+
 ## [2026-12-17j] EHS recalibrated on real editions; EHE given a calibration at all
 
 The ehs calibration basis changed from the synthetic boston reference block to

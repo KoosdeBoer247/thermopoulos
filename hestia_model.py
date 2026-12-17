@@ -1429,8 +1429,8 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        1.019 / 1_000,          # [2026-12-17 evening] participant-weighted observed
                                                 # rate over both events; was 4.5/10,000, the
                                                 # reference-block target
-        'n_obs':        4.5,
-        'n_participants': 10_000,
+        'n_obs':        1.019,                  # [2026-12-17 evening] per 1000, matching the new basis
+        'n_participants': 1_000,                # (was 4.5 per 10,000, the reference-block target)
         'intercept_kal': -8.417054,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
                                        # editions of Falmouth 2012-2019 and Boston 2015-2019 instead of the
                                        # synthetic boston reference block, weighted by participants (84,000

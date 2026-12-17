@@ -49,6 +49,39 @@ def _rate(d, intercept):
     return 1000.0 * _sigmoid(intercept + _score(d)).mean()
 
 
+def fit_intercepts():
+    """Fit the ehs and ehe intercepts on the stored editions.
+
+    Returns {endpoint: {'intercept': float, 'toelichting': str}}. Called by
+    intercept_estimation.py so the shipped numbers and the calibration script
+    cannot drift apart; also used by main() for the printed report.
+    """
+    F = pickle.load(open('kalibratie_falmouth_2026-12-17.pkl', 'rb'))
+    B = pickle.load(open('kalibratie_boston_2026-12-17.pkl', 'rb'))
+    f = {j: F['0.20|%d' % j] for j in JF}
+    jb = sorted(B)
+    mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
+    mean_b = lambda a: np.mean([_rate(B[j], a) for j in jb])
+
+    def kosten(a):
+        return (N_FALMOUTH * (np.log(mean_f(a)) - np.log(EHS_FALMOUTH.mean()))
+                + N_BOSTON * (np.log(mean_b(a)) - np.log(EHS_BOSTON)))
+    a_ehs = brentq(kosten, -30, 10)
+    a_ehe = brentq(lambda a: mean_f(a) - HE_FALMOUTH.mean(), -30, 10)
+
+    return {
+        'ehs': {'intercept': a_ehs,
+                'toelichting': ('Falmouth %.3f vs %.3f (%+.0f %%), Boston %.3f vs %.3f (%+.0f %%)'
+                                % (mean_f(a_ehs), EHS_FALMOUTH.mean(),
+                                   100 * (mean_f(a_ehs) / EHS_FALMOUTH.mean() - 1),
+                                   mean_b(a_ehs), EHS_BOSTON,
+                                   100 * (mean_b(a_ehs) / EHS_BOSTON - 1)))},
+        'ehe': {'intercept': a_ehe,
+                'toelichting': ('Falmouth heat exhaustion %.3f vs %.3f observed'
+                                % (mean_f(a_ehe), HE_FALMOUTH.mean()))},
+    }
+
+
 def main():
     F = pickle.load(open('kalibratie_falmouth_2026-12-17.pkl', 'rb'))
     B = pickle.load(open('kalibratie_boston_2026-12-17.pkl', 'rb'))

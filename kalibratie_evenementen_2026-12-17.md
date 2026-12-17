@@ -74,12 +74,14 @@ morning.
 
 ## 4. What it costs and what remains open
 
-**The calibration script and the shipped value have diverged for `ehs`.**
-`intercept_estimation.py` still computes a reference-block intercept; the shipped
-number now comes from `kalibratie_evenementen.py`. Anyone rerunning the first
-script will get -9.099201 and should not use it for `ehs`. This should be
-resolved by folding the event fit into `intercept_estimation.py`, which was not
-done tonight.
+**Resolved the same evening: the two scripts no longer diverge.**
+`intercept_estimation.py` now carries a third reference basis, `'events'`, beside
+the `boston` and `dtd` blocks. Endpoints on it are not simulated against a
+synthetic scenario: the script calls `kalibratie_evenementen.fit_intercepts()`,
+which is the single source of truth for that fit, so the two cannot drift apart
+again. Running `intercept_estimation.py` now reports -8.417054 for `ehs` and
+-7.801276 for `ehe`, the shipped values, alongside the reference-block
+calibration of `hospitalisation` and `first_aid`, which is unchanged.
 
 **A systematic event difference remains.** Falmouth comes out low across almost
 every edition and Boston high; the joint fit splits the difference. One intercept

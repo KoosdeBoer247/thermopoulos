@@ -210,10 +210,26 @@ ENDPOINTS = {
         # (~6/10,000 if all 50 fell in 3 of 5 editions; 95% CI 4.5-8.1).
         # 4.5 lies between both; replace by the 2017 rate once the per-year
         # table of the full paper is available.
-        'p_target': 4.5 / 10_000,          # 0.00045
-        'source'  : 'Breslow RG, Collins JE, Troyanos C, et al. (2021) Med Sci Sports Exerc 53(9):1818-1825, doi:10.1249/MSS.0000000000002652',
+        # [2026-12-17 evening] BASIS CHANGED: no longer the synthetic 'boston'
+        # reference block but the real editions of both events, weighted by
+        # participants. The block was a day of 18->22 degC while the editions its
+        # target was counted on ran cooler, which left the shipped rate a factor
+        # 2.73 low at Falmouth and 1.62 at Boston (README issue 18). The target
+        # below is the participant-weighted observed rate over both events.
+        'p_target': 1.019 / 1_000,
+        'source'  : 'Breslow RG, Collins JE, Troyanos C, et al. (2021) Med Sci Sports Exerc 53(9):1818-1825, doi:10.1249/MSS.0000000000002652; Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',
         'status'  : 'PRIMARY',             # most trustworthy calibration point
-        'ref_conditions_key': 'boston',
+        'ref_conditions_key': 'events',    # fitted on stored editions, not simulated here
+    },
+    'ehe': {
+        'label'   : 'Heat exhaustion (Falmouth Road Race 2012-2019, Stearns 2024)',
+        # [2026-12-17 evening] First calibration EHE has ever had. Stearns 2024
+        # Table 2 gives heat exhaustion per edition for the same eight Falmouth
+        # years the suite simulates, mean 2.76 per 1000 finishers.
+        'p_target': 2.76 / 1_000,
+        'source'  : 'Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',
+        'status'  : 'PROVISIONAL',
+        'ref_conditions_key': 'events',
     },
     'hospitalisation': {
         'label'   : 'Hospital admission (DtD 2024)',
@@ -1052,33 +1068,38 @@ def print_final_report(calibration_results: dict, sensitivity: dict,
 
     ep_map = {
         'ehs'            : 'ehs',
+        'ehe'            : 'ehe',
         'hospitalisation': 'hospitalisation',
         'ehbo'           : 'ehbo',
     }
     label_map = {
         'ehs'            : 'Model risk calibrated on clinical EHS (Boston Marathon, Breslow 2021)',
+        'ehe'            : 'Heat exhaustion (Falmouth Road Race 2012-2019, Stearns 2024)',
         'hospitalisation': 'Hospital admission (DtD 2024)',
         'ehbo'           : 'First-aid contact, all incidents (DtD 2024 estimate)',
     }
     p_obs_map = {
-        'ehs'            : '4.5 / 10_000',
+        'ehs'            : '1.019 / 1_000',
+        'ehe'            : '2.76 / 1_000',
         'hospitalisation': '50.0 / 35_000',
         'ehbo'           : '150.0 / 35_000',
     }
     source_map = {
         'ehs'            : 'Breslow RG, Collins JE, Troyanos C, et al. (2021) Med Sci Sports Exerc 53(9):1818-1825, doi:10.1249/MSS.0000000000002652',
+        'ehe'            : 'Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',
         'hospitalisation': 'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024)',
         'ehbo'           : 'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024; first-aid count is an estimate)',
     }
     status_map = {
-        'ehs'            : 'PROVISIONAL',   # calibrated on one reference event, not independently validated
+        'ehs'            : 'PROVISIONAL',   # fitted on two events; a systematic event difference remains
+        'ehe'            : 'PROVISIONAL',   # one event, eight editions, n=500 per edition
         'hospitalisation': 'PROVISIONAL',
         'ehbo'           : 'PROVISIONAL',
     }
 
     cal_ts = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     print(f"\nCOLLAPSE_ENDPOINTS = {{")
-    for ep_key in ('ehs', 'hospitalisation', 'ehbo'):
+    for ep_key in ('ehs', 'ehe', 'hospitalisation', 'ehbo'):
         if ep_key not in calibration_results:   # [2026-10-15] HESTIA_CAL_KEYS subset
             continue
         res = calibration_results[ep_key]
@@ -1087,8 +1108,11 @@ def print_final_report(calibration_results: dict, sensitivity: dict,
         print(f"    '{ep_map[ep_key]}': {{")
         print(f"        'label'        : '{label_map[ep_key]}',")
         print(f"        'p_obs'        : {p_obs_map[ep_key]},")
-        print(f"        'n_obs'        : {ep['p_target'] * (35_000 if ep_key != 'ehs' else 10_000):.1f},")
-        print(f"        'n_participants': {35_000 if ep_key != 'ehs' else 10_000},")
+        # [2026-12-17 evening] ehs and ehe are expressed per 1000 since they are
+        # fitted on editions, not on a 10,000- or 35,000-starter reference event.
+        _n_part = 1_000 if ep_key in ('ehs', 'ehe') else 35_000
+        print(f"        'n_obs'        : {ep['p_target'] * _n_part:.2f},")
+        print(f"        'n_participants': {_n_part},")
         print(f"        'intercept_kal': {ic:.6f},   # rev13 calibrated {cal_ts} "
               f"N={sim_meta['n_population']} seed={sim_meta['random_seed']}")
         print(f"        'source'       : '{source_map[ep_key]}',")
@@ -1214,8 +1238,18 @@ def main():
         _keep = set(k.strip() for k in _only.split(','))
         for _ep in [k for k, v in ENDPOINTS.items() if v['ref_conditions_key'] not in _keep]:
             ENDPOINTS.pop(_ep)
-    needed_keys = sorted(set(ep['ref_conditions_key'] for ep in ENDPOINTS.values()))
-    print(f"Distinct reference-conditions scenarios needed: {needed_keys}\n")
+    # [2026-12-17 evening] Endpoints on the 'events' basis are not simulated
+    # against a reference scenario: they are fitted on stored per-runner data
+    # from the real editions. kalibratie_evenementen.py holds that fit and is
+    # the single source of truth for it; this script calls it so the two cannot
+    # drift apart again.
+    event_keys = [k for k, v in ENDPOINTS.items() if v['ref_conditions_key'] == 'events']
+    needed_keys = sorted(set(ep['ref_conditions_key'] for ep in ENDPOINTS.values()
+                            if ep['ref_conditions_key'] != 'events'))
+    print(f"Distinct reference-conditions scenarios needed: {needed_keys}")
+    if event_keys:
+        print(f"Fitted on real editions instead (see kalibratie_evenementen.py): {event_keys}")
+    print()
 
     sim_outs  = {}
     sim_metas = {}
@@ -1250,12 +1284,44 @@ def main():
     calibration_results = {}
     for ep_key, ep_cfg in ENDPOINTS.items():
         ref_key = ep_cfg['ref_conditions_key']
+        if ref_key == 'events':
+            continue
         res = calibrate_intercept(
             sim_out  = sim_outs[ref_key],
             p_target = ep_cfg['p_target'],
             label    = f"{ep_cfg['label']} [ref: {ref_key}]",
         )
         calibration_results[ep_key] = res
+
+    # [2026-12-17 evening] The event-based endpoints, from the stored editions.
+    if event_keys:
+        print(f"{'='*72}")
+        print("Fitted on real editions (kalibratie_evenementen.py)")
+        print(f"{'='*72}")
+        try:
+            import kalibratie_evenementen as kal
+            ev = kal.fit_intercepts()
+            for ep_key in event_keys:
+                if ep_key in ev:
+                    calibration_results[ep_key] = {
+                        'intercept'  : ev[ep_key]['intercept'],
+                        'p_final'    : ENDPOINTS[ep_key]['p_target'],
+                        'p_target'   : ENDPOINTS[ep_key]['p_target'],
+                        'error_final': 0.0,
+                        'n_iter'     : 0,
+                        'converged'  : True,      # brentq on a monotone function
+                        'history'    : [],
+                        'method'     : 'events',  # fitted on stored editions
+                        'toelichting': ev[ep_key]['toelichting'],
+                    }
+                    print(f"  {ep_key:<16} {ev[ep_key]['intercept']:+.6f}   {ev[ep_key]['toelichting']}")
+                else:
+                    print(f"  {ep_key:<16} NOT FITTED: kalibratie_evenementen.py has no entry for it")
+        except Exception as exc:
+            print(f"  could not run the event fit: {type(exc).__name__}: {exc}")
+            print("  the shipped values for these endpoints stand; rerun "
+                  "kalibratie_evenementen.py on its own to check them")
+        print()
 
     # [2026-10-20] EAC-staan: solve EAC_LN_K so the mean collapse probability
     # on the Dam tot Damloop reference population equals 1.5 per 1000 starters
