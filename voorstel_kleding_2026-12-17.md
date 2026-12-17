@@ -159,3 +159,77 @@ suite.
   JOS-3 throughout and its tolerance figures are superseded by section 1 here.
 - One body shape, one pace, n = 150, three temperatures. The advice table needs a
   proper grid before it ships.
+
+---
+
+## 5. Check of 17 December, 17:15: section 4's verdict was wrong
+
+A verdict given at 17:00 held that this proposal changes no validated output,
+because Falmouth runners wore 0.2 clo and the suite therefore had it right. That
+was asserted, not measured. Measured now, through the suite's own engine, n = 500,
+seed 42, 09:00 start, the cached Falmouth weather:
+
+### A. Falmouth moves by a factor of 13
+
+| Year | Air temp | clo | EHS /1000 | Core P50 | Ceiling /1000 |
+| --- | --- | --- | --- | --- | --- |
+| 2015 | 26.4 | 0.10 | 0.463 | 39.91 | 64 |
+| 2015 | 26.4 | 0.20 | 1.767 | 40.91 | 142 |
+| 2015 | 26.4 | 0.30 | **5.998** | 41.87 | 266 |
+| 2018 | 22.6 | 0.10 | 0.172 | 39.11 | 6 |
+| 2018 | 22.6 | 0.20 | 0.243 | 39.32 | 16 |
+| 2018 | 22.6 | 0.30 | 0.602 | 39.84 | 48 |
+
+Across 0.2 clo of range -- a running vest against a T-shirt -- the endpoint moves
+by a factor of 13 in the warm edition and 3.5 in the cool one. Clothing is not a
+second-order correction. At a single event it is a larger lever than W_T2 was.
+
+The consequence is worse than the proposal. **The entire Falmouth validation is
+conditional on a clothing value that was never justified.** The eight-year mean of
+2.07 per 1000, the WBGT slope, the r2 of 0.925 against observed heat illness, the
+three-layer comparison -- all of it was computed at clo 0.2, and at 0.1 or 0.3 the
+model gives a different answer by a factor of several. 0.2 clo is a plausible
+value for an August road race, but plausible is not measured, and nothing in the
+repository records why it was chosen.
+
+### B. Colour is worth a factor of two, not a rounding error
+
+Falmouth 2015, clo 0.2, with the proposed `MRT_lichaam` scaling applied in the
+Data Engine exactly as section 3 describes:
+
+| Clothing absorptivity | MRT, race hours | EHS /1000 | Core P50 |
+| --- | --- | --- | --- |
+| unchanged (0.95, as now) | 70.4 | 1.767 | 40.91 |
+| black, 0.90 | 68.1 | 1.643 | 40.85 |
+| grey, 0.70 | 58.8 | 1.231 | 40.61 |
+| white, 0.35 | 42.6 | **0.768** | 40.20 |
+
+Black against white is a factor of 2.1 in the endpoint and 0.65 degC of core
+temperature. Section 3 estimated under 0.2 degC from bare JOS-3 and called it
+material only through fluid loss. Through the suite's engine, with the real
+radiant load of an August midday, it is material through core temperature
+directly.
+
+Note also that the suite as it stands behaves like a garment of absorptivity
+0.95 -- a black globe. Every simulated runner is currently dressed in the most
+absorptive clothing there is.
+
+### What this does to the verdict
+
+The 17:00 answer -- that the clothing default is a cheap bug fix and the advice
+and colour are unvalidatable additions -- does not survive its own test. Three
+corrections:
+
+1. The clothing value is among the most influential inputs in the suite, not a
+   second-order one. Fixing the default is not a tidy-up.
+2. Colour is worth a factor of two at a warm event, and the current implicit
+   value, 0.95, is the worst case rather than a neutral one. Changing it to a
+   neutral 0.70 is closer to a correction than to a feature.
+3. Every result in this repository that rests on a Falmouth or Boston run rests
+   also on an unjustified clothing value. That belongs in the known issues as its
+   own entry, above the proposal.
+
+What does not change: the advice algorithm still needs two chosen thresholds, and
+there is still no dataset of what runners wore against what happened. The advice
+remains unvalidatable. The clothing *value*, and the colour *constant*, are now
+clearly first-order and clearly wrong as they stand.

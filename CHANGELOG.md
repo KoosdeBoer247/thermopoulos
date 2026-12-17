@@ -8,6 +8,26 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17g] Check: clothing is a first-order input, and the 17:00 verdict was wrong
+
+A verdict given at 17:00 held that the clothing proposal changes no validated
+output because Falmouth runners wore 0.2 clo. Measured instead of asserted, at
+Falmouth 2015 (n = 500, seed 42) the EHS endpoint goes 0.463, 1.767, 5.998 per
+1000 for clo 0.10, 0.20, 0.30. A factor of 13 across 0.2 clo, larger at a single
+event than W_T2 was.
+
+The whole Falmouth validation is therefore conditional on a clothing value that
+nothing in the repository justifies: the 2.07 per 1000 mean, the WBGT slope, the
+r2 of 0.925 and the three-layer comparison were all computed at clo 0.2.
+
+Colour, applied through the proposed MRT_lichaam scaling in the Data Engine, moves
+the endpoint from 1.643 (black) to 0.768 (white), a factor of 2.1 and 0.65 degC of
+core temperature, against the under 0.2 degC estimated from bare JOS-3. The suite
+as it stands feeds the black-globe MRT to tr, so every simulated runner wears
+clothing of absorptivity 0.95 -- the worst case, not a neutral one.
+
+Recorded as issue 20 and in voorstel_kleding_2026-12-17.md section 5.
+
 ## [2026-12-17f] Clothing recomputed through the suite's own engine, and a proposal
 
 Still a proposal; nothing was changed.
