@@ -8,6 +8,31 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17e] Clothing optimum, and the objective function it needs
+
+Investigation only; nothing was changed.
+
+An optimal clo exists as an interior minimum and depends on air temperature,
+metabolic rate and wind. Against the fixed 0.2 clo the gain reaches -1.39 degC at
+MET 14 and 2 degC. Below MET 8 the objective "minimise core temperature" gives
+dangerous answers (0.05 clo at 2 degC while walking), so it has to be two-sided.
+
+Humidity does not move the optimum but it governs the penalty for over-dressing:
+at 22 degC the gap between 0.05 and 0.6 clo is 0.90 degC at RH 30 and 3.14 degC at
+RH 90. An earlier claim in this session that humidity has no effect reported only
+the position of the minimum and was misleading.
+
+Mean radiant temperature acts on fluid loss, not core temperature: 25 degC of
+extra MRT moves the core 0.19 degC at 22 degC air but fluid loss from 2.87 to 3.80
+L over four hours. Dry loss collapses by 164 W and evaporation rises by the same.
+
+Clothing colour is absent from the suite entirely; ABSORPTIVITY = 0.95 belongs to
+the WBGT globe. Approximated as a scaling of the solar part of MRT, black against
+white is worth about 0.45 L over a marathon and under 0.2 degC of core
+temperature.
+
+Written up in onderzoek_kleding_2026-12-17.md.
+
 ## [2026-12-17d] Correction: it is the clothing, not JOS-3, and the two-event test survives
 
 Entry 2026-12-17c concluded the cold-end inversion is upstream in JOS-3. That is
