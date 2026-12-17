@@ -8,6 +8,27 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17c] Core temperature runs the wrong way below about 14 degC, and it is upstream
+
+Investigation only; nothing was changed.
+
+A controlled sweep at fixed pace and fixed clothing shows the modelled core
+temperature is U-shaped in air temperature with a minimum at 14 to 18 degC: 39.95
+degC at 2 degC against 38.95 degC at 14 degC. Pacing is not the cause (MET constant).
+
+Bare pythermalcomfort JOS3 at par 9 reproduces the cold-end inversion without any
+suite code, so it is upstream. The heat balance closes at every temperature
+(residual 0.0 W); the cause is the core-to-skin pathway, with mean skin
+temperature at 23.1 degC in 2 degC air. At par 6 the bare model behaves correctly,
+so the inversion appears only at high metabolic rate, outside JOS-3's envelope.
+
+Consequence: every Boston figure in this repository is affected, the intercept
+calibration of issue 18 included. Falmouth, at 20 to 29 degC, is not.
+
+Written up in onderzoek_koude_2026-12-17.md, with the one thing that could not be
+settled: whether 23 degC mean skin temperature during hard running in the cold is
+realistic.
+
 ## [2026-12-17b] Boston test: the three-layer proposal is not confirmed
 
 The refutation test named the same day was run. The conversion factor does not
