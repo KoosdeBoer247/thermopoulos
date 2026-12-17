@@ -8,6 +8,31 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17f] Clothing recomputed through the suite's own engine, and a proposal
+
+Still a proposal; nothing was changed.
+
+Entry 2026-12-17e used bare JOS-3 with MRT equal to air temperature, which is a
+night race, and a model that does not drip sweat. Rerun through the suite's own
+engine with and without sun: MRT runs 29 to 37 degC above air temperature in sun,
+the usable clothing window is far narrower than bare JOS-3 suggested, and beyond
+the optimum the core runs away (22 degC in sun: 39.11 at 0.05 clo, 41.78 at 0.40,
+44.97 at 0.80).
+
+Fluid loss cannot serve as an objective across the clothing range: it is flat or
+falling because the runaway cases are past any survivable state. The ceiling rate
+is monotone throughout and is the better secondary signal.
+
+The optimum itself barely moves with sun: 0.40 clo at 10 degC, 0.05 at 22 and 30
+degC, with and without. The suite's fixed 0.2 is close to right between 10 and 22
+degC and wrong at both ends.
+
+Proposal written up in voorstel_kleding_2026-12-17.md: two separate switches
+(advice as output, simulation source defaulting to as-worn), a three-stage advice
+with a survivable band and a hypothermia guard and no invented weights, and one
+new constant KLEDING_ABSORPTIE feeding a body-level radiant temperature so that
+MRT and WBGT stay untouched.
+
 ## [2026-12-17e] Clothing optimum, and the objective function it needs
 
 Investigation only; nothing was changed.
