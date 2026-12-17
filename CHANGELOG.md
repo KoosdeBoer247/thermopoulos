@@ -8,6 +8,36 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17i] CLOTHING REPAIR CARRIED OUT: absorptivity 0.95 -> 0.70, intercepts recalibrated
+
+The first code change of the day. MRT as computed for a 0.15 m black globe was
+going straight into jos3_model.tr, so every simulated runner wore clothing as
+absorptive as the WBGT instrument.
+
+Added: GLOBE_ABSORPTIVITEIT = 0.95, KLEDING_ABSORPTIE = 0.70, an option list from
+0.35 white to 0.90 black, and mrt_lichaam(), applied at the four places where tr
+is set. MRT itself is untouched so WBGT is unchanged; night-time cooling and
+sunless hours pass through unmodified.
+
+Recalibrated at N = 5000, seed 42: ehs -9.397447 -> -9.099201, hospitalisation
+-8.172071 -> -7.918707, first_aid -7.065558 -> -6.812565, with its sensitivity
+table. All three shift up by 0.25 to 0.30 log-odds, the expected compensation.
+
+Also added: KLEDING_PER_TEMPERATUUR and kleding_bij_temperatuur(), an as-worn
+table, with a warning in the population interface when the chosen clothing sits
+more than 0.15 clo from it.
+
+Verification at Falmouth over eight editions: slope 1.271 -> 1.242 against 1.217
+observed, r2 0.919 -> 0.915, level 0.693 -> 0.758 against 2.071. The level stays a
+factor of 2.7 low, which is issue 18 and untouched here. Golden reference
+regenerated: 623 of 14749 fields, this time including the physiology.
+ALL TESTS PASSED.
+
+W_T2 was NOT changed. The ridge was measured: clo 0.15 with W_T2 0.80 and clo 0.20
+with W_T2 0.00 fit the observed slope equally well. The point in use was chosen on
+r2 and on the Veltmeijer evidence, not determined, and the whole ridge is recorded
+in reparatie_uitgevoerd_2026-12-17.md.
+
 ## [2026-12-17h] The clothing value is not wrong after all, and a repair plan
 
 The observed WBGT slope constrains the clothing value, and it does not depend on

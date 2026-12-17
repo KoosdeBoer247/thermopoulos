@@ -1429,7 +1429,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        4.5 / 10_000,           # 0.00045
         'n_obs':        4.5,
         'n_participants': 10_000,
-        'intercept_kal': -9.397447,  # [2026-12-16] W_T2 4,0 -> 0,1 (onderzoek_helling_2026-12-16.md); N=5000 seed 42 (was -11.131427)
+        'intercept_kal': -9.099201,  # [2026-12-17] clothing absorptivity 0,95 -> 0,70 (voorstel_reparatie_2026-12-17.md); N=5000 seed 42 (was -9.397447)
                                        # [2026-12-07]: -10.777930; natural wet bulb, power-law wind, GMT; N=5000 seed 42 (was -11.082597)
                                        # [2026-11-01]: -9.130380; heat acclimation in JOS-3 sweating + plasma volume; N=5000 seed 42 (was -9.567524)
                                        # [2026-10-31]: -9.567524; Liljegren globe + RH_urban; mean of seeds 42/43 (was -8.892508)
@@ -1523,7 +1523,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
-        'intercept_kal': -8.172071,  # [2026-12-16] W_T2 4,0 -> 0,1; mean of N=5000 seeds 42/43 (-8.188248/-8.155895; was -10.832318)
+        'intercept_kal': -7.918707,  # [2026-12-17] clothing absorptivity 0,95 -> 0,70; N=5000 seed 42 (was -8.172071)
                                        # [2026-12-07]: -10.414497; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
                                        # [2026-11-01]: -8.490417; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-8.429063/-8.551770; was -8.677948)
                                        # [2026-10-31]: -8.677948; Liljegren globe + RH_urban (was -7.922109)
@@ -1606,7 +1606,7 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        150.0 / 35_000,         # 0.00429; central estimate
         'n_obs':        150.0,                   # uncertain: range 100-250
         'n_participants': 35_000,
-        'intercept_kal': -7.065558,  # [2026-12-16] W_T2 4,0 -> 0,1; mean of N=5000 seeds 42/43 (-7.081960/-7.049156; was -9.342792)
+        'intercept_kal': -6.812565,  # [2026-12-17] clothing absorptivity 0,95 -> 0,70; N=5000 seed 42 (was -7.065558)
                                        # [2026-12-07]: -9.016232; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
                                        # [2026-11-01]: -7.262350; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-7.231262/-7.293437; was -7.471756)
                                        # [2026-10-31]: -7.471756; Liljegren globe + RH_urban (was -6.771391)
@@ -1649,14 +1649,14 @@ COLLAPSE_ENDPOINTS = {
                          '(N=800). The sensitivity table below has NOT been '
                          're-run under sample_pace=True and should not be trusted '
                          'until it is.'),
-        'sensitivity': {   # [2026-12-16] W_T2 4,0 -> 0,1: mean of N=5000 seeds 42/43, sample_pace=True (2026-12-15 table had 150: -9.342792)
-            100: -7.474964,
-            125: -7.249848,
-            150: -7.065558,
-            175: -6.909443,
-            200: -6.773953,
-            225: -6.654214,
-            250: -6.546903,
+        'sensitivity': {   # [2026-12-17] clothing absorptivity 0,95 -> 0,70: N=5000 seed 42, sample_pace=True (2026-12-16 table had 150: -7.065558)
+            100: -7.221787,
+            125: -6.996763,
+            150: -6.812565,
+            175: -6.656542,
+            200: -6.521143,
+            225: -6.401495,
+            250: -6.294274,
         },
     },
 }
@@ -1870,6 +1870,93 @@ CO_RESERVE_PACING_THRESHOLD = 2.0  # L/min -- [2026-09-28] onset of cardiovascul
                                     # previous zero-crossing gate (see K_P_PACING_CV docstring).
 T_AUC_THRESHOLD          = 39.0   # °C -- integration floor AUC_thermisch (diagnostic)
 T_AUC_KLINISCH           = 40.5   # °C -- Roberts (2007) clinical threshold
+
+# ---------------------------------------------------------------------------
+# [2026-12-17] CLOTHING SHORTWAVE ABSORPTIVITY
+#
+# MRT as the Data Engine computes it is the mean radiant temperature seen by a
+# 0.15 m black globe of absorptivity 0.95 (thermal_env.ABSORPTIVITY). Until
+# today that value went straight into jos3_model.tr, which means every
+# simulated runner was dressed in clothing as absorptive as the instrument --
+# the most absorptive there is. Measured at Falmouth 2015 (n=500, clo 0.2) the
+# endpoint falls from 1.767 to 1.231 per 1000 when a neutral 0.70 is used
+# instead, a factor of 1.4; white clothing at 0.35 gives 0.768.
+# See voorstel_reparatie_2026-12-17.md and README issue 20.
+#
+# MRT itself is left exactly as it was: it is defined for a black globe and
+# WBGT depends on it. Only the radiant temperature handed to the body is
+# scaled, and only its shortwave part, identified by the global horizontal
+# irradiance being above zero. Longwave exchange (night-time sky cooling,
+# warm surroundings in shade) keeps the clothing's longwave absorptivity,
+# which is close to the globe's, so it is not scaled.
+GLOBE_ABSORPTIVITEIT  = 0.95    # thermal_env.ABSORPTIVITY, the black globe
+KLEDING_ABSORPTIE     = 0.70    # default: an unknown garment, mid tone
+KLEDING_ABSORPTIE_OPTIES = {
+    1: {"description": "White or very light",        "absorptie": 0.35},
+    2: {"description": "Light colours",              "absorptie": 0.55},
+    3: {"description": "Unknown or mixed (default)", "absorptie": 0.70},
+    4: {"description": "Mid to dark colours",        "absorptie": 0.80},
+    5: {"description": "Black",                      "absorptie": 0.90},
+}
+
+
+def mrt_lichaam(mrt, t_air, ghi=None, absorptie=None):
+    """Radiant temperature seen by the clothed body, from the black-globe MRT.
+
+    mrt     : mean radiant temperature for a black globe (degC)
+    t_air   : air temperature (degC)
+    ghi     : global horizontal irradiance (W/m2). None means unknown, and then
+              the shortwave part is identified by mrt exceeding t_air, which
+              also catches warm surroundings in shade and so slightly
+              overcorrects. Pass ghi where it is available.
+    absorptie : clothing shortwave absorptivity; KLEDING_ABSORPTIE when None.
+
+    Returns mrt unchanged when there is no shortwave load or when the radiant
+    temperature is below air temperature (night-time cooling).
+    """
+    a = KLEDING_ABSORPTIE if absorptie is None else float(absorptie)
+    if ghi is not None and not (float(ghi) > 0.0):
+        return mrt
+    verschil = float(mrt) - float(t_air)
+    if verschil <= 0.0:
+        return mrt
+    return float(t_air) + verschil * (a / GLOBE_ABSORPTIVITEIT)
+
+
+# [2026-12-17] What runners actually wear, by air temperature. This is an
+# as-worn table, deliberately NOT the clothing that would minimise core
+# temperature: a simulation of a real event needs what people wore, and the
+# optimum answers a different question (voorstel_kleding_2026-12-17.md).
+# The 0.2 clo entry above 18 degC is not a guess: over the eight Falmouth
+# editions the observed WBGT slope of 1.26 per degC is reproduced at clo 0.20
+# (model 1.27) and not at 0.10 (1.12) or 0.30 (1.31). The colder entries are
+# judgement and have no such support; see README issue 20.
+KLEDING_PER_TEMPERATUUR = (
+    # (air temperature below which this applies, clo, short description)
+    (0.0,   0.80, "jacket and thermal layer"),
+    (5.0,   0.60, "jacket and long pants"),
+    (10.0,  0.40, "long pants and long sleeves"),
+    (18.0,  0.30, "long pants or long sleeves"),
+    (99.0,  0.20, "shorts and T-shirt"),
+)
+
+
+def kleding_bij_temperatuur(t_air):
+    """Clothing a runner would typically wear at this air temperature (clo).
+
+    Returns (clo, description). Not an optimum: see KLEDING_PER_TEMPERATUUR.
+    """
+    for grens, clo, omschrijving in KLEDING_PER_TEMPERATUUR:
+        if float(t_air) < grens:
+            return clo, omschrijving
+    return KLEDING_PER_TEMPERATUUR[-1][1], KLEDING_PER_TEMPERATUUR[-1][2]
+
+
+# How far the chosen clothing may sit from the table before the interface warns.
+# 0.2 clo is the step at which the Falmouth 2015 endpoint moves by a factor of
+# 13 (0.463 at clo 0.10, 1.767 at 0.20, 5.998 at 0.30), so half a step is the
+# natural bound.
+KLEDING_WAARSCHUW_VERSCHIL = 0.15
 AUC_ROBERTS_GRENS        = 60.0   # °C·min -- Roberts clinical intervention limit
 # [2026-09] Thermal-only critical threshold, independent of CO_reserve.
 # The conjunctive clinical criterion (T_rect>40.5 AND CO_reserve<=0)
@@ -3834,7 +3921,8 @@ def simulate_post_finish_jos3(jos3_model, cvr_model, weather_steps, *, t_rect_fi
                               walked=True):
     """[2026-10-20] Finish zone with the runner's own JOS-3 model. See the
     PF_JOS3 block for the mechanisms. weather_steps: list of (tdb, mrt, rh,
-    wind_1_5m) covering the window (one entry per minute or repeated)."""
+    wind_1_5m, ghi) covering the window (one entry per minute or repeated).
+    [2026-12-17] ghi added for the clothing absorptivity; 4-tuples still work."""
     dt = PF_JOS3_DT_MIN
     n = int(round(PF_JOS3_DUUR_MIN / dt))
     walk_min = PF_WALK_MIN if walked else 0.0
@@ -3866,7 +3954,11 @@ def simulate_post_finish_jos3(jos3_model, cvr_model, weather_steps, *, t_rect_fi
         walking = t < walk_min
         standing = (not walking) and (t < walk_min + PF_STAND_MIN)
         met_now = PF_MET_WALK if walking else PF_MET_RUST
-        tdb, mrt, rh, wind = weather_steps[min(len(weather_steps) - 1, int(t))]
+        _ws = weather_steps[min(len(weather_steps) - 1, int(t))]
+        # [2026-12-17] 5-tuple since the clothing absorptivity needs ghi; older
+        # 4-tuples still work and then mrt_lichaam() falls back on mrt > tdb.
+        tdb, mrt, rh, wind = _ws[0], _ws[1], _ws[2], _ws[3]
+        _ghi = _ws[4] if len(_ws) > 4 else None
         # after-glow into the core
         q = 0.0
         for t0, amt in impulses:
@@ -3875,7 +3967,7 @@ def simulate_post_finish_jos3(jos3_model, cvr_model, weather_steps, *, t_rect_fi
         if q > 0 and core_idx is not None:
             jos3_model._t_body[core_idx] += q
         jos3_model.par = jos3_par(jos3_model, met_now)
-        jos3_model.tdb, jos3_model.tr, jos3_model.rh = tdb, mrt, rh
+        jos3_model.tdb, jos3_model.tr, jos3_model.rh = tdb, mrt_lichaam(mrt, tdb, _ghi), rh   # [2026-12-17]
         jos3_model.v = max(0.1, float(wind) + (0.8 if walking else 0.0))
         jos3_model.clo = clo_value
         jos3_leeftijd.set_deficit((water / 1000.0) / weight_kg * 100.0)   # [2026-12-12]
@@ -4746,7 +4838,7 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
         # JOS-3 step
         jos3_model.par = jos3_par(jos3_model, current_met)   # [2026-10-19] FOUNDATION REPAIR
         jos3_model.tdb = temps[i]
-        jos3_model.tr  = mrts[i]
+        jos3_model.tr  = mrt_lichaam(mrts[i], temps[i], ghi[i])   # [2026-12-17] clothing absorptivity
         jos3_model.rh  = rhs[i]
         # [2026-07] Combine ambient wind with the runner's own self-generated
         # relative airflow -- see compute_relative_wind() docstring. Running
@@ -5075,7 +5167,7 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
         _steps = []
         for _m in range(int(PF_JOS3_DUUR_MIN) + 1):
             _j = min(len(times) - 1, _i_end + int(_m // max(1.0, _dt_nom)))
-            _steps.append((temps[_j], mrts[_j], rhs[_j], wind_1_5m[_j]))
+            _steps.append((temps[_j], mrts[_j], rhs[_j], wind_1_5m[_j], ghi[_j]))   # [2026-12-17] ghi for clothing absorptivity
         pf = simulate_post_finish_jos3(
             jos3_model, cvr_model_live, _steps,
             t_rect_finish=t_rect_finish, co_reserve_finish=co_reserve_finish,
@@ -5193,7 +5285,7 @@ def run_pediatric_simulation(interp_data, lat, lon, met_value, clo_value,
 
         jos3_model.par = current_met
         jos3_model.tdb = temps[i]
-        jos3_model.tr  = mrts[i]
+        jos3_model.tr  = mrt_lichaam(mrts[i], temps[i], ghi[i])   # [2026-12-17] clothing absorptivity
         jos3_model.rh  = rhs[i]
         # [2026-07] NOT extended here: the adult path's compute_relative_wind()
         # fix (self-generated wind + individual angle sampling, see that
@@ -6273,7 +6365,8 @@ def run_single_simulation_for_temp(met_value, env_conditions, participant, clo_v
     jos3.par = jos3_par(jos3, met_value)   # [2026-10-19] FOUNDATION REPAIR
     jos3.clo = clo_value
     jos3.tdb = env_conditions['tdb']
-    jos3.tr  = env_conditions['mrt']
+    jos3.tr  = mrt_lichaam(env_conditions['mrt'], env_conditions['tdb'],
+                           env_conditions.get('ghi'))   # [2026-12-17]
     jos3.v   = env_conditions['v']
     jos3.rh  = env_conditions['rh']
     jos3.simulate(times=int(duration_minutes))

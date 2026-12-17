@@ -1264,6 +1264,27 @@ def _start_ui(na_start=None):
                              f" NOTE: with {n} participants that margin is wide. Do not use the key figure as a "
                              f"standalone number; compare scenarios, or run with at least "
                              f"{getattr(hm, 'STEEKPROEF_MIN_N', 4000)} participants.")
+            # [2026-12-17] kledingwaarschuwing. De kledingwaarde is een van de
+            # invloedrijkste invoeren: bij Falmouth 2015 gaat het kerncijfer van
+            # 0,463 naar 1,767 naar 5,998 per 1000 voor clo 0,10/0,20/0,30.
+            # Niets paste hem aan de temperatuur aan en niets waarschuwde.
+            # Zie README punt 20 en voorstel_reparatie_2026-12-17.md.
+            try:
+                _t_air = float(np.mean([r["temp"] for r in t.interp]))
+                _clo_adv, _oms = hm.kleding_bij_temperatuur(_t_air)
+                _grens = getattr(hm, "KLEDING_WAARSCHUW_VERSCHIL", 0.15)
+                if abs(float(t.inv.clo) - _clo_adv) > _grens:
+                    uitleg += vt(
+                        f" LET OP: bij {_t_air:.0f} °C dragen lopers doorgaans ongeveer {_clo_adv:.2f} clo "
+                        f"({_oms}); deze run staat op {float(t.inv.clo):.2f} clo. Kleding is een van de "
+                        f"invloedrijkste invoeren — bij Falmouth 2015 scheelt 0,10 clo een factor drie in het "
+                        f"kerncijfer. Controleer of dit is wat de deelnemers droegen.",
+                        f" NOTE: at {_t_air:.0f} °C runners typically wear about {_clo_adv:.2f} clo "
+                        f"({_oms}); this run uses {float(t.inv.clo):.2f} clo. Clothing is one of the most "
+                        f"influential inputs — at Falmouth 2015, 0.10 clo is worth a factor of three in the key "
+                        f"figure. Check that this is what the participants wore.")
+            except Exception:
+                pass
             self.tegels.zet(items, uitleg)
             nu = pd.Timestamp.now(tz=t.start_aware.tz)
             hist = t.start_aware < nu
