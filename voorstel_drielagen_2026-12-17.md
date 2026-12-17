@@ -175,3 +175,73 @@ rests on: [Hosokawa et al. 2018](https://doi.org/10.1007/s00484-018-1517-3) (not
 in full) reported that WBGT explained only 4 to 13 % of the variance in heat
 exhaustion over 17 editions, where in this eight-edition window it explains
 70 %. That disagreement is unresolved here.
+
+---
+
+## 9. The Boston test: the proposal is not confirmed
+
+Section 7 named the test that would decide this. It has now been run on Boston
+2015-2019 (n = 1000 per edition, 10:00 start, from `boston_perloper_2026-12-16.pkl`;
+the ceiling rate reads directly off the minimum cardiac reserve, which matches
+the trajectory measure at Falmouth to within 2.4 %, r = 0.9996).
+
+### The conversion factor does not transfer
+
+| Event | Modelled ceiling rate /1000 | Observed /1000 | Factor |
+| --- | --- | --- | --- |
+| Falmouth 2012-2019 | 57.9 | 4.83 (EHI) | 12.0 |
+| Boston 2015-2019 | 19.0 | 0.37 (EHS), so 0.83 EHI at a 0.446 share | 22.9 |
+
+Roughly a factor of two apart. A single conversion factor near 10 is therefore
+**not** a susceptibility fraction; on this evidence it is event specific. That
+was the stated refutation condition and it is met.
+
+Observed Boston figure: 3.7 EHS per 10,000 starters over 136,161 starters
+([Breslow et al. 2021](https://doi.org/10.1249/MSS.0000000000002652), not read in
+full). Note this is 0.37 per 1000, where the calibration work in this repository
+has been using 0.45; the difference may be starters against finishers and should
+be checked.
+
+### The ceiling event barely tracks the weather at Boston
+
+| | Ceiling rate vs WBGT |
+| --- | --- |
+| Falmouth | r = +0.88 |
+| Boston | r = +0.29 |
+
+Per edition at Boston the ordering is wrong as well: 44.0 per 1000 in 2015 at a
+modelled WBGT of 11.3, against 9.0 per 1000 in 2017 at 15.1. The fluid-loss P95
+tracks it instead (4.3 % in 2015, 3.2 % in 2017). Over a four-hour marathon the
+ceiling is reached through duration and dehydration rather than heat, so the
+weather dependence that makes the quantity useful at Falmouth is absent.
+
+### A larger problem surfaced underneath
+
+The three available sources for Boston race-day WBGT do not agree:
+
+| Source | Boston 2015-2019 WBGT |
+| --- | --- |
+| This suite's hindcast, race hours 10:00-13:00 | 5.5 to 15.1, mean 11.9 |
+| [Brillhart et al. 2025](https://doi.org/10.1097/JSM.0000000000001367) (not read in full) | mean 14 |
+| [Breslow et al. 2021](https://doi.org/10.1249/MSS.0000000000002652) (not read in full) | all EHS cases at races averaging 17 to 20 |
+
+A spread of 3 to 8 degC between sources, with the suite at the cold end. The
+published figures also disagree with each other, so this is not simply a suite
+error, but until it is resolved no Boston comparison carries weight -- including
+the intercept calibration of issue 18, which rests on Boston.
+
+Breslow additionally reports that what correlated with EHS incidence was the
+**rise** in WBGT from start to peak (R2 = 0.7688), not the level. The suite uses
+no such driver.
+
+### Where this leaves the proposal
+
+The parameter economy of section 6 stands: one threshold does what five fitted
+and unfitted parameters do, at Falmouth. The claim that the conversion factor is
+a transferable susceptibility does not stand. What the Boston test shows is that
+the ceiling event means different things at an 11 km race in August and a 42 km
+race in April, which is a statement about the quantity, not about the fit.
+
+A fair reading: this is a better structure for one event, not yet a better model.
+Vermont City, ten editions at an intermediate distance and season, would say
+which of the two it is. The WBGT discrepancy should be settled first.

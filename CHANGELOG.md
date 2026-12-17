@@ -8,6 +8,20 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17b] Boston test: the three-layer proposal is not confirmed
+
+The refutation test named the same day was run. The conversion factor does not
+transfer: 12.0 at Falmouth against 22.9 at Boston. The ceiling event barely
+tracks the weather at Boston (r = +0.29 against +0.88 at Falmouth) because over a
+four-hour marathon it is reached through duration and dehydration instead.
+
+A larger problem surfaced: the suite's Boston WBGT hindcast (5.5 to 15.1, mean
+11.9) disagrees with Brillhart 2025 (mean 14) and with Breslow 2021 (17 to 20).
+The published sources also disagree with each other. Until that is settled no
+Boston comparison carries weight, the intercept calibration of issue 18 included.
+
+Recorded in voorstel_drielagen_2026-12-17.md section 9.
+
 ## [2026-12-17] Three-layer proposal: the ceiling event outperforms the risk function
 
 Measurement and proposal only; nothing in the model was changed.
