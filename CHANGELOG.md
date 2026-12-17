@@ -8,6 +8,27 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-17] Three-layer proposal: the ceiling event outperforms the risk function
+
+Measurement and proposal only; nothing in the model was changed.
+
+All eight Falmouth editions were re-run at n = 1000 keeping every runner's full
+trajectory, and the per-edition observed EHS and heat-exhaustion counts were
+obtained from Stearns et al. 2024 Table 2, matching the simulated window.
+
+The cardiovascular-ceiling event the suite already computes predicts observed
+total heat illness with r2 = 0.925 (0.939 on the log scale) using no weights and
+no intercept; the full risk function reaches 0.898. A fixed conversion factor of
+9.8 gives a median absolute error of 17 % over the eight editions.
+
+The severity split is condition independent: heat stroke is 0.446 +/- 0.073 of
+all heat illness with no WBGT relation. The exclusive-band idea proposed earlier
+the same day, splitting on core temperature at the ceiling, is refuted: it swings
+the ratio by a factor of 20 to 30 where the observation is flat.
+
+Written up with the proposal, the refutation and the limits in
+voorstel_drielagen_2026-12-17.md. Trajectory data in falmouth_banen_2026-12-17.pkl.
+
 ## [2026-12-16c] Traced why the EHS intercept is a factor of three low on both real events
 
 Measurement only; nothing in the model was changed.
