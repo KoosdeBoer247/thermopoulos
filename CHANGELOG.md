@@ -8,6 +8,32 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-18e] The core plateaus, and the duration channel is circulatory
+
+The author predicted that in a cool run the rectal temperature should stabilise on an
+elevated plateau. It does, and checking it corrected the falsification test named
+earlier the same evening.
+
+Two runs at fixed workload over 4.45 h: at 10 C the median core settles at 39.24 by a
+quarter of the way in and drifts -0.040 C over the second half; at 26 C it settles at
+39.17 and drifts +0.030 C. Same relative intensity, 16 C apart in air and 14 C in
+WBGT, plateau heights 0.03 C apart. That is Nielsen 1938 and Saltin & Hermansen 1966,
+including the part that matters: the plateau height tracks % VO2max and not the
+environment. It had never been checked here.
+
+The consequence is that the duration channel cannot be thermal, and the 2 x 2 read by
+channel confirms it: at fixed intensity, 1.10 h to 4.45 h moves peak core temperature
+by +0.12 to +0.13 C and cardiac-output reserve by -0.87 to -0.91 L/min, on a fluid
+loss of 1.0 to 1.3 percentage points. Intensity moves both; duration moves almost only
+circulation. The two channels come out the same size in the current parameterisation,
+which is why they cancel, but they rest on different physiology and can fail
+separately.
+
+README issue 23 and the previous document both named the wrong test and have been
+corrected. The discriminating number is the gain, roughly 0.9 L/min of reserve per
+percentage point of body-mass loss, and the Radboudumc ask becomes stroke volume or
+cardiac output over time against measured fluid loss rather than core temperature.
+
 ## [2026-12-18d] Riegel repaired, report warning, and the calibration read causally
 
 Three things the author asked for.

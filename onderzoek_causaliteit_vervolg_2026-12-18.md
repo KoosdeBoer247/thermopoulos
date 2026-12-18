@@ -94,10 +94,13 @@ than left inside the intercept.
 **The weather edge can be replicated on the Breslow set.** Section 3. No new data, and
 it tests the flat half of the risk curve, which Falmouth cannot.
 
-**The distance channel is a laboratory question.** Whether core temperature keeps
-drifting upward over hours at a fixed moderate workload, or plateaus, decides whether
-the duration channel deserves the strength the suite gives it. The Radboudumc data
-expected in January speak to it directly.
+**The distance channel is a laboratory question.** [Corrected the same evening, see
+`onderzoek_plateau_2026-12-18.md`: the core does plateau, as the literature requires,
+so the duration channel is circulatory rather than thermal.] What decides whether that
+channel deserves its strength is whether cardiac-output reserve keeps falling at the
+suite's gain of about 0.9 L/min per percentage point of body-mass loss. The Radboudumc
+data expected in January speak to it directly, but the ask is stroke volume or cardiac
+output over time against measured fluid loss, not core temperature.
 
 **The field composition is partly knowable.** A qualifying marathon field and an open
 7-mile field differ in a way the population generator can represent, and Breslow 2021
