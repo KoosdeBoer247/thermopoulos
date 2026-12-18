@@ -66,6 +66,11 @@ print("\n2. Engine: Amsterdam runners pushed past the ceiling are forced down")
 # (TECHNICAL_REFERENCE 4.6.2a) changes who is drawn at each index, and 279
 # no longer reached the ceiling; reselected from the same population by the
 # largest forced reduction. The mechanism under test is unchanged.
+# [2026-12-18] Were 82, 531 and 976. riegel_exponent() slows the marathon by
+# 4.3 %, so one of the three no longer reaches the ceiling; reselected from the
+# same population by the largest forced reduction, as in December 15. The
+# mechanism under test is unchanged, and that a slower marathon pushes fewer
+# runners onto the ceiling is the repair working, not a regression.
 import contextlib, io
 import run_hestia
 from thermopoulos_loader import ThermopoulosData
@@ -78,7 +83,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 # into runners who do: no drinking (thirst threshold 99 %), no voluntary
 # pacing and full motivation (never quit on RPE).
 sel = [pop[k].__class__(**{**pop[k].__dict__, "thirst_threshold": 99.0, "kp_pacing": 0.0,
-                           "mf_score": 1.0}) for k in (82, 531, 976)]
+                           "mf_score": 1.0}) for k in (126, 154, 616)]
 
 
 def run(flag):

@@ -8,6 +8,46 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-18d] Riegel repaired, report warning, and the calibration read causally
+
+Three things the author asked for.
+
+Riegel. Vickers & Vertosick 2016, now read in full, tested Riegel against
+recreational runners' own race times and found it well calibrated at 10 km and half
+marathon (p = 0.9, p = 0.3) and poorly at the marathon alone (p < 0.0001), about ten
+minutes too fast for half of runners. They publish no replacement exponent, and say
+why: k = 1.08 helped only slightly and still overestimated velocity for about 75 % of
+runners, and their working models needed weekly training mileage as a second
+predictor. So riegel_exponent() keeps 1.06 up to the half marathon, where Riegel was
+confirmed, and blends in log-distance to 1.104 at the marathon, a value DERIVED here
+from their median error rather than taken from the paper. Verified: 21.1 km is
+identical before and after, the marathon rate falls 18.7 %, and the suite's distance
+exponent falls from +0.231 to +0.067 -- most of the wrong-signed distance response of
+issue 23 was this artefact, and what is left is a flat response rather than an
+inverted one.
+
+The golden reference is unchanged in all 14,749 fields, which confirms the change is
+scoped to distances beyond the half marathon: the reference runs at 16.1 km.
+
+Consequence not yet discharged: the stored Boston calibration arm was produced with
+the old exponent, so the shipped ehs intercept no longer matches the code. Recorded as
+issue 24 with the estimated size of the pending shift (about 0.13 log-odds). Not
+corrected by estimate. Regenerating the Boston arm needs ERA5 with the coastal
+correction and the Open-Meteo daily limit was exhausted.
+
+Report. The event report now warns, where the key figure is, that the suite's net
+response to course length is close to zero and that two of its outcomes at different
+distances are not directly comparable. That was in the README and not in front of the
+reader.
+
+Calibration. onderzoek_causaliteit_vervolg_2026-12-18.md turns the causal reading on
+the suite's own fit: the event offset is a missing edge rather than a residual, so no
+per-event intercepts; the level is fitted to a marginal while the slope is tested on a
+conditional; Breslow 2019's nineteen 10-km races identify the weather edge cleanly and
+have never been used, and their weak slope is what the suite's non-linear risk function
+predicts for a cool range; and transportability has a scope that can be written down,
+which is narrower than claimed and is what the new report warning states.
+
 ## [2026-12-18c] The distance question treated causally
 
 The author asked for the same question in Pearl's framework. Doing so dissolves

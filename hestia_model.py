@@ -1110,6 +1110,56 @@ PACE_MIN_PER_KM_CEILING = 7.45   # 2h / 16.1km course limit
 PACE_REFERENCE_DIST_KM = 16.1   # the distance PACE_MEDIAN_MIN_PER_KM was anchored at
 RIEGEL_FATIGUE_EXPONENT = 1.06  # Riegel (1977/1981); see caveat above for marathon+
 
+# [2026-12-18] The marathon caveat above, acted on. Vickers & Vertosick 2016
+# (doi:10.1186/s13102-016-0052-y, read in full) tested Riegel against the race
+# times of recreational runners and found it WELL calibrated at 10 km and half
+# marathon (the regression coefficient against a slope of 1 gave p = 0.9 and
+# p = 0.3) and poorly calibrated at the marathon alone (p < 0.0001), with
+# predicted marathon times "10 min or more too fast for about half of all
+# runners". Two things follow, and the second is the reason this is not simply
+# a new constant.
+#   (1) The exponent must stay 1.06 up to the half marathon: that is where
+#       Riegel was confirmed, and a blanket increase would break what works.
+#   (2) No single exponent fixes the marathon. The authors report that k = 1.08
+#       improved their estimates only slightly and still overestimated velocity
+#       for about 75 % of runners; their own working models needed weekly
+#       training mileage as a second predictor, which a simulated field does
+#       not have per runner. So the value below is not a fitted exponent that
+#       Vickers publishes -- it is DERIVED here from their median error, and it
+#       is an approximation of a relation that is genuinely not a power law.
+# Derivation: a median shortfall of about 10 minutes on a marathon prediction of
+# the order of 230 minutes is a time ratio of about 1.043. Scaled from this
+# module's 16.1 km anchor, where the distance ratio is 42.195/16.1 = 2.621,
+# that needs ln(1.043)/ln(2.621) = 0.044 added to the exponent, giving 1.104.
+# Derived from a 21.1 km anchor the same error implies about 1.13, and that
+# anchor dependence is itself the signature of the power law failing -- noted
+# rather than hidden. Because the suite scales from 16.1 km, 1.104 is the value
+# that applies here.
+# Between the half marathon and the marathon the exponent is blended linearly in
+# log-distance, so that a 25 km race does not inherit the full marathon penalty
+# and nothing steps discontinuously at 21.1 km.
+RIEGEL_EXPONENT_MARATHON   = 1.104    # derived above; applies at 42.195 km
+RIEGEL_BLEND_FROM_KM       = 21.0975  # half marathon: Riegel confirmed up to here
+RIEGEL_BLEND_TO_KM         = 42.195   # marathon
+
+
+def riegel_exponent(event_dist_km: float) -> float:
+    """The fatigue exponent to use for this distance (see the note above).
+
+    1.06 up to the half marathon, rising linearly in log-distance to
+    RIEGEL_EXPONENT_MARATHON at the marathon, and held there beyond it --
+    ultra distances are outside anything Riegel or Vickers tested, so the
+    marathon value is carried forward rather than extrapolated further.
+    """
+    d = float(event_dist_km)
+    if d <= RIEGEL_BLEND_FROM_KM:
+        return RIEGEL_FATIGUE_EXPONENT
+    if d >= RIEGEL_BLEND_TO_KM:
+        return RIEGEL_EXPONENT_MARATHON
+    f = ((np.log(d) - np.log(RIEGEL_BLEND_FROM_KM))
+         / (np.log(RIEGEL_BLEND_TO_KM) - np.log(RIEGEL_BLEND_FROM_KM)))
+    return RIEGEL_FATIGUE_EXPONENT + f * (RIEGEL_EXPONENT_MARATHON - RIEGEL_FATIGUE_EXPONENT)
+
 # [2026-09] Fixes a real, empirically-confirmed defect: pace and vo2max were
 # previously sampled fully independently (see sample_pace's use in
 # generate_base_population below), producing a measured correlation of only
@@ -1320,7 +1370,8 @@ def sample_recreational_pace_min_per_km(gender: str,
         without already knowing a vo2max z-score.
     """
     base_median = PACE_MEDIAN_MIN_PER_KM.get(gender, PACE_MEDIAN_MIN_PER_KM["male"])
-    scale = (event_dist_km / PACE_REFERENCE_DIST_KM) ** (RIEGEL_FATIGUE_EXPONENT - 1.0)
+    # [2026-12-18] distance-dependent exponent; see riegel_exponent()
+    scale = (event_dist_km / PACE_REFERENCE_DIST_KM) ** (riegel_exponent(event_dist_km) - 1.0)
     median = base_median * scale
     if vo2max_z is None:
         pace = float(np.random.lognormal(mean=np.log(median), sigma=PACE_LOGNORMAL_SIGMA))

@@ -105,6 +105,13 @@ check("ehe is a calibrated endpoint of its own (2026-12-17)",
       "ehe" in H.COLLAPSE_ENDPOINTS
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-7.801276)) < 1e-6
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["p_obs"] - 2.76 / 1000) < 1e-9)
+check("Riegel exponent is distance dependent (2026-12-18)",
+      abs(H.riegel_exponent(10.0) - 1.06) < 1e-9
+      and abs(H.riegel_exponent(21.0975) - 1.06) < 1e-9
+      and abs(H.riegel_exponent(42.195) - 1.104) < 1e-9
+      and 1.06 < H.riegel_exponent(30.0) < 1.104
+      and abs(H.riegel_exponent(100.0) - 1.104) < 1e-9,
+      f"10 km {H.riegel_exponent(10.0):.4f}, marathon {H.riegel_exponent(42.195):.4f}")
 check("Z-weights are module constants (2026-12-16)", H.Z_WEIGHTS == (1.0, 0.1, 0.8, 0.5))
 check("clothing absorptivity is a neutral 0.70, not the black globe's 0.95 (2026-12-17)",
       abs(H.KLEDING_ABSORPTIE - 0.70) < 1e-9 and abs(H.GLOBE_ABSORPTIVITEIT - 0.95) < 1e-9)

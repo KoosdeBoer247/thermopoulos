@@ -429,6 +429,26 @@ def generate_report(event_name: str,
                      f"key figure as a standalone number; compare scenarios, or run with at least "
                      f"{duizend(getattr(hestia, 'STEEKPROEF_MIN_N', 4000))} participants."))
                 A("")
+        # [2026-12-18] De afstandsresponsie van de suite is netto vrijwel nul
+        # (README punt 23): intensiteit en blootstellingsduur zijn even sterk en
+        # tegengesteld langs de afstandsas. Een gebruiker die twee afstanden
+        # vergelijkt moet dat weten; het staat tot nu toe alleen in de README.
+        A(vt("> **Vergelijk afstanden met terughoudendheid.** De suite is afgesteld op "
+             "evenementen van 11,3 en 42,2 km, maar haar netto reactie op de parcourslengte "
+             "is vrijwel nul: een hogere intensiteit op de korte baan en een langere "
+             "blootstelling op de lange heffen elkaar in het model bijna precies op "
+             "(factor 0,99). De gepubliceerde cijfers wijzen op meer hitteberoertes bij "
+             "kortere lopen, maar die samenhang is niet te scheiden van het weer. Twee "
+             "uitkomsten van deze suite bij verschillende afstanden zijn dus niet zonder "
+             "meer vergelijkbaar; bij gelijke afstand zijn ze dat wel.",
+             "> **Compare distances with caution.** The suite is calibrated on events of "
+             "11.3 and 42.2 km, but its net response to course length is close to zero: a "
+             "higher intensity on the short course and a longer exposure on the long one "
+             "almost exactly cancel in the model (factor 0.99). The published figures point "
+             "to more heat stroke at shorter races, but that association cannot be separated "
+             "from the weather. Two of this suite's outcomes at different distances are "
+             "therefore not directly comparable; at equal distance they are."))
+        A("")
         # [2026-12-18] EHBO staat niet meer in de tabel; zeg waarom, zodat een lezer
         # die het eindpunt in het venster ziet staan weet wat het waard is.
         A(vt("> **EHBO-contacten staan hier niet bij.** De suite kan ze schatten, maar het "
