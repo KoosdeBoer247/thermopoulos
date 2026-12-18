@@ -8,6 +8,36 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-18c] The distance question treated causally
+
+The author asked for the same question in Pearl's framework. Doing so dissolves
+yesterday's apparent contradiction and replaces it with a sharper claim.
+
+Identification. The published slope is not confounded by weather so much as
+unidentified. There are two explanations for the -0.83 distance-WBGT association:
+a back-door path D <- climate -> WBGT -> Y, which {WBGT} blocks but which only
+three of eight events report, and selection on publication, Y -> S, which is
+conditioning on a descendant of the outcome and which no adjustment set repairs.
+Eight events cannot tell the two apart. The front-door criterion through intensity
+fails as well, because D -> exposure duration -> Y runs beside it, and that failure
+is the substance of the disagreement rather than a technicality.
+
+The ladder. The published r = -0.657 is seeing; the suite's four-distance run is
+do(D = d), with weather, field and ascertainment fixed by construction and no
+selection at all. They are a biased rung-one estimate and an unbiased rung-two
+estimate of different estimands, so the suite is not convicted of error by differing
+from the literature. What it still rests on is transportability.
+
+The experiment. Intensity and exposure duration were set independently, 2 x 2, which
+no event can do. Controlled direct effect of intensity x1.65 to x1.94, of duration
+x1.66 to x1.95, superadditive. Equal strength, opposite sign along the distance axis,
+so the short-race and marathon cells differ by a factor 0.99 and the total effect
+cancels. That is why the suite shows no distance effect, and it makes the claim
+falsifiable: either the intensity channel is too weak or the duration channel too
+strong, and the latter is a laboratory question.
+
+Written up in onderzoek_causaliteit_2026-12-18.md; README issue 23 extended.
+
 ## [2026-12-18b] Two events said more honestly, and a distance test
 
 The author pointed out that calling the ehs calibration "two events" undersells
