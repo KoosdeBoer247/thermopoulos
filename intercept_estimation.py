@@ -240,7 +240,7 @@ ENDPOINTS = {
     },
     'ehbo': {
         'label'   : 'First-aid contact, all incidents (DtD 2024 estimate)',
-        'p_target': 150.0 / 35_000,        # 0.004286  centrale schatting
+        'p_target': 150.0 / 35_000,        # 0.004286  eigen schatting van de auteur, GEEN telling (2026-12-18)
         'source'  : 'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024; first-aid count is an estimate)',
         'status'  : 'PROVISIONAL',
         'ref_conditions_key': 'dtd',

@@ -1418,6 +1418,9 @@ except ImportError as _tcf_err:
 
 COLLAPSE_ENDPOINTS = {
     'ehs': {
+        # [2026-12-18] de ijkjaren expliciet: de bronregel bevat ook een
+        # publicatiejaar, en daarop matchen gaf valse treffers in het rapport.
+        'kalibratie_jaren': (2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019),
         'label':        'Model risk calibrated on clinical EHS (Boston Marathon, Breslow 2021)',
         # [2026-10-17] Author's choice 4.5/10,000 (was 9.0/10,000, which had no
         # source). Breslow 2021: 50 EHS / 136,161 starters = 3.7/10,000 pooled
@@ -1537,6 +1540,9 @@ COLLAPSE_ENDPOINTS = {
     # the eight editions (+10, -24, +17, +9, -42, -14, +36, +33 %).
     # Reproduce with kalibratie_evenementen.py.
     'ehe': {
+        # [2026-12-18] de ijkjaren expliciet: de bronregel bevat ook een
+        # publicatiejaar, en daarop matchen gaf valse treffers in het rapport.
+        'kalibratie_jaren': (2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019),
         'label':        'Heat exhaustion (Falmouth Road Race 2012-2019, Stearns 2024)',
         'p_obs':        2.76 / 1_000,
         'n_obs':        2.76,
@@ -1555,6 +1561,9 @@ COLLAPSE_ENDPOINTS = {
                          'record, so the observed series is a lower bound.'),
     },
     'hospitalisation': {
+        # [2026-12-18] de ijkjaren expliciet: de bronregel bevat ook een
+        # publicatiejaar, en daarop matchen gaf valse treffers in het rapport.
+        'kalibratie_jaren': (2024,),
         'label':        'Ambulance transport (DtD 2024)',
         # [2026-12-17 evening] RELABELLED. The 50 cases the GHOR supplied are
         # ambulance TRANSPORTS, not hospital admissions (confirmed by the author).
@@ -1649,9 +1658,24 @@ COLLAPSE_ENDPOINTS = {
                          '(Radboudumc), and at production-scale N.'),
     },
     'first_aid': {
-        'label':        'First-aid contact, all incidents (DtD 2024 estimate)',
-        'p_obs':        150.0 / 35_000,         # 0.00429; central estimate
-        'n_obs':        150.0,                   # uncertain: range 100-250
+        # [2026-12-18] de ijkjaren expliciet: de bronregel bevat ook een
+        # publicatiejaar, en daarop matchen gaf valse treffers in het rapport.
+        'kalibratie_jaren': (2024,),
+        'label':        "First-aid contact, all incidents (author's own estimate, EXPLORATORY)",
+        # [2026-12-18] The author confirmed that the 150 is his own estimate and not a
+        # count supplied by the GHOR. The label said 'DtD 2024 estimate', which read as
+        # if the GHOR had estimated it; the same class of mislabelling as the ambulance
+        # figure of 2026-12-17, but worse, because there the count was sound and only the
+        # name was wrong, while here there is no count at all. The intercept below is
+        # fitted to reproduce that estimate, so the output carries no information beyond
+        # the assumption. The estimate is probably high: 4.29 per 1000 against the 2.75
+        # per 1000 for ALL medical encounters at the same race over 2017-2019
+        # (Sewry 2022, doi 10.1177/19417381221083594), a factor 1.6. Kept in the code
+        # because the mechanism becomes usable the moment Le Champion or the GHOR supply
+        # the actual first-aid count, but taken out of the report's key figure, where a
+        # reader cannot tell an assumption from a calibration. See README issue 22.
+        'p_obs':        150.0 / 35_000,         # 0.00429; the author's own estimate, NOT a count
+        'n_obs':        150.0,                   # uncertain: plausible range 100-250
         'n_participants': 35_000,
         'intercept_kal': -6.812565,  # [2026-12-17] clothing absorptivity 0,95 -> 0,70; N=5000 seed 42 (was -7.065558)
                                        # [2026-12-07]: -9.016232; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-8.961559/-9.070904; was -9.264148)
@@ -1671,7 +1695,7 @@ COLLAPSE_ENDPOINTS = {
                                        # computed under that old sample_pace=False
                                        # regime and is now stale -- needs its own
                                        # sample_pace=True re-run before it's used.
-        'source':       'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024; first-aid count is an estimate)',
+        'source':       "The author's own estimate (about 150 in 35,000 at Dam tot Damloop 2024); the GHOR and Le Champion supplied no first-aid count",
         'status':       'PROVISIONAL',
         'notes':        ('Central estimate: ~150 first-aid contacts / 35,000. '
                          '[2026-07, third recalibration] Same fix as the '

@@ -138,11 +138,16 @@ def _sig_band(x, lo, hi, scale=1.0, suffix=""):
 
 def _ep_naam(stats: dict) -> str:
     """Naam van het in het venster gekozen eindpunt in gewone taal."""
-    return {"ehs": vt("hitteberoerte, afgesteld op de Boston-marathon", "heat stroke, calibrated on the Boston Marathon"),
+    # [2026-12-18] ehe erbij; ehs afgesteld op beide events; het Engels bij
+    # hospitalisation stond nog op 'hospital admission'; first_aid is exploratief.
+    return {"ehs": vt("hitteberoerte, afgesteld op Falmouth en Boston",
+                      "heat stroke, calibrated on Falmouth and Boston"),
+            "ehe": vt("hitte-uitputting, afgesteld op de Falmouth Road Race",
+                      "heat exhaustion, calibrated on the Falmouth Road Race"),
             "hospitalisation": vt("ambulancevervoer, afgesteld op de Dam tot Damloop 2024",
-                                  "hospital admission, calibrated on the Dam tot Damloop 2024"),
-            "first_aid": vt("EHBO-contact, afgesteld op de Dam tot Damloop 2024",
-                            "first-aid contact, calibrated on the Dam tot Damloop 2024")}.get(
+                                  "ambulance transport, calibrated on the Dam tot Damloop 2024"),
+            "first_aid": vt("EHBO-contact, afgesteld op een eigen schatting (exploratief)",
+                            "first-aid contact, calibrated on an own estimate (exploratory)")}.get(
         stats.get("active_endpoint", ""), stats.get("active_endpoint_label", ""))
 
 
@@ -151,6 +156,7 @@ def _ep_kort(stats: dict) -> str:
     Voor een buitenstaander moet in sectie 5 bij elke regel staan waar de kans
     over gaat (auteursbesluit)."""
     return {"ehs": vt("een hitteberoerte", "a heat stroke"),
+            "ehe": vt("hitte-uitputting", "heat exhaustion"),
             "hospitalisation": vt("vervoer per ambulance", "an ambulance transport"),
             "first_aid": vt("een EHBO-contact", "a first-aid contact")}.get(
         stats.get("active_endpoint", ""), vt("deze uitkomst", "this outcome"))
@@ -183,7 +189,10 @@ def gekalibreerde_eindpunten(stats: dict) -> list:
                    "all incidents together, so also blisters, falls and non-heat cases")),
     }
     rijen = []
-    for k in ("ehs", "ehe", "hospitalisation", "first_aid"):   # [2026-12-17] ehe erbij
+    # [2026-12-18] first_aid eruit: de 150 is een eigen schatting van de auteur, geen
+    # telling, dus het eindpunt hoort niet naast drie geijkte eindpunten te staan waar
+    # een lezer het verschil niet kan zien. Zie README punt 22.
+    for k in ("ehs", "ehe", "hospitalisation"):
         if k not in ep:
             continue
         e = ep[k]
@@ -192,7 +201,8 @@ def gekalibreerde_eindpunten(stats: dict) -> list:
         _sl, _sh = e.get("steek_lo"), e.get("steek_hi")
         _steek = (vt(f"{_sig(_sl)}–{_sig(_sh)}", f"{_sig(_sl)}–{_sig(_sh)}")
                   if _sl is not None and _sh is not None and np.isfinite(_sl) and np.isfinite(_sh) else None)
-        rijen.append({"sleutel": k, "naam": naam, "per_1000": e["per_1000"], "lo": e["lo"], "hi": e["hi"],
+        rijen.append({"sleutel": k, "naam": naam,
+                      "kalibratie_jaren": (hestia.COLLAPSE_ENDPOINTS.get(k) or {}).get("kalibratie_jaren"), "per_1000": e["per_1000"], "lo": e["lo"], "hi": e["hi"],
                       "steek_lo": _sl, "steek_hi": _sh, "steek": _steek,
                       "n_deelnemers": e.get("n_deelnemers"),
                       "waarde": vt(f"{_sig(e['per_1000'])} (bandbreedte {_sig(e['lo'])}–{_sig(e['hi'])})",
@@ -419,10 +429,34 @@ def generate_report(event_name: str,
                      f"key figure as a standalone number; compare scenarios, or run with at least "
                      f"{duizend(getattr(hestia, 'STEEKPROEF_MIN_N', 4000))} participants."))
                 A("")
+        # [2026-12-18] EHBO staat niet meer in de tabel; zeg waarom, zodat een lezer
+        # die het eindpunt in het venster ziet staan weet wat het waard is.
+        A(vt("> **EHBO-contacten staan hier niet bij.** De suite kan ze schatten, maar het "
+             "getal waarop die schatting is afgesteld (ongeveer 150 op 35.000 bij de Dam tot "
+             "Damloop 2024) is een aanname van de auteur en geen telling. Het model geeft die "
+             "aanname per constructie terug, dus de uitkomst zegt niets meer dan de aanname "
+             "zelf. Zodra de organisatie of de GHOR het werkelijke aantal EHBO-contacten "
+             "levert, kan het eindpunt mee in deze tabel.",
+             "> **First-aid contacts are not listed here.** The suite can estimate them, but "
+             "the figure that estimate is calibrated on (about 150 in 35,000 at the Dam tot "
+             "Damloop 2024) is an assumption by the author and not a count. The model returns "
+             "that assumption by construction, so the output says no more than the assumption "
+             "itself. Once the organisation or the GHOR supply the actual number of first-aid "
+             "contacts, the endpoint can join this table."))
+        A("")
         import re as _re0
         _jaar = set(_re0.findall(r"\b(?:19|20)\d{2}\b", str(start_time)))
-        _zelf = [_r["naam"] for _r in _rijen
-                 if _jaar & set(_re0.findall(r"\b(?:19|20)\d{2}\b", str(_r.get("bron", ""))))]
+        # [2026-12-18] op de expliciete ijkjaren, niet op elk jaartal in de bronregel:
+        # die bevat ook een publicatiejaar (Stearns 2024 gaat over Falmouth 2012-2019),
+        # waardoor EHE bij een simulatie in 2024 ten onrechte werd aangemerkt.
+        def _ijkjaren(_r):
+            _kj = _r.get("kalibratie_jaren")
+            if _kj:
+                return {str(_y) for _y in _kj}
+            # Geen expliciete ijkjaren (zoals de EAC-regel): terug op de oude
+            # heuristiek, die elk jaartal in de bronregel neemt.
+            return set(_re0.findall(r"\b(?:19|20)\d{2}\b", str(_r.get("bron", ""))))
+        _zelf = [_r["naam"] for _r in _rijen if _jaar & _ijkjaren(_r)]
         if _zelf:
             _lijst = (" en ".join(_zelf) if len(_zelf) <= 2 else ", ".join(_zelf[:-1]) + " en " + _zelf[-1])
             _list_en = (" and ".join(_zelf) if len(_zelf) <= 2 else ", ".join(_zelf[:-1]) + " and " + _zelf[-1])

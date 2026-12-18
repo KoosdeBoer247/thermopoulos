@@ -8,6 +8,30 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-18] The first-aid endpoint marked exploratory and taken out of the key figure
+
+Following yesterday's relabel, the author confirmed that the 150 first-aid
+contacts in 35,000 at Dam tot Damloop 2024 is his own estimate and not a count
+the GHOR supplied. The label said 'DtD 2024 estimate', which read as if the GHOR
+had estimated it.
+
+This is the same class of mislabelling as the ambulance figure, but worse. There
+the count was sound and only the name was wrong; here there is no count. The
+intercept -6.812565 is fitted so the model reproduces the estimate, so the output
+says no more than the assumption, and the assumption is probably high: 4.29 per
+1000 against the 2.75 per 1000 for ALL medical encounters at the same race over
+2017-2019 (Sewry 2022).
+
+Taken out of the event report's key figure, where a reader cannot tell an
+assumption from a calibration, with a note under the table saying why. Relabelled
+EXPLORATORY in hestia_model.py and intercept_estimation.py. The endpoint, its
+intercept and the sensitivity table over 100-250 stay in the code: the mechanism
+becomes usable the moment the actual count arrives. Recorded as issue 22.
+
+Also fixed while in there: the English endpoint name still read 'hospital
+admission' where the Dutch had been changed, the ehs name still said calibrated
+on Boston alone, and ehe was missing from both endpoint-name maps.
+
 ## [2026-12-17l] The DtD endpoint relabelled: ambulance transport, not hospital admission
 
 The author confirmed that the 50 cases the GHOR supplied for Dam tot Damloop 2024

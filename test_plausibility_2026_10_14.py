@@ -188,10 +188,13 @@ txt2 = R.generate_report("Test", _D(), stats2, df, "2024-09-22 14:00", 2.5, "tes
                          _REPORT_PATH, sample_pace=True, event_dist_km=16.1)
 check("key figure is the calibrated expectation", "## Kerncijfer: verwacht aantal per 1.000 deelnemers" in txt2
       and "| Hitteberoerte (EHS) | 2,0 (bandbreedte 1,4–2,9) |" in txt2)
-check("all five outcomes in the key figure (2026-12-17: ehe added, hospitalisation relabelled)",
-      all(x in txt2 for x in ("| Hitte-uitputting (EHE) |", "| Ambulancevervoer |", "| EHBO-contact |",
-                              "| Flauwvallen na de finish (EAC) |")))
-check("same-year note lists the DtD endpoints", "Ambulancevervoer en EHBO-contact zijn afgesteld" in txt2)
+check("key figure holds the calibrated outcomes (2026-12-18: first_aid out, it is an own estimate)",
+      all(x in txt2 for x in ("| Hitte-uitputting (EHE) |", "| Ambulancevervoer |",
+                              "| Flauwvallen na de finish (EAC) |"))
+      and "| EHBO-contact |" not in txt2
+      and "EHBO-contacten staan hier niet bij" in txt2)
+check("same-year note names only endpoints calibrated on an event in this year (2026-12-18)",
+      "Ambulancevervoer is afgesteld" in txt2 and "Hitte-uitputting (EHE) en Ambulancevervoer" not in txt2)
 check("technical appendix with B1-B6", "## Technische bijlage" in txt2 and "### B1." in txt2 and "### B6." in txt2)
 check("charts are section 6 of the main text", "## 6. Grafieken" in txt2)
 check("no stale references to old section numbers 7-12",
