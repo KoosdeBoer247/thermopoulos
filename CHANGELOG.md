@@ -8,6 +8,29 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-18f] The ceiling feeds back, and its switch does not switch
+
+The author pointed out that a reserve driven to zero forces MET down, which is the
+feedback the plateau result leaves out. Measured: the forced reduction fires for
+43.3 % of runners over 4.45 h and 24.2 % over 1.10 h at MET option 3, with reductions
+up to 2.11 MET. The 2 x 2 of this afternoon therefore fixed the target intensity and
+not the realised one, so its gain of about 0.9 L/min per percentage point is a
+closed-loop gain and the open-loop gain is larger.
+
+The feedback also explains the cancellation instead of leaving it a coincidence: the
+core plateaus because the workload is pulled down as the reserve falls, so the two
+channels are not independent. And it breaks the graph: an edge runs from the state
+back onto intensity, so do(I = i) is not implementable, only do(I_target = i). The
+acyclic reading is the time-unrolled one the simulation loop already is, in which
+intensity is a policy rather than a treatment.
+
+Found while testing this: setting CV_CEILING_FORCED = False has no effect through
+hestia_populatie_ui -- 12 of 40 runners get a forced reduction either way and a whole
+duration contrast came back identical to three decimals. test_cv_ceiling.py controls
+the same flag through run_hestia.monte_carlo_adult, so it is path-specific. Recorded
+as issue 25, not yet diagnosed, and it is why the open-loop gain could not be measured
+tonight.
+
 ## [2026-12-18e] The core plateaus, and the duration channel is circulatory
 
 The author predicted that in a cool run the rectal temperature should stabilise on an

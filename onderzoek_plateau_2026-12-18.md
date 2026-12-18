@@ -73,6 +73,39 @@ not core temperature over time at constant work, which the suite already gets ri
 but stroke volume, cardiac output or their proxies over time against measured fluid
 loss.
 
+## Addendum, the same night: the gain measured is a closed-loop gain
+
+The author pointed out what this misses. A cardiac-output reserve driven to zero
+forces the workload down (`CV_CEILING_FORCED`), so the state feeds back onto the
+intensity, and the forced reduction fires often: at MET option 3, 43.3 % of runners
+receive one over 4.45 h and 24.2 % over 1.10 h, with reductions up to 2.11 MET. The
+2 x 2 was therefore not a contrast at fixed intensity. Its arms fixed the TARGET
+intensity; the realised intensity was capped, and capped more in the long arm.
+
+Three things follow.
+
+The measured gain of about 0.9 L/min per percentage point is a **closed-loop** gain,
+already damped by the feedback. The open-loop gain, which is what a laboratory
+protocol at imposed constant workload measures, is larger. Comparing the suite with
+such a protocol requires running it with the ceiling disabled, and that is currently
+not possible through this path (README issue 25).
+
+The feedback also explains the cancellation rather than leaving it a coincidence. The
+core plateaus *because* the workload is pulled down as the reserve falls, so the
+thermal and circulatory channels are not independent, and their coming out the same
+size is partly a property of the loop rather than of two separately calibrated
+mechanisms.
+
+Structurally it breaks the graph drawn earlier. An edge runs from the state back onto
+intensity, so the diagram is cyclic and `do(I = i)` is not implementable: one can set
+a target, not a realised intensity. What the earlier document called a controlled
+direct effect of intensity is really `do(I_target = i)`. The acyclic reading is the
+time-unrolled one, which is exactly what the simulation loop is -- each timestep a
+node, intensity at each step a function of the previous state. In that reading
+intensity is not a treatment at all but a **policy**, and what differs between a short
+and a long race is how long that policy runs. That is the right frame for what comes
+next, and it is not the frame the two causal documents used.
+
 ## Sources
 
 The plateau result is textbook physiology: Nielsen, *Die Regulation der
