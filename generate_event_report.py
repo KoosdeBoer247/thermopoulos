@@ -140,10 +140,10 @@ def _ep_naam(stats: dict) -> str:
     """Naam van het in het venster gekozen eindpunt in gewone taal."""
     # [2026-12-18] ehe erbij; ehs afgesteld op beide events; het Engels bij
     # hospitalisation stond nog op 'hospital admission'; first_aid is exploratief.
-    return {"ehs": vt("hitteberoerte, afgesteld op Falmouth en Boston",
-                      "heat stroke, calibrated on Falmouth and Boston"),
-            "ehe": vt("hitte-uitputting, afgesteld op de Falmouth Road Race",
-                      "heat exhaustion, calibrated on the Falmouth Road Race"),
+    return {"ehs": vt("hitteberoerte, afgesteld op 13 edities van Falmouth en Boston",
+                      "heat stroke, calibrated on 13 editions of Falmouth and Boston"),
+            "ehe": vt("hitte-uitputting, afgesteld op acht edities van de Falmouth Road Race",
+                      "heat exhaustion, calibrated on eight editions of the Falmouth Road Race"),
             "hospitalisation": vt("ambulancevervoer, afgesteld op de Dam tot Damloop 2024",
                                   "ambulance transport, calibrated on the Dam tot Damloop 2024"),
             "first_aid": vt("EHBO-contact, afgesteld op een eigen schatting (exploratief)",
@@ -170,13 +170,13 @@ def gekalibreerde_eindpunten(stats: dict) -> list:
     ep = stats.get("endpoints_per_1000") or {}
     tekst = {
         "ehs": (vt("Hitteberoerte (EHS)", "Heat stroke (EHS)"),
-                vt("Falmouth 2012-2019 en Boston 2015-2019, 1,02 per 1.000 (Stearns 2024, Breslow 2021)",
-                   "Falmouth 2012-2019 and Boston 2015-2019, 1.02 per 1,000 (Stearns 2024, Breslow 2021)"),
+                vt("13 edities, Falmouth 2012-2019 en Boston 2015-2019, 1,02 per 1.000 (Stearns 2024, Breslow 2021)",
+                   "13 editions, Falmouth 2012-2019 and Boston 2015-2019, 1.02 per 1,000 (Stearns 2024, Breslow 2021)"),
                 vt("levensbedreigend: oververhit met verwardheid of bewusteloosheid; direct koelen ter plaatse",
                    "life-threatening: overheated with confusion or unconsciousness; cool on site at once")),
         "ehe": (vt("Hitte-uitputting (EHE)", "Heat exhaustion (EHE)"),
-                vt("Falmouth 2012-2019, 2,76 per 1.000 (Stearns 2024)",
-                   "Falmouth 2012-2019, 2.76 per 1,000 (Stearns 2024)"),
+                vt("acht edities, Falmouth 2012-2019, 2,76 per 1.000 (Stearns 2024)",
+                   "eight editions, Falmouth 2012-2019, 2.76 per 1,000 (Stearns 2024)"),
                 vt("oververhit zonder verwardheid of bewusteloosheid; uit de wedstrijd halen en koelen",
                    "overheated without confusion or unconsciousness; take out of the race and cool")),
         "hospitalisation": (vt("Ambulancevervoer", "Ambulance transport"),

@@ -1216,7 +1216,11 @@ STEEKPROEF_MIN_N       = 4000
 # doi:10.1016/j.jsams.2014.04.007, 15% at or above 40 C without illness;
 # Veltmeijer et al. 2017, doi:10.1016/j.jsams.2016.01.007, 41.2 C without
 # clinical signs of severe coagulation).
-# Status: PROVISIONAL, derived from two events and three observations. The
+# Status: PROVISIONAL. The shape rests on 13 editions of two events (Falmouth
+# 2012-2019, Boston 2015-2019, about 220,000 participants, WBGT 21.5-29.0 at
+# Falmouth), which is what makes the slope testable at all; what two events
+# cannot settle is whether the systematic difference between them is a property
+# of the events or of the model. The
 # clinical weighting of temperature against circulation needs the Radboudumc
 # data. Changing any weight requires recalibrating every endpoint.
 W_T1 = 1.0

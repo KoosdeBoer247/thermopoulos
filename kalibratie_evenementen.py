@@ -100,7 +100,7 @@ def main():
     # ehe: its own intercept on the observed heat-exhaustion series
     a_ehe = brentq(lambda a: mean_f(a) - HE_FALMOUTH.mean(), -30, 10)
 
-    print("ehs intercept (both events, participant weighted): %.6f" % a_ehs)
+    print("ehs intercept (13 editions of two events, participant weighted): %.6f" % a_ehs)
     print("  Falmouth %6.3f against %6.3f observed  (%+.0f %%)"
           % (mean_f(a_ehs), EHS_FALMOUTH.mean(), 100 * (mean_f(a_ehs) / EHS_FALMOUTH.mean() - 1)))
     print("  Boston   %6.3f against %6.3f observed  (%+.0f %%)"

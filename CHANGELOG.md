@@ -8,6 +8,28 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-18b] Two events said more honestly, and a distance test
+
+The author pointed out that calling the ehs calibration "two events" undersells
+it: it is 13 editions (Falmouth 2012-2019, Boston 2015-2019, about 220,000
+participants) under conditions that vary widely, WBGT 21.5 to 29.0 at Falmouth,
+across which the observed rate moves a factor 4.4 for EHS and 6.8 for EHE. That
+spread is what makes the slope testable at all; what two events cannot settle is
+whether the systematic difference between them belongs to the events or to the
+model. Of the 13 editions only the eight at Falmouth carry a per-edition series;
+Boston contributes 62 % of the participants as a single pooled figure. Wording
+corrected in the README, the model, the calibration script and the event report.
+
+He also asked whether course length correlates with the number of EHS and EHE
+cases. Across eight published event series the relation is real but not
+significant (log-log r = -0.657, p = 0.077), and in the three events whose papers
+report a mean WBGT it cannot be separated from the weather. Run at one fixed
+weather across four course lengths, the suite produces no short-race penalty at
+all: its rate rises with distance (exponent +0.23 against the literature's -0.87).
+That gap has the same sign as the standing event offset, which makes a missing
+short-race penalty its first mechanistic candidate. Written up in
+onderzoek_afstand_2026-12-18.md and recorded as issue 23.
+
 ## [2026-12-18] The first-aid endpoint marked exploratory and taken out of the key figure
 
 Following yesterday's relabel, the author confirmed that the 150 first-aid

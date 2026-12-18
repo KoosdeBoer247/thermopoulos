@@ -1091,8 +1091,8 @@ def print_final_report(calibration_results: dict, sensitivity: dict,
         'ehbo'           : 'Data provided by GHOR Noord-Holland Noord and Le Champion (Dam tot Damloop 2024; first-aid count is an estimate)',
     }
     status_map = {
-        'ehs'            : 'PROVISIONAL',   # fitted on two events; a systematic event difference remains
-        'ehe'            : 'PROVISIONAL',   # one event, eight editions, n=500 per edition
+        'ehs'            : 'PROVISIONAL',   # 13 editions of two events; a systematic event difference remains
+        'ehe'            : 'PROVISIONAL',   # eight editions of one event (WBGT 21.5-29.0), n=500 per edition
         'hospitalisation': 'PROVISIONAL',
         'ehbo'           : 'PROVISIONAL',
     }
