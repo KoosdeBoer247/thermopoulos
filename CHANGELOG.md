@@ -8,6 +8,28 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-19b] The Boston calibration arm does not reproduce
+
+Setting out to regenerate the Boston arm for the Riegel repair (issue 24), it turned
+out the Open-Meteo quota was never the obstacle. With the coastal correction working,
+an ERA5 hindcast of the five race days gives WBGT 6.2 / 16.5 / 18.2 / 5.6 / 18.1
+against the stored 11.49 / 14.94 / 15.16 / 5.97 / 13.09: a mean deviation of 3.0 C
+and a different ordering of the editions. Three locations along the course and four
+averaging windows were tested and none comes close. The stored values are not the
+published ones either -- Breslow 2021 reports every EHS case falling at an edition
+averaging WBGT 17-20 C, and all five stored values are below 17, while the fresh
+hindcast is closer to the paper than the stored arm is.
+
+The Falmouth arm, checked the same way, reproduces to a mean deviation of 0.85 C over
+its eight editions in a 10-12 h window. So the failure is specific to Boston.
+
+The shipped ehs intercept therefore rests on an arm that cannot be reproduced from any
+recorded configuration. That is a reproducibility failure in the calibration chain, and
+it is independent of the Riegel question that uncovered it. Rebuilding the arm is a
+first build with documented provenance rather than a rerun, it would move every
+endpoint number, and the Falmouth arm would have to be regenerated alongside it.
+Recorded under issue 24; no numbers changed pending a decision.
+
 ## [2026-12-19] Issue 25 repaired, and the gain it was blocking measured
 
 hestia_populatie_ui._pop_lid set hm.CV_CEILING_FORCED = True on every call, to stop a
