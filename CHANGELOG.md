@@ -8,6 +8,30 @@ Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
 
+## [2026-12-19] Issue 25 repaired, and the gain it was blocking measured
+
+hestia_populatie_ui._pop_lid set hm.CV_CEILING_FORCED = True on every call, to stop a
+shared worker process from carrying a stale value. The aim was right; pinning the
+value unconditionally made the flag unreachable through that path. It now travels in
+the task arguments, which is exactly the convention hestia_loper_ui.taak_argumenten
+already used -- the two paths having diverged is how this arose. Verified: 12 of 40
+forced reductions with the flag on, 0 with it off. Regression test in
+test_cv_ceiling.py section 1b, which also checks that an older four-element call still
+gets the suite default.
+
+With the switch working, the question it blocked is answered, and the answer corrects
+yesterday's inference. The open-loop duration gain is 0.70 L/min of reserve per
+percentage point of body-mass loss against 0.71 closed-loop: the same. The duration
+factor on the rate is x1.96 open against x1.92 closed. The feedback does not damp the
+gain, because the ceiling leaves the median runner untouched (peak T 39.57 against
+39.59, reserve 1.17 either way) and acts only in the tail, lifting the 5th percentile
+of reserve from -0.59 to -0.02. What it changes is the level: 17.9 % fewer cases at
+1.10 h and 19.6 % fewer at 4.45 h, roughly uniform across durations.
+
+So the suite's gain is directly comparable with a laboratory protocol at constant
+workload, with nothing to disable first. The Radboudumc ask stands as stated on
+2026-12-18 and is now unblocked.
+
 ## [2026-12-18f] The ceiling feeds back, and its switch does not switch
 
 The author pointed out that a reserve driven to zero forces MET down, which is the

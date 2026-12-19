@@ -84,11 +84,27 @@ intensity; the realised intensity was capped, and capped more in the long arm.
 
 Three things follow.
 
-The measured gain of about 0.9 L/min per percentage point is a **closed-loop** gain,
-already damped by the feedback. The open-loop gain, which is what a laboratory
-protocol at imposed constant workload measures, is larger. Comparing the suite with
-such a protocol requires running it with the ceiling disabled, and that is currently
-not possible through this path (README issue 25).
+The measured gain of about 0.9 L/min per percentage point is a **closed-loop** gain.
+Whether the open-loop gain, which is what a laboratory protocol at imposed constant
+workload measures, differs from it cannot be checked through this path, because the
+ceiling cannot be switched off here (README issue 25).
+
+**[2026-12-19, measured.]** Issue 25 was repaired and the question answered: it does
+not differ. With the ceiling off, the same duration contrast gives a median reserve
+falling 0.87 L/min over a fluid loss of 1.24 pp, a gain of 0.70 L/min per pp, against
+0.71 with the ceiling on. The duration factor on the rate is x1.96 open-loop against
+x1.92 closed-loop. The reason is visible in the percentiles: the ceiling does not
+touch the median runner at all (peak T 39.57 against 39.59 at 1.10 h, reserve 1.17
+either way) and acts only in the tail, lifting the 5th percentile of reserve from
+-0.59 to -0.02. So the inference drawn in this addendum when it was written -- that
+the feedback damps the gain and the real one is larger -- is wrong. The gain is the
+same; what the feedback changes is the depth of the worst excursions, and through them
+the level of the rate: the ceiling removes 17.9 % of cases at 1.10 h and 19.6 % at
+4.45 h, roughly uniformly across durations rather than preferentially at the long end.
+
+That is the better news for the Radboudumc ask. Because the gain is the same open- and
+closed-loop, the suite's 0.70 L/min per percentage point is directly comparable with a
+laboratory protocol at constant workload, with no need to disable anything first.
 
 The feedback also explains the cancellation rather than leaving it a coincidence. The
 core plateaus *because* the workload is pulled down as the reserve falls, so the

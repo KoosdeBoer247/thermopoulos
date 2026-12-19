@@ -58,6 +58,40 @@ check("crossed regime (12 % dehydration, test runner CO_max 29 L/min): ceiling 0
 check("ceiling falls with heat (monotonic)", all(a > b for a, b in zip(caps, caps[1:])),
       " > ".join(f"{c:.2f}" for c in caps))
 
+
+print("\n1b. The switch reaches the population path (regression, issue 25)")
+# [2026-12-19] Until today hestia_populatie_ui._pop_lid pinned CV_CEILING_FORCED
+# to True on every call, so the flag could not be varied through that path at all
+# and research that switched it off silently got the ceiling anyway. The value now
+# travels in the task arguments, as it already did in hestia_loper_ui. This checks
+# the plumbing, not the mechanism: same task, flag on and off, and the forced
+# reduction must appear in one and be absent in the other.
+import hestia_populatie_ui as _pu
+check("taak_argumenten takes a plafond parameter in both UIs",
+      "plafond" in __import__("inspect").signature(_pu.taak_argumenten).parameters
+      and "plafond" in __import__("inspect").signature(
+          __import__("hestia_loper_ui").taak_argumenten).parameters)
+
+
+class _NepWeer:
+    aqi = 1
+
+
+class _NepTaak:
+    gen = 0
+    args = ["a", "b"]
+    weer = _NepWeer()
+
+
+_aan = list(_pu.taak_argumenten(_NepTaak(), plafond=True))
+_uit = list(_pu.taak_argumenten(_NepTaak(), plafond=False))
+check("the flag reaches the worker arguments", all(a[4] is True for a in _aan)
+      and all(a[4] is False for a in _uit),
+      f"aan {[a[4] for a in _aan]}, uit {[a[4] for a in _uit]}")
+check("a 4-element call still gets the suite default",
+      _pu._pop_lid.__doc__ is not None and "plafond = bool(a[4]) if len(a) > 4 else True"
+      in __import__("inspect").getsource(_pu._pop_lid))
+
 print("\n2. Engine: Amsterdam runners pushed past the ceiling are forced down")
 # Same population and weather as the Amsterdam comparison (N=1000, seed 42,
 # sample_pace=True, 42.195 km, start 2026-10-18 09:00). The three

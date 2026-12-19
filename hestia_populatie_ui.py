@@ -83,13 +83,35 @@ VOLLEDIG_N = 5000
 # =============================================================================
 
 
+# [2026-12-18/19, punt 25] Het cardiovasculaire plafond staat in de suite aan en
+# moet dat blijven: dit is de standaard, en elke run die hem niet uitdrukkelijk
+# anders zet krijgt hem aan. Hij stond tot 19 december in _pop_lid hard op True,
+# met als reden dat gedeelde werkprocessen een oude waarde konden meedragen. Dat
+# klopt, maar het pinde de waarde onvoorwaardelijk, zodat de vlag via dit pad
+# helemaal niet meer te varieren was: 12 van de 40 lopers kregen hoe dan ook een
+# gedwongen reductie en een heel duurcontrast met de vlag aan en uit kwam tot op
+# drie decimalen identiek terug. Wie de bijdrage van het plafond via dit pad mat,
+# kreeg dus een nulresultaat en kon concluderen dat het mechanisme niet uitmaakt.
+# De waarde reist nu mee in de taakargumenten in plaats van in moduletoestand, wat
+# het oorspronkelijke doel haalt (elke taak zet hem expliciet, dus geen besmetting
+# tussen gedeelde werkprocessen) zonder de schakelaar dood te leggen. Dit is exact
+# de conventie die hestia_loper_ui al gebruikt: een parameter plafond op
+# taak_argumenten, als laatste element van de tupel, die _bereken_lid daar uitleest.
+# Dat die twee paden uiteenliepen is hoe dit kon ontstaan; ze lopen nu gelijk.
+# Onderzoek dat het plafond uitzet, zoals het meten van de open-lusversterking van
+# het duurkanaal, roept taak_argumenten(t, plafond=False) aan.
+
+
 def _pop_lid(a):
     """Een deelnemer: precies hestia_model.worker_monte_carlo_adult(args)."""
-    gen, i, args, aqi = a
+    gen, i, args, aqi = a[0], a[1], a[2], a[3]
+    plafond = bool(a[4]) if len(a) > 4 else True   # oudere aanroepen: suite-standaard
     import hestia_model as hm
     import hestia_bridge as hb
     hb._patch_air_quality(aqi)
-    hm.CV_CEILING_FORCED = True   # suite-standaard (werkprocessen kunnen gedeeld zijn)
+    # plafond=True is de suite-standaard; werkprocessen worden hergebruikt, dus
+    # elke taak zet hem expliciet. Zelfde regel als _bereken_lid in de loper-UI.
+    hm.CV_CEILING_FORCED = plafond
     return gen, i, hm.worker_monte_carlo_adult(args)
 
 
@@ -243,9 +265,12 @@ def bereid_voor(gen, inv: PopInvoer, weer: Weer, n: int, seed: int, volledig: bo
                    sa, ea, meteo, wind15)
 
 
-def taak_argumenten(t: PopTaak):
+def taak_argumenten(t: PopTaak, plafond: bool = True):
+    # [2026-12-19, punt 25] plafond reist mee, zodat de vlag de werkprocessen
+    # bereikt in plaats van in _pop_lid te worden overschreven. Zelfde handtekening
+    # als hestia_loper_ui.taak_argumenten.
     for i, a in enumerate(t.args):
-        yield (t.gen, i, a, t.weer.aqi)
+        yield (t.gen, i, a, t.weer.aqi, bool(plafond))
 
 
 def _matrix(sporen, sleutel):
