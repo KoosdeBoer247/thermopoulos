@@ -20,6 +20,7 @@ Observed series:
 Run: python kalibratie_evenementen.py
 """
 import pickle
+import sys
 import numpy as np
 from scipy.optimize import brentq
 
@@ -49,16 +50,45 @@ def _rate(d, intercept):
     return 1000.0 * _sigmoid(intercept + _score(d)).mean()
 
 
-def fit_intercepts():
+# [2026-12-19] Which arms the fit reads is now an explicit argument rather than a
+# hard-coded filename. The arms of 2026-12-17 are kept as the default so nothing
+# changes until the new ones exist and are passed deliberately: the Boston arm of
+# 2026-12-17 does not reproduce from any recorded configuration (README issue 24),
+# and the replacement built by kalibratie_armen.py carries its provenance in the
+# pickle itself. Never make the switch automatic on a file appearing: the shipped
+# intercepts must change only when someone means them to.
+ARMEN_2026_12_17 = ('kalibratie_falmouth_2026-12-17.pkl', 'kalibratie_boston_2026-12-17.pkl')
+ARMEN_2026_12_19 = ('arm_falmouth_2026-12-19.pkl', 'arm_boston_2026-12-19.pkl')
+
+
+def _laad_armen(bron):
+    """Return (falmouth_per_editie, boston_per_editie) for a pair of arm files.
+
+    The 2026-12-17 Falmouth pickle is keyed '<clo>|<year>'; the arms built by
+    kalibratie_armen.py are keyed by year alone and carry their configuration in
+    each edition's dict. Both shapes are accepted so a rerun on either is possible.
+    """
+    fpad, bpad = bron
+    F = pickle.load(open(fpad, 'rb'))
+    B = pickle.load(open(bpad, 'rb'))
+    if all(isinstance(k, str) and '|' in k for k in F):
+        f = {j: F['0.20|%d' % j] for j in JF}
+    else:
+        f = {int(j): F[j] for j in F}
+    return f, {int(j): B[j] for j in B}
+
+
+def fit_intercepts(bron=ARMEN_2026_12_17):
     """Fit the ehs and ehe intercepts on the stored editions.
 
     Returns {endpoint: {'intercept': float, 'toelichting': str}}. Called by
     intercept_estimation.py so the shipped numbers and the calibration script
     cannot drift apart; also used by main() for the printed report.
+
+    bron: the pair of arm files to fit on. See ARMEN_2026_12_17 above for why the
+    older pair is still the default.
     """
-    F = pickle.load(open('kalibratie_falmouth_2026-12-17.pkl', 'rb'))
-    B = pickle.load(open('kalibratie_boston_2026-12-17.pkl', 'rb'))
-    f = {j: F['0.20|%d' % j] for j in JF}
+    f, B = _laad_armen(bron)
     jb = sorted(B)
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
     mean_b = lambda a: np.mean([_rate(B[j], a) for j in jb])
@@ -82,10 +112,10 @@ def fit_intercepts():
     }
 
 
-def main():
-    F = pickle.load(open('kalibratie_falmouth_2026-12-17.pkl', 'rb'))
-    B = pickle.load(open('kalibratie_boston_2026-12-17.pkl', 'rb'))
-    f = {j: F['0.20|%d' % j] for j in JF}
+def main(bron=None):
+    # [2026-12-19] main() leest dezelfde armen als fit_intercepts. Met een argument,
+    # of met --armen 2026-12-19 op de opdrachtregel, de nieuwe.
+    f, B = _laad_armen(bron or ARMEN_2026_12_17)
     jb = sorted(B)
 
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
@@ -118,4 +148,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(ARMEN_2026_12_19 if '--armen' in sys.argv
+         and '2026-12-19' in sys.argv else ARMEN_2026_12_17)

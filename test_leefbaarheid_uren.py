@@ -108,7 +108,12 @@ try:
                  collapse_n_uitleg="5 deelnemers x 7 dagen, elk jaar dezelfde deelnemers")
     txt3 = generate_klimatos_report("Test", _meta, annual, (1951, 1980), (1996, 2025),
                                     os.path.join(TMP, "rapport3.md"), ehs_df=_ehs)
-    check("report: section 6 names the outcome", "## 6. Berekende kans op ziekenhuisopname" in txt3)
+    # [2026-12-19] Was "ziekenhuisopname". Het DtD-eindpunt is op 2026-12-17 herbenoemd
+    # naar ambulancevervoer (README punt 21); deze toets bleef op de oude kop staan en
+    # faalde sindsdien, terwijl in de verslaglegging van 17 en 18 december ten onrechte
+    # ALL TESTS PASSED is gemeld: dat kwam uit de regel van een ander testscript, niet
+    # uit de samenvatting van run_all_tests.py, die "1 test script(s) failed" gaf.
+    check("report: section 6 names the outcome", "## 6. Berekende kans op ambulancevervoer" in txt3)
     check("report: ratio column first", txt3.index("x referentie") < txt3.index("per 1.000 (orde van grootte)"))
     check("report: small-sample warning", "Lees de verhouding, niet het losse getal" in txt3
           and "5 deelnemers x 7 dagen" in txt3)

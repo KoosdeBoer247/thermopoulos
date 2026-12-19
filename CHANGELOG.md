@@ -7,6 +7,29 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-19c] Correction: the test suite was not green on 17 and 18 December
+
+Four entries below report "run_all_tests.py: ALL TESTS PASSED" for work on 17 and 18
+December. That was wrong. The string was read from an individual test script's own
+output; the runner's summary line said "1 test script(s) failed" on every one of those
+runs. test_leefbaarheid_uren.py had been failing since 2026-12-17.
+
+The cause was the relabel of that day: generate_klimatos_report's section 6 heading
+became "Berekende kans op ambulancevervoer" and the test still asserted
+"ziekenhuisopname". One stale assertion, no defect in the suite itself, and every
+other script passed throughout -- but the reporting was false and the entries below
+stand uncorrected as a record of that. The test is fixed and the suite is now green on
+the runner's own summary line, which is the line to read.
+
+<p align="center"><img src="branding/thermopoulos.png" alt="Thermopoulos" width="170"></p>
+
+# Changelog — Thermopoulos: HESTIA · PYROX · Klimatos
+
+Newest first. Each entry says what changed, why, and what was found, including
+errors. "Author's decision" marks domain choices made by the author.
+Entries up to 2026-10-24 were written during development; names of people
+in personal communications have been replaced by their institution, and
+results of individual field-test participants by group-level statements.
 
 ## [2026-12-19b] The Boston calibration arm does not reproduce
 
