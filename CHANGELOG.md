@@ -7,6 +7,41 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-20b] External review, and three of its findings verified
+
+The author had the whole suite analysed and judged by an independent agent, which
+read the repository, ran the test suite (39 scripts, green on the runner's summary
+line) and reproduced the shipped intercepts, and wrote
+externe_beoordeling_2026-12-20.md. Its verdict in short: good engineering and
+unusually honest documentation, carrying numbers whose absolute scale is not
+trustworthy to better than a factor two or three, with the broken provenance of the
+Boston arm as the single biggest problem -- which is issue 24, already open.
+
+Three of its specific claims were checkable and all three hold.
+
+1. The event fit weights the arms by PARTICIPANTS where a rate's information goes with
+   CASES: Falmouth about 174 cases over eight resolved editions against Boston's 50 as
+   one pooled figure, so Boston gets 1.62x Falmouth's weight where information says
+   0.29x, a factor 5.6 onto the arm that is both less informative and unreproducible.
+   A genuine statistical error in code written on 2026-12-17. Recorded as issue 26; not
+   corrected yet because it moves every shipped number and belongs with the arm rebuild.
+
+2. generate_event_report.py still told organisers "Heat exhaustion (EHE) has no
+   calibration of its own yet", three days after EHE got its own fitted intercept, and
+   described every outcome as resting on "one reference event". Corrected: the
+   paragraph now states what each endpoint actually rests on.
+
+3. CHANGELOG.md carried a duplicated banner and header block from the two entries
+   prepended above the original on 19 December. Removed.
+
+Also relayed and worth acting on separately: the slope validation counts one degree of
+freedom twice (README issue 16 still presents the cool/warm ratio as independent of the
+fit, while onderzoek_helling_2026-12-16.md section 9 already retracts that), three
+written retractions never reached the places repeating the claim, and the reviewer
+judges the nineteen 10 km races of Breslow 2019 the decisive untried test in the
+repository -- which onderzoek_causaliteit_vervolg_2026-12-18.md section 3 had already
+identified.
+
 ## [2026-12-20] The weather cache made portable, so the build stops depending on a shared quota
 
 The Open-Meteo archive API allows 10,000 requests a day per address, and
@@ -36,15 +71,6 @@ other script passed throughout -- but the reporting was false and the entries be
 stand uncorrected as a record of that. The test is fixed and the suite is now green on
 the runner's own summary line, which is the line to read.
 
-<p align="center"><img src="branding/thermopoulos.png" alt="Thermopoulos" width="170"></p>
-
-# Changelog — Thermopoulos: HESTIA · PYROX · Klimatos
-
-Newest first. Each entry says what changed, why, and what was found, including
-errors. "Author's decision" marks domain choices made by the author.
-Entries up to 2026-10-24 were written during development; names of people
-in personal communications have been replaced by their institution, and
-results of individual field-test participants by group-level statements.
 
 ## [2026-12-19b] The Boston calibration arm does not reproduce
 

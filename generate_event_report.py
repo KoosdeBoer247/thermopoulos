@@ -395,17 +395,20 @@ def generate_report(event_name: str,
              "event, so that under those conditions the model returns the observed number. The absolute numbers "
              "are therefore of the order of what happens in reality."))
         A("")
-        A(vt("**Hoe zeker is dit?** Elke uitkomst rust op één referentie-evenement; de bandbreedte geeft de "
-             "onzekerheid van die afstemming weer, niet alle onzekerheid van het model. De uitkomsten bewegen in "
-             "een vaste verhouding mee: het model kan niet laten zien dat bijvoorbeeld op een koele dag het aandeel "
-             "hitteberoertes sterker daalt dan het aandeel EHBO-contacten. Voor hitte-uitputting (EHE) bestaat nog "
-             "geen eigen afstemming. De getallen zijn het betrouwbaarst om scenario's onderling te vergelijken "
-             "(dag tegen dag, starttijd tegen starttijd).",
-             "**How certain is this?** Each outcome rests on one reference event; the range shows the uncertainty "
-             "of that calibration, not all uncertainty of the model. The outcomes move in a fixed proportion: the "
-             "model cannot show that, for example, on a cool day the share of heat strokes falls more than the "
-             "share of first-aid contacts. Heat exhaustion (EHE) has no calibration of its own yet. The numbers "
-             "are most reliable for comparing scenarios (day against day, start time against start time)."))
+        A(vt("**Hoe zeker is dit?** Hitteberoerte (EHS) is afgestemd op 13 edities van twee evenementen en "
+             "hitte-uitputting (EHE) op acht edities van één; ambulancevervoer en EHBO-contact rusten elk op één "
+             "editie van de Dam tot Damloop. De bandbreedte geeft de onzekerheid van die afstemming weer, niet "
+             "alle onzekerheid van het model. De uitkomsten bewegen bovendien in een vaste verhouding mee: het "
+             "model kan niet laten zien dat bijvoorbeeld op een koele dag het aandeel hitteberoertes sterker "
+             "daalt dan het aandeel ambulancevervoer. De getallen zijn het betrouwbaarst om scenario's onderling "
+             "te vergelijken (dag tegen dag, starttijd tegen starttijd).",
+             "**How certain is this?** Heat stroke (EHS) is calibrated on 13 editions of two events and heat "
+             "exhaustion (EHE) on eight editions of one; ambulance transport and first-aid contact each rest on a "
+             "single edition of the Dam tot Damloop. The range shows the uncertainty of that calibration, not all "
+             "uncertainty of the model. The outcomes also move in a fixed proportion: the model cannot show that, "
+             "for example, on a cool day the share of heat strokes falls more than the share of ambulance "
+             "transports. The numbers are most reliable for comparing scenarios (day against day, start time "
+             "against start time)."))
         A("")
         # [2026-12-15] steekproefmarge in woorden, plus waarschuwing bij een kleine run
         _nd = next((_r.get("n_deelnemers") for _r in _rijen if _r.get("n_deelnemers")), None)
