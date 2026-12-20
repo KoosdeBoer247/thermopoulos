@@ -7,6 +7,21 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-20] The weather cache made portable, so the build stops depending on a shared quota
+
+The Open-Meteo archive API allows 10,000 requests a day per address, and
+X-RateLimit-Remaining read 0.0 on both 19 and 20 December, against 23 diagnostic
+fetches made here and the 13 the build needs. The address is shared in this sandbox,
+so the quota is not ours to spend or to wait for: Retry-After gave 15.4 hours and no
+guarantee of a free window after it.
+
+Rather than keep retrying, the dependency is removed. The cache is now CSV plus a
+small JSON for the coastal flag instead of a pickle, so it can travel between
+machines, and weercache_vullen.py fetches all thirteen race days from a machine with
+its own connection. With weercache/ populated, kalibratie_armen.py makes no network
+request at all. The read path was verified end to end against a synthetic cache entry
+before asking for the real one.
+
 ## [2026-12-19c] Correction: the test suite was not green on 17 and 18 December
 
 Four entries below report "run_all_tests.py: ALL TESTS PASSED" for work on 17 and 18

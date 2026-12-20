@@ -95,13 +95,27 @@ def bouw(naam: str) -> dict:
         # [2026-12-19] De ruwe fetch wordt gecached. Open-Meteo kent een dagquotum en
         # dit script doet 13 aanroepen; zonder cache kost elke herstart ze opnieuw en
         # loopt de bouw halverwege vast, wat op 19 december ook gebeurde.
-        import os, hashlib
-        _sl = 'weercache/%s_%s.pkl' % (naam, jaar)
-        if os.path.exists(_sl):
-            df, kust = pickle.load(open(_sl, 'rb'))
+        # [2026-12-19/20] De ruwe fetch wordt gecached, als CSV plus een klein JSON
+        # voor de kustvlag en niet als pickle: de cache moet tussen machines kunnen
+        # reizen. Open-Meteo hanteert een dagquotum van 10.000 aanroepen dat over het
+        # IP van deze sandbox wordt gedeeld, en dat stond op 19 en 20 december op nul
+        # terwijl dit script er maar dertien nodig heeft. Wie de cache vult met
+        # weercache_vullen.py op een eigen verbinding, maakt de bouw onafhankelijk van
+        # dat quotum; zonder cache haalt hij hem alsnog zelf op.
+        import os, json as _json
+        _csv = os.path.join('weercache', '%s_%s.csv' % (naam, jaar))
+        _mta = os.path.join('weercache', '%s_%s.json' % (naam, jaar))
+        if os.path.exists(_csv) and os.path.exists(_mta):
+            df = pd.read_csv(_csv, index_col=0, parse_dates=True)
+            kust = bool(_json.load(open(_mta))['coastal_active'])
+            print("  %s %d: weer uit de cache" % (naam, jaar), flush=True)
         else:
             df, kust = de.fetch_historical_data(cfg['lat'], cfg['lon'], TZ, datum, volgende)
-            pickle.dump((df, kust), open(_sl, 'wb'))
+            os.makedirs('weercache', exist_ok=True)
+            df.to_csv(_csv)
+            _json.dump({'coastal_active': bool(kust), 'lat': cfg['lat'], 'lon': cfg['lon'],
+                        'tz': TZ, 'van': datum, 'tot': volgende},
+                       open(_mta, 'w'), indent=1)
         proc = de.process_weather_data(df, {"population": 0}, cfg['lat'], cfg['lon'], TZ,
                                        coastal_active=kust, roughness_z0=0.03)
         proc.index = proc.index.tz_localize(TZ)
