@@ -5252,6 +5252,15 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
             "utci":           utci_val,
             "wbgt":           wbgt_val,
             "t_rect":         t_rect,
+            # [2026-12-21] De gemiddelde huidtemperatuur uit JOS-3 in het spoor, zodat
+            # de kern-huidgradient meetbaar is. Die gradient is de maat waaraan je ziet
+            # of het model bij hardlopen in koele lucht te hard dichtknijpt: de
+            # vasoconstrictie op een koude huid is in rust de juiste regelactie, maar
+            # bij 10 tot 15 maal de rustwarmteproductie belemmert zij juist de afvoer
+            # die dan nodig is (punt 9 en de prescriptieve zone, Lind 1963). Bij een
+            # echte loper in koele lucht ligt kern-huid grofweg op 5 tot 8 K. Tot nu
+            # toe gaf het spoor geen huidveld, zodat dit niet na te meten was.
+            "t_skin_mean":    float(getattr(jos3_model, "t_skin_mean", float("nan"))),
             "water":          cumulative_water_loss,
             "mrt":            mrts[i],
             "t_air":          temps[i],
