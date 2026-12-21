@@ -93,9 +93,21 @@ def fit_intercepts(bron=ARMEN_2026_12_17):
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
     mean_b = lambda a: np.mean([_rate(B[j], a) for j in jb])
 
+    # [2026-12-20, punt 26] Weeg naar GEVALLEN, niet naar DEELNEMERS.
+    # Tot vandaag woog deze functie de twee armen met N_FALMOUTH en N_BOSTON. Voor
+    # een cijfer gaat de Poisson-informatie met het aantal gevallen mee en niet met
+    # het aantal deelnemers: Falmouth levert circa 174 EHS-gevallen, verdeeld over
+    # acht afzonderlijk opgeloste edities, en Boston 50 als een enkel gepoold cijfer.
+    # Deelnemerweging gaf Boston 1,62x het gewicht van Falmouth waar informatie 0,29x
+    # zegt: een factor 5,6 te veel, en juist op de arm die zowel de minst informatieve
+    # is als de enige die niet te reproduceren valt (punt 24). Gevonden door een
+    # externe beoordeling op 2026-12-20 en hier nagerekend.
+    C_FALMOUTH = EHS_FALMOUTH.mean() / 1000.0 * N_FALMOUTH
+    C_BOSTON   = EHS_BOSTON / 1000.0 * N_BOSTON
+
     def kosten(a):
-        return (N_FALMOUTH * (np.log(mean_f(a)) - np.log(EHS_FALMOUTH.mean()))
-                + N_BOSTON * (np.log(mean_b(a)) - np.log(EHS_BOSTON)))
+        return (C_FALMOUTH * (np.log(mean_f(a)) - np.log(EHS_FALMOUTH.mean()))
+                + C_BOSTON * (np.log(mean_b(a)) - np.log(EHS_BOSTON)))
     a_ehs = brentq(kosten, -30, 10)
     a_ehe = brentq(lambda a: mean_f(a) - HE_FALMOUTH.mean(), -30, 10)
 
@@ -115,22 +127,22 @@ def fit_intercepts(bron=ARMEN_2026_12_17):
 def main(bron=None):
     # [2026-12-19] main() leest dezelfde armen als fit_intercepts. Met een argument,
     # of met --armen 2026-12-19 op de opdrachtregel, de nieuwe.
-    f, B = _laad_armen(bron or ARMEN_2026_12_17)
+    # [2026-12-20] main() herhaalde de fit in plaats van fit_intercepts aan te roepen,
+    # met een eigen kopie van de kostenfunctie. Die kopie droeg vandaag nog de
+    # deelnemerweging terwijl fit_intercepts al op gevalsweging over was: precies de
+    # drift tussen twee kopies van een berekening die dit project elders juist vermijdt
+    # (zie de reden waarom intercept_estimation.py fit_intercepts aanroept). Nu is er
+    # nog een kopie.
+    bron = bron or ARMEN_2026_12_17
+    f, B = _laad_armen(bron)
     jb = sorted(B)
-
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
     mean_b = lambda a: np.mean([_rate(B[j], a) for j in jb])
+    _fit = fit_intercepts(bron)
+    a_ehs = _fit['ehs']['intercept']
+    a_ehe = _fit['ehe']['intercept']
 
-    # ehs: one intercept on both events, weighted by participants, on the log scale
-    def kosten(a):
-        return (N_FALMOUTH * (np.log(mean_f(a)) - np.log(EHS_FALMOUTH.mean()))
-                + N_BOSTON * (np.log(mean_b(a)) - np.log(EHS_BOSTON)))
-    a_ehs = brentq(kosten, -30, 10)
-
-    # ehe: its own intercept on the observed heat-exhaustion series
-    a_ehe = brentq(lambda a: mean_f(a) - HE_FALMOUTH.mean(), -30, 10)
-
-    print("ehs intercept (13 editions of two events, participant weighted): %.6f" % a_ehs)
+    print("ehs intercept (13 editions of two events, case weighted): %.6f" % a_ehs)
     print("  Falmouth %6.3f against %6.3f observed  (%+.0f %%)"
           % (mean_f(a_ehs), EHS_FALMOUTH.mean(), 100 * (mean_f(a_ehs) / EHS_FALMOUTH.mean() - 1)))
     print("  Boston   %6.3f against %6.3f observed  (%+.0f %%)"

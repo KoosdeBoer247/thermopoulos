@@ -7,6 +7,55 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-21] The external review's necessary points worked through
+
+Four of the reviewer's findings, taken in the order of how much they matter. Two were
+verified by measurement here before being acted on; two are documentation honesty.
+
+**1. The fit now weights by cases, not participants (issue 26).** Implemented and
+shipped. The ehs intercept moves -8.417054 -> -8.208898, so every EHS figure the suite
+reports rises by a factor 1.231, and the observed target that goes with it moves from
+1.019 to 1.689 per 1,000. The per-event split moves from -28 %/+22 % to -11 %/+50 %:
+Boston is badly OVER-predicted rather than the symmetric offset I read into it, which
+removes much of the support for the short-race-penalty reading of issue 23. The
+reviewer predicted -11 %/+51 % from an approximation; the refit gives -11 %/+50 %.
+
+Found while doing it: the cost function existed TWICE, in fit_intercepts() and again
+in main(), and my first edit was refused by its own exactly-one-match assertion. main()
+now calls fit_intercepts() instead of repeating the fit -- the same drift between two
+copies of one calculation that the project avoids elsewhere, and it had already begun.
+
+This is the first of two renumberings. The second comes with the arm rebuild of issue
+24, since this intercept is still fitted on a Boston arm that cannot be reproduced.
+Shipping a correct weighting on the arms we have was preferred to leaving a known
+statistical error in place while waiting on a blocked task.
+
+**2. Non-physiological core temperatures inside the calibration range (issue 27).**
+Measured here, and worse than the review framed it: it happens at the DEFAULT clothing,
+not one step outside it. At WBGT 27.9 with the clo the as-worn table itself returns,
+13.0 % of the field exceeds the critical thermal maximum of 42 degC; at WBGT 31.6,
+51.7 %, with a median peak of 42.06. Falmouth 2015 ran at WBGT 29.0. Values are not
+clamped -- that would hide the extrapolation while still reporting a rate. Instead
+buiten_geldig_bereik() grades a run (warn from 1 %, unusable from 10 %) and the event
+report carries a prominent warning above the key figure. Not handled for Klimatos,
+which is the larger exposure and needs a change in Klimatos_ClimateShift.py itself.
+
+**3. The slope validation counted one degree of freedom twice (issue 16).** Verified,
+and more sharply than stated: section 3 of onderzoek_helling_2026-12-16.md solves for
+the weight that reproduces the observed ratio and gets W_T2 = 0.04, while issue 16
+called the resulting 2.69 "unfitted". Section 9 of that same document had already
+retracted the strength of the claim and the retraction never reached the entry. Issue
+16 now says so. The same correction was carried into the clothing comment in
+hestia_model.py, which called clo 0.20 "not a guess" on the strength of the same eight
+editions.
+
+**4. Two retractions chased into the places still repeating them.** The clo claim above,
+and a sentence in onderzoek_plateau_2026-12-18.md that kept the closed-loop gain of
+0.9 L/min three paragraphs above the addendum that measured 0.70.
+
+Golden reference regenerated (one field changed, the ehs intercept).
+run_all_tests.py: ALL TESTS PASSED on the runner's own summary line.
+
 ## [2026-12-20b] External review, and three of its findings verified
 
 The author had the whole suite analysed and judged by an independent agent, which

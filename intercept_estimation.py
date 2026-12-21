@@ -215,8 +215,12 @@ ENDPOINTS = {
         # participants. The block was a day of 18->22 degC while the editions its
         # target was counted on ran cooler, which left the shipped rate a factor
         # 2.73 low at Falmouth and 1.62 at Boston (README issue 18). The target
-        # below is the participant-weighted observed rate over both events.
-        'p_target': 1.019 / 1_000,
+        # below is the observed rate over both events, weighted by CASES and not by
+        # participants: see the note in kalibratie_evenementen.py (README issue 26).
+        # Participant weighting gave 1.019 per 1,000; case weighting gives 1.689,
+        # because Falmouth's 174 cases outweigh Boston's 50 where its 84,000
+        # finishers did not outweigh Boston's 136,161 starters.
+        'p_target': 1.689 / 1_000,
         'source'  : 'Breslow RG, Collins JE, Troyanos C, et al. (2021) Med Sci Sports Exerc 53(9):1818-1825, doi:10.1249/MSS.0000000000002652; Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',
         'status'  : 'PRIMARY',             # most trustworthy calibration point
         'ref_conditions_key': 'events',    # fitted on stored editions, not simulated here
@@ -1079,7 +1083,7 @@ def print_final_report(calibration_results: dict, sensitivity: dict,
         'ehbo'           : 'First-aid contact, all incidents (DtD 2024 estimate)',
     }
     p_obs_map = {
-        'ehs'            : '1.019 / 1_000',
+        'ehs'            : '1.689 / 1_000',   # gevalsgewogen sinds 2026-12-20, punt 26
         'ehe'            : '2.76 / 1_000',
         'hospitalisation': '50.0 / 35_000',
         'ehbo'           : '150.0 / 35_000',

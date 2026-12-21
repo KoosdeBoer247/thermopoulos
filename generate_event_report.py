@@ -454,6 +454,41 @@ def generate_report(event_name: str,
         A("")
         # [2026-12-18] EHBO staat niet meer in de tabel; zeg waarom, zodat een lezer
         # die het eindpunt in het venster ziet staan weet wat het waard is.
+        # [2026-12-20] Bewaking op het kritieke thermische maximum. Boven
+        # T_THERMAL_ONLY_CRITICAL extrapoleert het model voorbij de fysiologie waarop
+        # het is gebouwd -- JOS-3 kent geen thermoregulatoir falen en geen collaps, dus
+        # het blijft warmte stapelen in een lichaam dat in werkelijkheid gestopt zou
+        # zijn -- en de logistische functie maakt daar een cijfer van alsof het gewone
+        # hoge waarden zijn. Bij WBGT 27,9 met de kleding die de tabel zelf teruggeeft
+        # komt 13 % van het veld erboven, bij WBGT 31,6 ruim de helft. Die cijfers
+        # stonden alleen in een tabel verderop; dit zet ze voor de lezer.
+        _ctm = stats.get('pct_thermal_only_critical')
+        _st = hestia.buiten_geldig_bereik(_ctm)
+        if _st != 'ok':
+            _onb = _st == 'onbruikbaar'
+            A(vt("> **%s** Bij %.1f %% van het gesimuleerde veld komt de piek-kerntemperatuur "
+                 "boven %.0f °C, het kritieke thermische maximum. Daarboven rekent het model "
+                 "buiten de fysiologie waarop het is gebouwd: het kent geen thermoregulatoir "
+                 "falen en geen collaps, dus het blijft warmte stapelen in een lichaam dat in "
+                 "werkelijkheid gestopt zou zijn. %s"
+                 % ("DEZE CIJFERS ZIJN NIET BRUIKBAAR." if _onb else "Let op bij de cijfers hieronder.",
+                    float(_ctm or 0.0), hestia.T_THERMAL_ONLY_CRITICAL,
+                    "Gebruik de uitkomsten hieronder niet voor planning; ze zijn hier "
+                    "alleen weergegeven om te laten zien hoe ver buiten bereik dit scenario "
+                    "ligt." if _onb else
+                    "De uitkomsten zijn voor dit scenario minder betrouwbaar dan de "
+                    "bandbreedte suggereert."),
+                 "> **%s** In %.1f %% of the simulated field the peak core temperature exceeds "
+                 "%.0f °C, the critical thermal maximum. Above it the model computes outside the "
+                 "physiology it is built from: it has no thermoregulatory failure and no "
+                 "collapse, so it keeps accumulating heat into a body that in reality would have "
+                 "stopped. %s"
+                 % ("THESE FIGURES ARE NOT USABLE." if _onb else "Note before reading the figures below.",
+                    float(_ctm or 0.0), hestia.T_THERMAL_ONLY_CRITICAL,
+                    "Do not use the outcomes below for planning; they are shown only to make "
+                    "visible how far out of range this scenario is." if _onb else
+                    "The outcomes are less reliable for this scenario than the range suggests.")))
+            A("")
         A(vt("> **EHBO-contacten staan hier niet bij.** De suite kan ze schatten, maar het "
              "getal waarop die schatting is afgesteld (ongeveer 150 op 35.000 bij de Dam tot "
              "Damloop 2024) is een aanname van de auteur en geen telling. Het model geeft die "

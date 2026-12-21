@@ -99,12 +99,20 @@ check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
 print("\n   Intercepts after recalibration (2026-12-17 evening, event-based for ehs/ehe)")
-check("ehs intercept -8.417054 (fitted on real editions, not the reference block)",
-      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.417054)) < 1e-6)
+check("ehs intercept -8.208898 (real editions, case weighted since 2026-12-20)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.208898)) < 1e-6)
 check("ehe is a calibrated endpoint of its own (2026-12-17)",
       "ehe" in H.COLLAPSE_ENDPOINTS
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-7.801276)) < 1e-6
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["p_obs"] - 2.76 / 1000) < 1e-9)
+check("out-of-range guard on the critical thermal maximum (2026-12-20)",
+      H.buiten_geldig_bereik(0.0) == "ok" and H.buiten_geldig_bereik(0.9) == "ok"
+      and H.buiten_geldig_bereik(1.0) == "waarschuwing"
+      and H.buiten_geldig_bereik(9.9) == "waarschuwing"
+      and H.buiten_geldig_bereik(10.0) == "onbruikbaar"
+      and H.buiten_geldig_bereik(None) == "ok"
+      and H.T_THERMAL_ONLY_CRITICAL == 42.0,
+      f"1 % -> {H.buiten_geldig_bereik(1.0)}, 10 % -> {H.buiten_geldig_bereik(10.0)}")
 check("Riegel exponent is distance dependent (2026-12-18)",
       abs(H.riegel_exponent(10.0) - 1.06) < 1e-9
       and abs(H.riegel_exponent(21.0975) - 1.06) < 1e-9
@@ -121,7 +129,7 @@ check("mrt_lichaam leaves night-time cooling and sunless hours alone (2026-12-17
 check("as-worn clothing table covers cold and warm (2026-12-17)",
       H.kleding_bij_temperatuur(2.0)[0] == 0.60 and H.kleding_bij_temperatuur(25.0)[0] == 0.20)
 check("ehs target is the participant-weighted rate over both events (2026-12-17 evening)",
-      abs(H.COLLAPSE_ENDPOINTS["ehs"]["p_obs"] - 1.019 / 1_000) < 1e-9)
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["p_obs"] - 1.689 / 1_000) < 1e-9)  # gevalsgewogen, 2026-12-20
 check("ehs source is Breslow 2021 MSSE, not the non-existent AJSM reference",
       "1818-1825" in H.COLLAPSE_ENDPOINTS["ehs"]["source"] and "2696" not in H.COLLAPSE_ENDPOINTS["ehs"]["source"])
 check("hospitalisation intercept -7.918707", abs(H.COLLAPSE_ENDPOINTS["hospitalisation"]["intercept_kal"] - (-7.918707)) < 1e-6)

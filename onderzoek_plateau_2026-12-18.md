@@ -64,7 +64,9 @@ number to put in front of a physiologist is the gain, roughly 0.9 L/min of reser
 1 percentage point of body-mass loss, over a fluid loss of only 2.3 to 2.6 % in 4.45 h.
 Cardiovascular drift at constant workload is itself well established, so the question
 is not whether the channel exists but whether its gain is right, and a gain that steep
-is the first thing to doubt. If it is too steep, the duration channel is too strong,
+is the first thing to doubt. [2026-12-20: the figure to put to a physiologist is 0.70,
+not 0.9 -- see the addendum below, which measured the open-loop gain. This paragraph
+kept the closed-loop number after that addendum corrected it.] If it is too steep, the duration channel is too strong,
 the two channels stop cancelling, and a short-race penalty appears -- which is the
 direction the event offset of issue 18 points.
 

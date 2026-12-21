@@ -1484,12 +1484,28 @@ COLLAPSE_ENDPOINTS = {
         # those conditions is above the pooled mean: ~6/10,000 if all cases
         # fell in 3 of 5 editions (95% CI 4.5-8.1). 4.5 lies between both.
         # Replace by the 2017 rate when the per-year table is available.
-        'p_obs':        1.019 / 1_000,          # [2026-12-17 evening] participant-weighted observed
+        # [2026-12-20] 1.019 -> 1.689 per 1,000: the observed rate over both events weighted
+        # by CASES and not by participants (README issue 26, kalibratie_evenementen.py).
+        'p_obs':        1.689 / 1_000,          # [2026-12-17 evening] participant-weighted observed
                                                 # rate over both events; was 4.5/10,000, the
                                                 # reference-block target
-        'n_obs':        1.019,                  # [2026-12-17 evening] per 1000, matching the new basis
+        'n_obs':        1.689,                  # [2026-12-17 evening] per 1000, matching the new basis
         'n_participants': 1_000,                # (was 4.5 per 10,000, the reference-block target)
-        'intercept_kal': -8.417054,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
+        # [2026-12-20] -8.417054 -> -8.208898. The fit weighted the two arms by
+        # PARTICIPANTS where a rate's Poisson information goes with CASES: Falmouth
+        # about 174 EHS cases over eight resolved editions against Boston's 50 as one
+        # pooled figure, so Boston carried 1.62x Falmouth's weight where information
+        # says 0.29x. Corrected in kalibratie_evenementen.py; found by an external
+        # review and verified here. Every EHS figure the suite reports rises by a
+        # factor 1.231, and the per-event split moves from -28 %/+22 % to -11 %/+50 %:
+        # Boston is badly OVER-predicted, not a symmetric offset, which removes much of
+        # the support for the short-race-penalty reading of README issue 23.
+        # This is the FIRST of two renumberings. The second comes with the arm rebuild
+        # of README issue 24, because this intercept is still fitted on a Boston arm
+        # that cannot be reproduced from any recorded configuration. Shipping the
+        # correct weighting on the arms we have was preferred to leaving a known
+        # statistical error in place while waiting.
+        'intercept_kal': -8.208898,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
                                        # editions of Falmouth 2012-2019 and Boston 2015-2019 instead of the
                                        # synthetic boston reference block, weighted by participants (84,000
                                        # Falmouth finishers, 136,161 Boston starters). Reproduce with
@@ -2053,10 +2069,18 @@ def mrt_lichaam(mrt, t_air, ghi=None, absorptie=None):
 # as-worn table, deliberately NOT the clothing that would minimise core
 # temperature: a simulation of a real event needs what people wore, and the
 # optimum answers a different question (voorstel_kleding_2026-12-17.md).
-# The 0.2 clo entry above 18 degC is not a guess: over the eight Falmouth
+# The 0.2 clo entry above 18 degC is not arbitrary: over the eight Falmouth
 # editions the observed WBGT slope of 1.26 per degC is reproduced at clo 0.20
-# (model 1.27) and not at 0.10 (1.12) or 0.30 (1.31). The colder entries are
-# judgement and have no such support; see README issue 20.
+# (model 1.27) and not at 0.10 (1.12) or 0.30 (1.31).
+# [2026-12-20, qualified after an external review] It was called "not a guess"
+# here, which overstated it. That slope is the same eight editions the intercept
+# and W_T2 are fitted against, and issue 20 records that clo and W_T2 trade off
+# along a ridge, so this value is FITTED against the same data rather than
+# established independently of it. What the comparison shows is that 0.20 beats
+# 0.10 and 0.30 on that one series; it does not show that 0.20 is what people
+# wore. A field count of what runners wear is the only thing that would, and it
+# is the cheapest unfixed item in the project. See README issues 16 and 20.
+# The colder entries are judgement and have no support at all.
 KLEDING_PER_TEMPERATUUR = (
     # (air temperature below which this applies, clo, short description)
     (0.0,   0.80, "jacket and thermal layer"),
@@ -2104,6 +2128,43 @@ AUC_ROBERTS_GRENS        = 60.0   # °C·min -- Roberts clinical intervention li
 # scenarios (e.g. Klimatos_ClimateShift projections to warmer years).
 T_THERMAL_ONLY_CRITICAL  = 42.0   # °C -- CTM (Hubbard); irreversible neuronal
                                    # injury onset (Gaehwiler et al. 1972)
+
+# [2026-12-20] The comment above said this threshold is "not currently reached in
+# any calibration scenario run to date". That is no longer true, and it was never
+# true outside the mild runs it was checked on. Measured at 16.1 km, own pace,
+# N=300, with the clothing the as-worn table itself returns:
+#   30 degC air, WBGT 27.9, clo 0.20 : median peak 40.71, 13.0 % above 42 degC
+#   34 degC air, WBGT 31.6, clo 0.20 : median peak 42.06, 51.7 % above 42 degC
+#   34 degC air, WBGT 31.6, clo 0.30 : median peak 43.31, 91.0 % above 42 degC
+# WBGT 27.9 sits INSIDE the suite's own calibration range (Falmouth 2015 ran at
+# 29.0), so this is not a projection-only concern. Above the critical thermal
+# maximum the model is extrapolating past the physiology it is built from: JOS-3
+# carries no thermoregulatory failure, no collapse and no death, so it keeps
+# integrating heat into a body that in reality would have stopped. The logistic
+# then turns those temperatures into a rate as if they were ordinary high values.
+# The numbers are NOT clamped, because clamping would hide the extrapolation
+# while still reporting a rate. Instead buiten_geldig_bereik() below lets the
+# reports say so, and they do. Found by an external review on 2026-12-20.
+CTM_AANDEEL_WAARSCHUWING = 1.0    # % of the field above T_THERMAL_ONLY_CRITICAL
+                                  # from which a report must say so
+CTM_AANDEEL_ONBRUIKBAAR  = 10.0   # % from which the calibrated rate should not
+                                  # be used at all
+
+
+def buiten_geldig_bereik(pct_boven_ctm):
+    """How far outside its validated range a run sits, from the share of the field
+    whose peak core temperature exceeds T_THERMAL_ONLY_CRITICAL.
+
+    Returns 'ok', 'waarschuwing' or 'onbruikbaar'. The caller decides what to do
+    with it; nothing in the model changes behaviour on this value, because a
+    silent change would be worse than a loud number.
+    """
+    p = float(pct_boven_ctm or 0.0)
+    if p >= CTM_AANDEEL_ONBRUIKBAAR:
+        return 'onbruikbaar'
+    if p >= CTM_AANDEEL_WAARSCHUWING:
+        return 'waarschuwing'
+    return 'ok'
 # Post-finish module constants (Roberts 1998; Rowell 1974)
 PF_DELTA_T_NAGLOED       = 0.40   # °C  -- metabolic after-glow peak amplitude
 PF_TAU_NAGLOED           = 2.0    # min -- exponential decay time constant
