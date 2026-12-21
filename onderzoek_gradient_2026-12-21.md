@@ -64,6 +64,55 @@ What this does NOT establish is that 2.0 K is the right correction. It is a diag
 value, not fitted, and its agreement here is evidence that the cold-skin term causes
 the reversal -- not that clamping it at 2 K is the fix.
 
+## The transfer functions, and where the authority sits
+
+Read out of `pythermalcomfort/jos3_functions/thermoregulation.py` and measured on one
+runner at the 10 degC point (JOS-3 after 60 minutes, 0.30 clo, 9.5 MET, set points 34.0
+skin and 37.0 core):
+
+```
+sig_dilat = 100.5 * err_cr + 6.4  * (wrms - clds)     = 147.5
+sig_stric = -10.8 * err_cr - 10.8 * (wrms - clds)     =  36.9
+sig_sweat = 371.2 * err_cr + 33.64 * (wrms - clds)    = 492.6
+bf_skin   = bfb * (1 + a*sig_dilat) / (1 + b*sig_stric) * 2**(err_sk/6)
+e_sweat   = skin_sweat * sig_sweat * sd_sweat         * 2**(err_sk/10)
+```
+
+with err_cr = +1.80 K, wrms = 0.00, clds = 5.22, and err_sk running from -0.41 at the
+neck to -11.82 at the hands (mean skin 29.91).
+
+Two things follow, and together they are the whole of the fault.
+
+**The cold signal creates the constriction branch out of nothing.** With no cold signal
+sig_stric would be -10.8 x 1.80 = -19.4, clipped to zero, and the denominator would be
+1. The cold signal makes it 36.9. A branch that should be inactive in a runner with a
+core 1.8 K above set point is the dominant term in the denominator.
+
+**And the gate sits outside the fraction.** `2**(err_sk/6)` multiplies the whole ratio:
+0.668 averaged over segments and 0.255 in the hands. The core error enters ADDITIVELY
+inside the fraction, the skin error MULTIPLICATIVELY outside it, so no amount of core
+drive can override the gate. That is the authority problem stated exactly: it is not
+that the core signal is too weak but that it is in the wrong place in the expression.
+
+**The extremities command it.** `clds` is a receptor-weighted sum over segments, and at
+this operating point the hands at 22.2 to 22.4 degC supply most of it. The segments that
+shed the least heat are commanding the suppression of the segments that shed the most.
+
+## Where the spurious maximum comes from
+
+The as-worn clothing table locates it. At constant clothing the colder air gives the
+hotter core, which is the loop working: at 0.30 clo the core is 39.20 at 10 degC air and
+38.94 at 14. Below 10 degC the table steps the clothing up, to 0.40 at 6 and 0.60 at 2,
+which keeps the skin warmer, weakens the cold signal and brings the core back down to
+39.15 and 39.02. The maximum at 10 degC is therefore where "cold enough to chill the
+skin" meets "clothing still thin enough to let it", and its position is set by the
+table's steps rather than by any physiology.
+
+That is a prediction, and a cheap one: held at one clo across the whole range, the core
+should rise monotonically as the air gets colder, with no maximum at all. If it does,
+the reversal is confirmed as a clothing-table artefact sitting on top of a real control
+fault; if a maximum survives, the fault is deeper than the gate.
+
 ## The structural alternative
 
 If the analysis is right, the two error signals should not act independently: with the
