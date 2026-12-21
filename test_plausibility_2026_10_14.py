@@ -99,11 +99,11 @@ check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
 print("\n   Intercepts after recalibration (2026-12-17 evening, event-based for ehs/ehe)")
-check("ehs intercept -8.208898 (real editions, case weighted since 2026-12-20)",
-      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.208898)) < 1e-6)
+check("ehs intercept -8.637430 (rebuilt arms, case weighted, 2026-12-21)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.637430)) < 1e-6)
 check("ehe is a calibrated endpoint of its own (2026-12-17)",
       "ehe" in H.COLLAPSE_ENDPOINTS
-      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-7.801276)) < 1e-6
+      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-8.218657)) < 1e-6
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["p_obs"] - 2.76 / 1000) < 1e-9)
 check("out-of-range guard on the critical thermal maximum (2026-12-20)",
       H.buiten_geldig_bereik(0.0) == "ok" and H.buiten_geldig_bereik(0.9) == "ok"

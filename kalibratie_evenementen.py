@@ -78,7 +78,10 @@ def _laad_armen(bron):
     return f, {int(j): B[j] for j in B}
 
 
-def fit_intercepts(bron=ARMEN_2026_12_17):
+# [2026-12-21] De standaard is omgezet naar de herbouwde armen, bewust en in
+# dezelfde commit als de hernummering die eruit volgt. De armen van 2026-12-17
+# blijven staan zodat de oude cijfers na te rekenen zijn.
+def fit_intercepts(bron=ARMEN_2026_12_19):
     """Fit the ehs and ehe intercepts on the stored editions.
 
     Returns {endpoint: {'intercept': float, 'toelichting': str}}. Called by
@@ -133,7 +136,7 @@ def main(bron=None):
     # drift tussen twee kopies van een berekening die dit project elders juist vermijdt
     # (zie de reden waarom intercept_estimation.py fit_intercepts aanroept). Nu is er
     # nog een kopie.
-    bron = bron or ARMEN_2026_12_17
+    bron = bron or ARMEN_2026_12_19
     f, B = _laad_armen(bron)
     jb = sorted(B)
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])

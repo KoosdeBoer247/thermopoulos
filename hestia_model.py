@@ -1505,7 +1505,23 @@ COLLAPSE_ENDPOINTS = {
         # that cannot be reproduced from any recorded configuration. Shipping the
         # correct weighting on the arms we have was preferred to leaving a known
         # statistical error in place while waiting.
-        'intercept_kal': -8.208898,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
+        # [2026-12-21] -8.208898 -> -8.637430, the second of the two renumberings
+        # announced above. Both calibration arms were rebuilt from scratch by
+        # kalibratie_armen.py, whose configuration is entirely in code: location, race
+        # dates, start time, averaging window, clothing from the as-worn table instead
+        # of hand-set per edition, profile 1 for both events, own pace, n = 500,
+        # seed 42, and the weather cached as CSV so a rerun reproduces it. The old
+        # Boston arm could not be reproduced from any recorded configuration and its
+        # race-day weather contradicted the paper its own target comes from; the
+        # rebuilt arm gives WBGT 6.45 / 18.70 / 16.88 / 5.88 / 17.55 for 2015-2019,
+        # which puts the two case-bearing editions inside the 17-20 degC that Breslow
+        # 2021 reports and the two cold ones below it, where the old arm had all five
+        # below 17. Every EHS figure the suite reports falls by a factor 0.651.
+        # The per-event split is now Falmouth -12 % and Boston +56 %: not a symmetric
+        # offset but a marathon over-predicted by half, which is a different problem
+        # from the one issue 23 describes and points at the Boston arm's physiology
+        # (the cold-range core bias of issue 9, the field composition, or the pace).
+        'intercept_kal': -8.637430,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
                                        # editions of Falmouth 2012-2019 and Boston 2015-2019 instead of the
                                        # synthetic boston reference block, weighted by participants (84,000
                                        # Falmouth finishers, 136,161 Boston starters). Reproduce with
@@ -1618,7 +1634,10 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        2.76 / 1_000,
         'n_obs':        2.76,
         'n_participants': 1_000,
-        'intercept_kal': -7.801276,  # [2026-12-17 evening] fitted on the observed heat-exhaustion series
+        # [2026-12-21] -7.801276 -> -8.218657, on the rebuilt Falmouth arm (see ehs).
+        # Every EHE figure falls by a factor 0.659; the fit still reproduces the
+        # observed Falmouth series exactly, 2.759 against 2.759 per 1,000.
+        'intercept_kal': -8.218657,  # [2026-12-17 evening] fitted on the observed heat-exhaustion series
                                        # over eight Falmouth editions; clo 0.20, clothing absorptivity 0.70,
                                        # W_T2 0.10, n=500 per edition, seed 42
         'source':       'Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',

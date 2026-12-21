@@ -118,7 +118,14 @@ def bouw(naam: str) -> dict:
                        open(_mta, 'w'), indent=1)
         proc = de.process_weather_data(df, {"population": 0}, cfg['lat'], cfg['lon'], TZ,
                                        coastal_active=kust, roughness_z0=0.03)
-        proc.index = proc.index.tz_localize(TZ)
+        # [2026-12-21] Alleen lokaliseren als de index naïef is. Een live fetch geeft
+        # een naïeve index, maar de CSV-cache bewaart de tijdzone, zodat tz_localize
+        # daarop een TypeError gooit. Mijn kunstmatige cachetest van 20 december schreef
+        # een naïeve CSV en liep daar dus netjes langsheen.
+        if proc.index.tz is None:
+            proc.index = proc.index.tz_localize(TZ)
+        else:
+            proc.index = proc.index.tz_convert(TZ)
         vn = slice(uu, uu + cfg['venster_u'])
         t_lucht = float(np.nanmean(proc['T_air'].iloc[vn].values)) if 'T_air' in proc.columns \
             else float(np.nanmean(proc.iloc[vn, 0].values))

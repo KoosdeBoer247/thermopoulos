@@ -7,6 +7,42 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-21b] Both calibration arms rebuilt, and the event offset turns out to be one-sided
+
+The author fetched the thirteen race days with weercache_vullen.py on his own
+connection and sent the cache. All thirteen were verified here against the recorded
+configuration -- 48 hours each, coordinates and dates matching, coastal correction
+applied -- before anything was built on them.
+
+kalibratie_armen.py then rebuilt both arms from a configuration that lives entirely in
+code. Falmouth comes out at WBGT 20.20 to 28.83 over its eight editions. Boston comes
+out at 6.45 / 18.70 / 16.88 / 5.88 / 17.55 for 2015-2019, which puts the two
+case-bearing editions inside the 17-20 C that Breslow 2021 reports for every edition
+with EHS cases, and the two cold ones below it. The old unreproducible arm had all
+five below 17. Clothing now comes from the as-worn table instead of being hand-set per
+edition: 0.20 throughout Falmouth, 0.20 to 0.40 across Boston, one free parameter
+fewer.
+
+Refitted with the case weighting of issue 26: ehs -8.208898 -> -8.637430 and ehe
+-7.801276 -> -8.218657. Every EHS figure the suite reports falls by a factor 0.651 and
+every EHE figure by 0.659. intercept_estimation.py reproduces both independently.
+Golden reference regenerated: 48 of 14,749 fields moved.
+
+The result that matters is the per-event split. It is now Falmouth -12 % and Boston
++56 %: not the symmetric offset issue 18 has described since 17 December, but a
+marathon over-predicted by half. That is a different problem from the short-race
+penalty of issue 23, and it points at the Boston arm's own physiology rather than at
+distance -- the cold-range core bias of issue 9 (all five editions sit at WBGT <= 18.7
+and COLD_SKIN_LIMIT_K is off by default), the qualifying-field composition the suite
+does not represent, or the marathon pace. Two of the three cost no new data to test.
+
+One defect found while doing it: the CSV cache preserves the timezone, so tz_localize
+raised on the first run. The synthetic cache entry used to verify the read path on
+20 December was timezone-naive and walked straight past the one failure mode that a
+cache crossing machines actually has.
+
+run_all_tests.py: ALL TESTS PASSED on the runner's own summary line.
+
 ## [2026-12-21] The external review's necessary points worked through
 
 Four of the reviewer's findings, taken in the order of how much they matter. Two were
