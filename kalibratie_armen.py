@@ -47,7 +47,7 @@ Boston (README issue 24).
 
 n = 500 per edition and seed 42, as the arms of 2026-12-17 used.
 """
-import sys, warnings, numpy as np, pandas as pd, pickle, datetime as dt
+import os, sys, warnings, numpy as np, pandas as pd, pickle, datetime as dt
 warnings.simplefilter('ignore')
 sys.path.insert(0, '/home/claude/thermopoulos')
 import Thermopoulos_Data_Engine as de
@@ -156,7 +156,12 @@ def bouw(naam: str) -> dict:
                          venster_u=cfg['venster_u'], n=N_PER_EDITIE, seed=SEED,
                          profiel=PROFIEL, afstand_km=cfg['afstand_km'],
                          riegel=float(hm.riegel_exponent(cfg['afstand_km'])))
-        pickle.dump(uit, open('/home/claude/thermopoulos/arm_%s_2026-12-19.pkl' % naam, 'wb'))
+        # [2026-12-21] Een achtervoegsel uit de omgeving, zodat een verkennende run
+        # (bijvoorbeeld met de koudehuidlimiet aan, punt 9) naast de verscheepte armen
+        # komt te staan in plaats van eroverheen.
+        _sfx = os.environ.get('ARM_SUFFIX', '')
+        pickle.dump(uit, open('/home/claude/thermopoulos/arm_%s_2026-12-19%s.pkl'
+                              % (naam, _sfx), 'wb'))
         print("%s %d: WBGT %.2f  MRT %.1f  T_lucht %.1f  clo %.2f  kust %s  "
               "| T med %.2f  COr med %.2f  vocht med %.2f"
               % (naam, jaar, uit[jaar]['WBGT'], uit[jaar]['MRT'], t_lucht, clo, kust,

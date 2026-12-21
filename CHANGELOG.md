@@ -7,6 +7,40 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-21c] The cold-skin limit tested, and it is not the cause
+
+First of the three candidates left standing by the arm rebuild, and the cheapest.
+Issue 9 says the model core runs 0.6 to 1.3 C too high when running in cool weather,
+and all five Boston editions sit at WBGT <= 18.7, so the mitigation COLD_SKIN_LIMIT_K
+looked like it should carry much of the +56 %.
+
+It does not. The Boston arm was rebuilt in full with HESTIA_COLD_SKIN_LIMIT_K=2.0, the
+documented diagnostic value, everything else identical, written to a separate file.
+Boston goes from +56 % to +55 % and the ehs intercept moves 0.002 log-odds, a factor
+1.002 on every figure.
+
+The reason is worth keeping. The limit works exactly as documented and only where the
+skin is genuinely cold: it takes 0.57 C off the median peak core at WBGT 6.45 and
+0.77 C at 5.88, and nothing at all from 16.88 upward. The three editions that carry the
+calibration are bit-identical. And the two cold editions it does reach are the ones
+that produce almost no cases either way, so lowering a core that was never going to
+cross 40.5 C changes no outcome.
+
+Control first, because without it the comparison would not be clean: Falmouth 2015
+(WBGT 28.83) and 2018 (20.22) were rerun under the limit and came back identical to the
+shipped arm, so the warm arm stands and only Boston changed.
+
+This eliminates issue 9 as the explanation and dismisses nothing else about it: a core
+that runs too warm in cool weather still matters for cool-weather events, which is most
+of the Dutch calendar, and for the cooler decades of every Klimatos projection. It just
+does not matter for this fit. The default remains off, which is the author's standing
+decision and was not touched.
+
+Two candidates left, and Breslow 2021 points at one: EHS at Boston is concentrated
+among runners under 30 and in the first two start waves, and Boston is a qualifying
+field while the arm is built from the open field of profile 1. That test needs no new
+data either.
+
 ## [2026-12-21b] Both calibration arms rebuilt, and the event offset turns out to be one-sided
 
 The author fetched the thirteen race days with weercache_vullen.py on his own
