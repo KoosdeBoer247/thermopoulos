@@ -150,6 +150,71 @@ def _cold_wrap(fn):
     return wrapped
 
 
+# -----------------------------------------------------------------------------
+# [2026-12-22] FLOOR UNDER THE LOCAL SKIN GATE ON SKIN BLOOD FLOW.
+#
+# JOS-3 computes bf_skin = bfb * (1 + a*sig_dilat)/(1 + b*sig_stric) * 2**(err_sk/6).
+# The core drive sits INSIDE the fraction (sig_dilat = 100.5*err_cr[0] + ...), while
+# the last factor is a purely local skin-temperature gate that multiplies the result
+# and has no lower bound. So however hyperthermic the core becomes, cold skin can
+# still divide the skin blood flow down without limit.
+#
+# Measured consequence (onderzoek_warmtebalans_kleding_2026-12-22.md): at 10.5 degC
+# air, clo 0.15 and 9 m/s, the suite gives a skin blood flow of 18.1 L/h = 0.30 L/min
+# with the core at 39.2 degC -- 4.5 % of its own cardiac output. The published range
+# is about 250 to 300 mL/min at rest in thermoneutral conditions, as low as 100 in
+# cold, and 6 to 8 L/min in hyperthermia, up to 60 % of cardiac output (Charkoudian
+# 2003, doi 10.4065/78.5.603). The suite puts a hyperthermic runner at the skin blood
+# flow of someone resting in comfort. That is what produces the clothing paradox:
+# thinner clothing buys 9.9 W of dry loss and costs 28.1 W of evaporation.
+#
+# THE ESTIMATE, and the reasoning behind its one number. Local cooling genuinely
+# reduces vessel responsiveness, so the gate is not wrong in itself; what is wrong is
+# that a large CENTRAL drive cannot override it. The floor therefore rises with the
+# core error and reaches 1 -- no local suppression at all -- when the core is
+# BF_GATE_FLOOR_ERR_CR above its set point. At 1.0 K the reasoning is that a person a
+# full degree above set point is unambiguously heat-stressed, and in that state the
+# reflex vasodilator system carries 80 to 90 % of cutaneous control, so a local
+# cold signal should no longer be able to divide the result down. Below 1 K it
+# interpolates linearly, so nothing changes for a thermoneutral or cold person, where
+# the gate is doing its proper job.
+#
+# Note what this does NOT remove: cold still constricts through sig_stric inside the
+# fraction, which is the reflex pathway and is meant to be there. Only the local
+# multiplicative term is bounded. That is the difference from COLD_SKIN_LIMIT_K,
+# which clamps err_sk at the function boundary and so damps the reflex signals too.
+#
+# 1.0 K IS AN ESTIMATE, not a fitted or measured value. It is the author's call
+# whether to keep it; what follows from it is measured separately.
+#
+# DEFAULT OFF. HESTIA_BF_GATE_FLOOR_ERR_CR sets it; 0 or unset leaves JOS-3 as it is.
+BF_GATE_FLOOR_ERR_CR = float(os.environ.get("HESTIA_BF_GATE_FLOOR_ERR_CR", 0.0))
+
+
+def _gate_floor_wrap(fn):
+    """Replace skin_blood_flow's local gate 2**(err_sk/6) by max(gate, floor).
+
+    Calls the original, then rescales by the ratio of the floored gate to the
+    original one, which leaves every other term of the function untouched.
+    """
+    def wrapped(*args, **kwargs):
+        bf = fn(*args, **kwargs)
+        drempel = BF_GATE_FLOOR_ERR_CR
+        if not (drempel > 0.0):
+            return bf
+        err_cr = kwargs.get("err_cr", args[0] if args else None)
+        err_sk = kwargs.get("err_sk", args[1] if len(args) > 1 else None)
+        if err_cr is None or err_sk is None:
+            return bf
+        kern = float(np.atleast_1d(np.asarray(err_cr, dtype=float))[0])
+        vloer = min(1.0, max(0.0, kern / drempel))
+        poort = 2.0 ** (np.asarray(err_sk, dtype=float) / 6.0)
+        return bf * np.maximum(poort, vloer) / poort
+    wrapped.__name__ = getattr(fn, "__name__", "wrapped")
+    wrapped.__wrapped__ = fn
+    return wrapped
+
+
 FITNESS_CURVE_ENABLED = True
 FIT_FULL_DECREMENT = 0.80
 FIT_NO_DECREMENT = 1.00
@@ -487,7 +552,7 @@ def enable() -> bool:
                            + _STATE["reason"] + f" (pythermalcomfort {_PTC_VERSION}). "
                            "Install pythermalcomfort==" + REQUIRED_PTC_VERSION + ".")
     _threg.evaporation = _hyd_wrap(_cold_wrap(_EVAP), True)
-    _threg.skin_blood_flow = _hyd_wrap(_cold_wrap(_SBF), False)
+    _threg.skin_blood_flow = _hyd_wrap(_cold_wrap(_gate_floor_wrap(_SBF)), False)
     _cons.bfb_rate = _bfb_rate
     _STATE["active"] = True
     return True
@@ -498,7 +563,7 @@ def disable() -> None:
     # [2026-12-12] the fluid-deficit threshold shift stays (it is not part of
     # the age patch); the sweat-sensitivity factor needs the patched function.
     _threg.evaporation = _hyd_wrap(_cold_wrap(_ORIG["evaporation"]), True)
-    _threg.skin_blood_flow = _hyd_wrap(_cold_wrap(_ORIG["skin_blood_flow"]), False)
+    _threg.skin_blood_flow = _hyd_wrap(_cold_wrap(_gate_floor_wrap(_ORIG["skin_blood_flow"])), False)
     _cons.bfb_rate = _ORIG["bfb_rate"]
     _STATE["active"] = False
 

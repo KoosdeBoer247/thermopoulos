@@ -7,6 +7,50 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22o] A floor under the skin gate: the artefact goes, and the anchor goes with it
+
+Built BF_GATE_FLOOR_ERR_CR with _gate_floor_wrap in jos3_leeftijd.py. It replaces
+JOS-3's local gate 2**(err_sk/6) in skin_blood_flow by max(gate, floor), where the
+floor rises with the core error and reaches 1 at BF_GATE_FLOOR_ERR_CR above set
+point. The wrapper calls the original and rescales by the ratio of the floored gate
+to the original one, so every other term is untouched. Cold still constricts through
+sig_stric inside the fraction; only the local multiplicative term is bounded. That is
+the difference from COLD_SKIN_LIMIT_K, which clamps err_sk at the boundary and damps
+the reflex signals too.
+
+THE ESTIMATE IS 1.0 K, with a rationale and not a fit: a person a full degree above
+set point is unambiguously heat-stressed, and the reflex vasodilator system carries
+80 to 90 % of cutaneous control under heat stress, so a local cold signal should not
+divide the result down there. Below 1 K it interpolates, so nothing changes for a
+thermoneutral or cold person.
+
+One reference body at 10.5 C, clo 0.15, 9 m/s: skin blood flow 18.1 to 33.0 L/h
+(0.30 to 0.55 L/min), skin 24.51 to 27.01 C, core 39.61 to 38.65. Still far below the
+6 to 8 L/min of hyperthermia: deliberately minimal.
+
+ON THE U-CURVE, N = 300, seed 42. The left arm is gone: the tail falls 41.7 to 0.0 %
+at 0.15 clo and 7.3 to 0.0 % at 0.20, and the median's inversion shrinks from 0.64 to
+0.18 C. The right arm is untouched: 35.3 to 34.0 % at 0.50, 13.0 to 12.3 % at 0.40,
+median moving 0.017 C at 0.50. Surgical, as the decomposition said it would be.
+
+AND IT TAKES THE SUITE'S ONE COOL-WEATHER AGREEMENT WITH IT. At the table's 0.30 the
+median falls 39.133 to 38.624 against an observed 39.2. The agreement I treated all
+day as the solid cool-weather anchor was PRODUCED BY THE ARTEFACT. Remove it and the
+suite is 0.58 C too cold where it had looked right. The tail at 0.30 does not move
+(3.3 to 3.0 % against 15 %), so the factor of five was never the artefact's doing.
+The spread improves, 0.328 to 0.399 against a stable target of 0.42 to 0.46.
+
+So the cool-end problem is BIGGER than it looked. About 0.6 C of core and a factor
+five in the tail have to be filled, and today's measured mechanisms give about 0.20 C
+in total: pace 0.03, non-shivering 0.033, an individual set point 0.138, warm-up zero.
+
+Default 0.0, which is JOS-3 unchanged. Nothing shipped moves and nothing is
+renumbered. Switching it on should not be decided on this evidence alone: right in
+mechanism, resting on an estimated threshold, and it makes the comparison with the
+one cool-weather field study worse.
+
+Figure: kledingsweep_vloer.png.
+
 ## [2026-12-22n] The clothing paradox decomposed: one term, and it is not credible
 
 The author was not convinced the suite misrepresents reality and asked for the
