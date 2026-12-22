@@ -7,6 +7,31 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22l] CORRECTION to [k]: the limit does reach the tail, weakly
+
+The author said 3.0 % in every cell looked suspicious for an engineer. Checking the
+stored runs rather than arguing: he is right.
+
+The nine are the same nine in all seven cells, but NOT because the limit fails to
+reach them. Their mean peak shifts -0.086 C at 0.5 K, -0.059 at 2.0 K, -0.026 at
+5.0 K, where the median shifts -0.62. So the limit cools the hot runners seven to
+twenty times less than the median, but not by nothing.
+
+And the gap at the threshold is only 0.09 to 0.12 C: sorted peaks 40.25, 40.24,
+40.16, 40.14, 40.05, then 39.95, 39.86. The 0.086 shift stays just inside it, which
+is why the count holds. A near miss, not an invariance; another seed would move it.
+
+So [k]'s "does not touch the tail at all" is WITHDRAWN. Correct: it reaches the tail
+weakly and in a graded way, damped by how hot the runner already is.
+
+Also, nine cases in 300 has a Poisson SD of three, so 3.0 % carries about one
+percentage point of uncertainty. Reporting it to three figures and arguing from the
+figures being identical claimed precision the sample does not support. The
+qualitative conclusion survives on the measured shift, not on the count.
+
+Bears on any tail measurement at this condition with N = 300: one or two cases is
+noise.
+
 ## [2026-12-22k] Cold-skin limit swept: no value meets both targets, and the tail never moves
 
 Swept HESTIA_COLD_SKIN_LIMIT_K at Veltmeijer's conditions (15 km, 10.5 C, 87 % RH,

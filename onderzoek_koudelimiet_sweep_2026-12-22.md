@@ -98,3 +98,49 @@ limit, at Veltmeijer's conditions. Dashed grey is the same statistic with the
 limit off, which is the limit at infinity. Green is the observation: the mean
 finish core in (a), and in (b) the stable between-runner part of the spread, with
 the total shown dotted. N = 300 per point, seed 42.
+
+
+---
+
+## 6. Correction, same day: "does not touch the tail" was too strong
+
+The author, reading the table, said that 3.0 % in every cell looked suspicious
+for an engineer. He was right, and checking the stored runs rather than arguing
+showed two things.
+
+**The nine are the same nine in all seven cells** -- no runner enters or leaves.
+But that is NOT because the limit fails to reach them. It does reach them:
+
+| limit | median peak | the nine, mean | their shift |
+|---|---|---|---|
+| off | 39.247 | 40.261 | -- |
+| 0.5 K | 38.517 | 40.175 | **-0.086** |
+| 1.0 K | 38.578 | 40.186 | -0.075 |
+| 1.5 K | 38.634 | 40.195 | -0.066 |
+| 2.0 K | 38.677 | 40.202 | -0.059 |
+| 3.0 K | 38.735 | 40.214 | -0.047 |
+| 5.0 K | 38.887 | 40.236 | -0.026 |
+
+So the limit cools the hot runners by 0.03 to 0.09 degC where it cools the median
+by 0.62 -- a factor of seven to twenty less, but not zero.
+
+**And the gap at the threshold is only 0.09 to 0.12 degC.** The sorted peaks run
+40.25, 40.24, 40.16, 40.14, 40.05, then 39.95, 39.86, 39.81. The 0.086 shift
+stays just inside that gap, which is why the count holds at nine. That is a near
+miss, not a structural invariance: another seed or another N would move it.
+
+**So section 4's claim is withdrawn.** The correct statement is that the limit
+reaches the tail weakly and in a graded way, strongly damped by how hot the
+runner already is, and that at N = 300 the damped shift happens not to cross the
+threshold.
+
+**A second thing I should have said at the time.** Nine cases in 300 carries a
+Poisson standard deviation of three, so the 3.0 % has an uncertainty of about one
+percentage point. Reporting it to three figures and then building an argument on
+the figures being identical claimed a precision the sample does not support. The
+qualitative conclusion -- that the limit buys far less at the tail than at the
+median -- survives, but it rests on the shift measured above, not on the count.
+
+This also bears on any tail measurement at this condition with N = 300: a change
+of one or two cases is noise. A clothing sweep at the same N can show a large
+effect (Boston 2019 moved 25.2 % to 4.6 %) but not a small one.
