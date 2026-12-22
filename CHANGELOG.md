@@ -7,6 +7,48 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22] Veltmeijer's cool race checked against the suite, and a claim withdrawn
+
+The author pointed to the Veltmeijer study for what it says about initial conditions.
+It turns out to be a direct check on the operating point measured the day before:
+227 runners with telemetric pills over 15 km at WBGT 11, air 10.5 C, 87 % RH, against
+the suite's 10 C point.
+
+The claim of 2026-12-21 that the suite runs about 0.65 C too warm in the cool range is
+WITHDRAWN. Observed finish core 39.2 +/- 0.7; the suite gives a median of 39.08 with
+the cold-skin limit off and 38.68 with it on. The level is right without the limit and
+half a degree too cold with it. Yesterday's figure was inferred from the limit
+flattening the core-versus-temperature curve, not measured, and I reported it as
+though it had been. The reversal in the shape of that curve stands as measured and
+remains unexplained.
+
+What is wrong is the spread: sd 0.34 against 0.70, and 2.8 % reaching 40 C against
+15 %. A factor five on the tail, which is where cases come from.
+
+And the initial condition the author remembered is the explanation for much of it. The
+strongest predictor was not resting core, which did not differ between the hyperthermic
+and other runners, but the core rise during the warm-up: 33.3 % hyperthermia above a
+0.4 C rise against 9 % at or below, odds ratio 5.1, and the largest standardised
+coefficient in the regression. The suite starts everyone from rest, so it belongs in
+the 9 % stratum rather than against the 15 % whole-field figure. A distribution of
+pre-race core offsets is a population parameter, measured rather than fitted, and it
+ties to the 1.6 C skin undershoot measured in the first quarter hour on 2026-12-21: a
+runner who warmed up starts warmer and undershoots less.
+
+On the second question, wet-bulb is not the better index. Havenith et al. found the
+indices omitting wind and radiation -- air temperature, heat index, apparent temperature
+and wet-bulb -- predicting inconsistently, with wet-bulb among the worst, and UTCI then
+WBGT best. Computed here, the wet bulb also discriminates least exactly where the Dutch
+calendar sits: 1.39 K below air at Veltmeijer's conditions, and a range of only 3.40 K
+over 55-95 % humidity at 6 C against 6.42 K at 32 C.
+
+The question matters less for this suite than for anyone else, because it uses no index
+as a predictor: raw meteorology goes into JOS-3 and WBGT is a label and a regression
+axis. Where it does bite is that axis, and there Bandiera et al. found mean radiant
+temperature associating more strongly with EHS (R2 = 0.11) than WBGT (R2 = 0.04) across
+80 World Athletics races. The Falmouth slope validation runs against WBGT; repeating it
+against mean radiant temperature costs only a rerun.
+
 ## [2026-12-21c] The cold-skin limit tested, and it is not the cause
 
 First of the three candidates left standing by the arm rebuild, and the cheapest.
