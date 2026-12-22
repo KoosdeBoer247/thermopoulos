@@ -99,8 +99,22 @@ check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
 print("\n   Intercepts after recalibration (2026-12-17 evening, event-based for ehs/ehe)")
-check("ehs intercept -8.637430 (rebuilt arms, case weighted, 2026-12-21)",
-      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.637430)) < 1e-6)
+check("ehs intercept -8.614766 (smoothed clothing table, 2026-12-22)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.614766)) < 1e-6)
+
+# [2026-12-22] De verzachte kledingtabel staat standaard aan, en de Falmouth-arm is
+# daarbij NIET herbouwd omdat al haar edities buiten de verzachte band liggen. Dat
+# is alleen waar zolang KLEDING_OVERGANG_K smal genoeg blijft: bij 2,2 K raakt
+# Falmouth 2018 (20,2 C) de band en wordt de arm stilzwijgend verouderd. Deze toets
+# bewaakt dat, en faalt dus bewust als iemand de band verruimt zonder te herbouwen.
+check("kledingtabel standaard verzacht", H.KLEDING_GLAD is True)
+_FALMOUTH_LUCHT = (20.2, 22.2, 22.4, 22.6, 22.9, 23.4, 23.9, 24.7)
+check("alle Falmouth-edities houden clo 0.20 bij de verscheepte overgangsbreedte",
+      all(abs(H.kleding_bij_temperatuur(t)[0] - 0.20) < 1e-9 for t in _FALMOUTH_LUCHT))
+check("de verzachting haalt de sprong bij 18 C weg (2019 tegen 2017)",
+      abs(H.kleding_bij_temperatuur(17.58)[0] - H.kleding_bij_temperatuur(18.9)[0]) < 0.06)
+check("HESTIA_KLEDING_TABEL kan de oude tabel terughalen",
+      abs(H._kleding_tabel(17.58)[0] - 0.30) < 1e-9)
 check("ehe is a calibrated endpoint of its own (2026-12-17)",
       "ehe" in H.COLLAPSE_ENDPOINTS
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-8.218657)) < 1e-6

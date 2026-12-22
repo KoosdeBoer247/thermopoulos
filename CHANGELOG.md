@@ -7,6 +7,39 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22g] SHIPPED: smoothed clothing table on by default, third renumbering
+
+At the author's decision, KLEDING_GLAD now defaults to True and the refitted
+intercepts ship with it, in this one commit.
+
+  ehs  -8.637430 -> -8.614766   (Falmouth -12 % -> -10 %, Boston +56 % -> +44 %)
+  ehe  -8.218657 unchanged      (fitted on Falmouth alone, which did not move)
+
+Every EHS figure the suite reports therefore changes by a factor 1.0229. This is
+the third renumbering of ehs since 2026-12-17 and the fourth change to shipped
+figures this week; HESTIA_KLEDING_TABEL=1 restores the stepped table so the older
+numbers can be recomputed.
+
+Changed with it:
+- The default arm pair is now ARMEN_2026_12_22 = the unchanged Falmouth arm plus
+  arm_boston_2026-12-19_zachteclo.pkl. The 12-19 pair stays in the repository.
+- test_plausibility gained four checks: the new intercept, that the table is
+  smoothed by default, that all eight Falmouth editions still get exactly clo 0.20
+  at the shipped transition width, and that the old table is still reachable. The
+  Falmouth guard is the important one: widening KLEDING_OVERGANG_K past 2.2 K pulls
+  Falmouth 2018 (20.2 C) into the band and would make that arm stale without
+  failing anything.
+- Golden reference regenerated: 48 of 14,749 fields moved, all of them the
+  intercept and what follows from it, plus 11 new t_skin_mean fields from the
+  2026-12-21 gradient work. No thermal output moved, and that is not reassurance:
+  the golden scenarios set clo explicitly and never call the temperature-based
+  lookup, so the reference does not cover the clothing table at all. The
+  plausibility checks above are its only regression guard. Recorded in issue 28.
+
+intercept_estimation.py reproduces -8.6147664 and -8.2186572 independently.
+run_all_tests.py: ALL TESTS PASSED on the runner's own summary line, no failing
+scripts.
+
 ## [2026-12-22f] Boston rebuilt with the smoothed table and refitted; [e]'s estimate refuted
 
 All five Boston editions rebuilt with KLEDING_GLAD on, through the arm builder

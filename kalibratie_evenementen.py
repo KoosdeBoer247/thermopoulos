@@ -60,6 +60,15 @@ def _rate(d, intercept):
 ARMEN_2026_12_17 = ('kalibratie_falmouth_2026-12-17.pkl', 'kalibratie_boston_2026-12-17.pkl')
 ARMEN_2026_12_19 = ('arm_falmouth_2026-12-19.pkl', 'arm_boston_2026-12-19.pkl')
 
+# [2026-12-22] De verscheepte armen na het omzetten van KLEDING_GLAD. Alleen Boston
+# is herbouwd: alle acht Falmouth-edities liggen op 20,2 C lucht of warmer en dus
+# buiten de verzachte band van [16, 20] C, zodat elke editie exact clo 0,20 houdt.
+# test_plausibility bewaakt dat, want KLEDING_OVERGANG_K verruimen zou de
+# Falmouth-arm stilzwijgend verouderd maken. De armen van 12-19 blijven staan zodat
+# de cijfers van voor deze datum na te rekenen zijn (met HESTIA_KLEDING_TABEL=1).
+ARMEN_2026_12_22 = ('arm_falmouth_2026-12-19.pkl',
+                    'arm_boston_2026-12-19_zachteclo.pkl')
+
 
 def _laad_armen(bron):
     """Return (falmouth_per_editie, boston_per_editie) for a pair of arm files.
@@ -81,7 +90,7 @@ def _laad_armen(bron):
 # [2026-12-21] De standaard is omgezet naar de herbouwde armen, bewust en in
 # dezelfde commit als de hernummering die eruit volgt. De armen van 2026-12-17
 # blijven staan zodat de oude cijfers na te rekenen zijn.
-def fit_intercepts(bron=ARMEN_2026_12_19):
+def fit_intercepts(bron=ARMEN_2026_12_22):
     """Fit the ehs and ehe intercepts on the stored editions.
 
     Returns {endpoint: {'intercept': float, 'toelichting': str}}. Called by
@@ -136,7 +145,7 @@ def main(bron=None):
     # drift tussen twee kopies van een berekening die dit project elders juist vermijdt
     # (zie de reden waarom intercept_estimation.py fit_intercepts aanroept). Nu is er
     # nog een kopie.
-    bron = bron or ARMEN_2026_12_19
+    bron = bron or ARMEN_2026_12_22
     f, B = _laad_armen(bron)
     jb = sorted(B)
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
@@ -163,5 +172,5 @@ def main(bron=None):
 
 
 if __name__ == '__main__':
-    main(ARMEN_2026_12_19 if '--armen' in sys.argv
+    main(ARMEN_2026_12_22 if '--armen' in sys.argv
          and '2026-12-19' in sys.argv else ARMEN_2026_12_17)

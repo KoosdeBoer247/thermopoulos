@@ -1599,6 +1599,14 @@ COLLAPSE_ENDPOINTS = {
         # that cannot be reproduced from any recorded configuration. Shipping the
         # correct weighting on the arms we have was preferred to leaving a known
         # statistical error in place while waiting.
+        # [2026-12-22] -8.637430 -> -8.614766, the THIRD renumbering, from switching
+        # KLEDING_GLAD on and rebuilding the Boston arm against the smoothed clothing
+        # table. Per-event: Falmouth 1.862 vs 2.071 (-10 %, was -12 %), Boston 0.534 vs
+        # 0.370 (+44 %, was +56 %). The Falmouth arm was NOT rebuilt, and did not need
+        # to be: all eight of its editions sit at 20.2 degC air or warmer, outside the
+        # smoothed band of [16, 20] degC, so every one keeps clo 0.20 exactly. A test
+        # guards that, because widening KLEDING_OVERGANG_K would silently make the
+        # Falmouth arm stale. See onderzoek_kledingstap_2026-12-22.md.
         # [2026-12-21] -8.208898 -> -8.637430, the second of the two renumberings
         # announced above. Both calibration arms were rebuilt from scratch by
         # kalibratie_armen.py, whose configuration is entirely in code: location, race
@@ -1615,7 +1623,7 @@ COLLAPSE_ENDPOINTS = {
         # offset but a marathon over-predicted by half, which is a different problem
         # from the one issue 23 describes and points at the Boston arm's physiology
         # (the cold-range core bias of issue 9, the field composition, or the pace).
-        'intercept_kal': -8.637430,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
+        'intercept_kal': -8.614766,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
                                        # editions of Falmouth 2012-2019 and Boston 2015-2019 instead of the
                                        # synthetic boston reference block, weighted by participants (84,000
                                        # Falmouth finishers, 136,161 Boston starters). Reproduce with
@@ -2241,7 +2249,10 @@ KLEDING_PER_TEMPERATUUR = (
 #
 # DEFAULT OFF, pending a rebuild of the Boston arm and a refit, so that the
 # shipped intercepts stay consistent with the shipped code.
-KLEDING_GLAD        = bool(os.environ.get('HESTIA_KLEDING_GLAD'))
+# [2026-12-22] STANDAARD AAN per deze datum, op besluit van de auteur, in dezelfde
+# commit als de hernummering die eruit volgt. HESTIA_KLEDING_TABEL=1 dwingt de oude
+# stapsgewijze tabel af, zodat de cijfers van voor deze datum na te rekenen zijn.
+KLEDING_GLAD        = not os.environ.get('HESTIA_KLEDING_TABEL')
 KLEDING_OVERGANG_K  = float(os.environ.get('HESTIA_KLEDING_OVERGANG_K', 2.0))
 
 
