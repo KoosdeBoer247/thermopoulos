@@ -2204,6 +2204,68 @@ KLEDING_PER_TEMPERATUUR = (
 )
 
 
+# [2026-12-22] THE TABLE'S STEPS ARE A DEFECT, MEASURED. KLEDING_PER_TEMPERATUUR
+# steps from 0.30 to 0.20 clo at exactly 18.0 degC air. Boston 2019 averages
+# 17.58 degC over its race window and lands 0.42 degC below that edge, so it gets
+# 0.30 while 2016 (18.8) and 2017 (18.9) get 0.20. In the shipped arm that one
+# step separates an EHS rate of 6.00 % for 2019 from 0.00 to 0.40 % for the other
+# four editions -- 2019 alone supplies 88 % of the Boston arm's entire EHS signal,
+# and Boston is the arm the suite over-predicts by 56 %. Re-run at clo 0.20 that
+# edition gives 4.6 % above 40 degC against 25.2 % at 0.30, and at 0.25, 13.2 %.
+# The comment at KLEDING_AFWIJKING_WAARSCHUWING already records that 0.2 clo moves
+# the Falmouth 2015 endpoint by a factor 13, so this sensitivity was known; what
+# was not known is that a 1.3 degC difference in air temperature between two
+# editions of the same race crosses a step and produces it.
+#
+# kleding_zacht() smooths only the four boundaries, over a half-width of
+# KLEDING_OVERGANG_K, with a C1 smoothstep. Away from a boundary it returns the
+# table value unchanged, so the author's recorded judgement stands everywhere it
+# is not at an edge. At 2.0 K it changes 5 of the 13 calibration editions, all
+# Boston, and leaves all eight Falmouth editions at exactly 0.20 -- 2.2 K is the
+# widest that does so, since Falmouth 2018 sits at 20.2 degC. It reduces the
+# 2019-against-2017 jump from 0.100 to 0.047 clo.
+#
+# The alternative considered and NOT taken was to read the table's values as
+# samples of a smooth curve through the band midpoints (PCHIP through (-5, 0.80),
+# (2.5, 0.60), (7.5, 0.40), (14.0, 0.30), (25.0, 0.20)). It cuts the jump to 0.013
+# but moves 12 of the 13 editions, including the whole Falmouth arm, and its warm
+# end is set by an arbitrary anchor at 25 degC where the table is flat. Fixing the
+# defect should not re-specify the judgements that are not defective.
+#
+# WHAT THIS IS STILL NOT. Every runner in a field still gets one clo. A real field
+# at 15 degC holds both T-shirts and long sleeves, and that spread is exactly the
+# between-runner variance that onderzoek_spreiding_2026-12-22.md found missing. A
+# DISTRIBUTION of clo is the fix this points at; a smoother mean is a partial one.
+# Both rest on a quantity nobody has counted -- what runners actually wear -- which
+# remains the cheapest unfixed item in this suite.
+#
+# DEFAULT OFF, pending a rebuild of the Boston arm and a refit, so that the
+# shipped intercepts stay consistent with the shipped code.
+KLEDING_GLAD        = False
+KLEDING_OVERGANG_K  = 2.0   # K, half-width of each smoothed boundary
+
+
+def kleding_zacht(t_air, d: float = None):
+    """The table's clothing, with its four steps smoothed over +/- d kelvin.
+
+    Returns (clo, description). Away from a boundary this is exactly
+    kleding_bij_temperatuur(); within d of one it interpolates with a C1
+    smoothstep between the two neighbouring values. The description is the one
+    belonging to the nearer side, so reports keep naming real clothing.
+    """
+    t = float(t_air)
+    d = float(KLEDING_OVERGANG_K if d is None else d)
+    grenzen = [g for g, _, _ in KLEDING_PER_TEMPERATUUR[:-1]]
+    for i, g in enumerate(grenzen):
+        if g - d <= t <= g + d:
+            lo_clo, lo_txt = KLEDING_PER_TEMPERATUUR[i][1], KLEDING_PER_TEMPERATUUR[i][2]
+            hi_clo, hi_txt = KLEDING_PER_TEMPERATUUR[i+1][1], KLEDING_PER_TEMPERATUUR[i+1][2]
+            x = (t - (g - d)) / (2.0 * d)
+            clo = lo_clo + (hi_clo - lo_clo) * (3.0 * x * x - 2.0 * x * x * x)
+            return float(clo), (lo_txt if x < 0.5 else hi_txt)
+    return kleding_bij_temperatuur(t)
+
+
 def kleding_bij_temperatuur(t_air):
     """Clothing a runner would typically wear at this air temperature (clo).
 

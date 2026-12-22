@@ -7,6 +7,50 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22e] One lookup-table step carries most of the Boston over-prediction
+
+KLEDING_PER_TEMPERATUUR steps from 0.30 to 0.20 clo at exactly 18.0 C air. Boston
+2019 averages 17.58 C and lands 0.42 C below that edge, so it is dressed in 0.30
+while 2016 (18.8) and 2017 (18.9) get 0.20.
+
+Per edition in the shipped arm, under the suite's own EHS criterion: 2015 0.40 %,
+2016 0.20 %, 2017 0.00 %, 2018 0.20 %, 2019 6.00 %. So 2019 alone supplies 88 % of
+the whole Boston arm's EHS signal, and Boston is the arm over-predicted by 56 %.
+
+Added kleding_zacht(): smooths only the four boundaries over a half-width of
+KLEDING_OVERGANG_K = 2.0 K with a C1 smoothstep, returning the table value
+unchanged away from a boundary. At that width it changes 5 of 13 editions, all
+Boston, and leaves all eight Falmouth editions at exactly 0.20 (2.2 K is the
+widest that does so). The alternative -- reading the table as samples of a smooth
+curve through the band midpoints -- cuts the jump further but moves 12 of 13
+editions and sets its warm end from an arbitrary anchor, so it was not taken.
+
+Boston 2019 re-run at the smoothed clo of 0.2654: 15.8 % above 40 C against 25.2 %,
+and an EHS rate of 3.80 % against 6.00 %. A 0.035 clo change cuts that edition by
+37 %. Holding the other four fixed -- a lower bound, since all four move upward
+under smoothing -- the arm mean falls 1.36 % to 0.92 %, a cut of 32 %, which on a
+56 % over-prediction would leave about 6 %. The real figure needs all five
+editions rebuilt and the intercepts refitted.
+
+The step is not the whole story. Even smoothed, 2019 stays an outlier at 3.80 %
+against 0.00 to 0.40 %, and the ordering is backwards: 2017 at 18.9 C gives 0.00 %
+where 2019 at 17.6 C gives 3.80 %. Warmer air, fewer cases. That is the same
+cold-end inversion measured on 2026-12-21, where the core peaked at 10 C air and
+the clothing table's steps were already found to locate the spurious maximum. The
+suite's response to clothing dominates its response to air temperature in the cool
+range, so a table that adds clothing as it cools produces more strain in colder
+weather.
+
+KLEDING_GLAD defaults to False pending the rebuild and refit.
+
+CORRECTION to my own earlier run the same day: the clothing sweep reported an EHS
+criterion of 0.00 % at clo 0.20 and 0.25. Those two figures were VOID. The script
+collapsed each trace's cardiac reserve with an inline minimum filtering only None
+and not NaN, so one non-finite step gave NaN for the whole runner, and NaN <= 0.05
+is False, printing as 0.00 % instead of failing. The arm builder's own _cormin()
+filters with np.isfinite and is correct. The >= 40 C figures from that sweep stand,
+since they use core temperature alone.
+
 ## [2026-12-22d] The set-point gain measured at 0.689, and this morning's estimate cut back
 
 Measured at Veltmeijer's conditions, 15 km, N = 300 per cell, with
