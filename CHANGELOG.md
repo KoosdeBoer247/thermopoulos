@@ -7,6 +7,52 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22j] Heat production in the cold: all of it ruled out, by one measurement
+
+Asked what else produces heat in cool conditions that the suite might miss.
+
+SHIVERING: ruled out by the control law. sig_shiv = 24.36*clds*(-err_cr), clamped
+at zero, so it needs a core BELOW set point; a running athlete's was +1.80 K at the
+10 C point. Zero throughout, post-finish included.
+
+NON-SHIVERING: it does fire, because sig_nst = 2.8*clds has NO core term at all.
+Capped at 1.80*bat + 2.43 + 5.62 W with bat = 10**(-0.10502*BMI + 2.7708). At the
+measured clds of 5.22 the cap governs: 12.4 W over Veltmeijer's BMI distribution,
+1.3 % of production, worth about 0.033 C. Small, but it adds about 0.008 C of
+between-runner spread, with the right sign for the homogeneity problem, because bat
+falls with BMI.
+
+METABOLIC COST IN THE COLD: Ito et al. measured it directly (7 men, 70 % VO2max, 5 C,
+with and without rain; doi 10.1055/s-0032-1331770, not read in full). Oxygen uptake
+really is higher in cold wet conditions -- and oesophageal temperature is LOWER. The
+extra production does not raise the core.
+
+A FLAW IN MY OWN VELTMEIJER TEST: the suite's field finished in a median 89 minutes
+against the real field's 77, so 15 % slower and 13.8 % less metabolic heat. I have
+been treating that comparison all day as the suite's one solid cool-weather anchor,
+and it compared two different fields.
+
+BUT THE MEASUREMENT MAKES IT MOOT, AND TEACHES SOMETHING BIGGER. I estimated the
+correction at 0.34 C. Measured: 0.03 C. Scaling the pace median by 13 % moved the
+median time only 89 to 82 minutes, because the suite's own thermal and
+cardiovascular pacing slowed the runners back down. THE REACTIVE LOOP ABSORBS ABOUT
+NINE TENTHS OF THE THERMAL EFFECT OF A PACE INCREASE -- which is the measurement I
+said this morning had to come before anything was built.
+
+So the entire class of answers is ruled out: any mechanism working through heat
+PRODUCTION in the cold is largely regulated away by a loop already in the model. The
+0.52 C gap cannot be filled from the production side.
+
+And the original reading stands after all: without the limit the suite matches the
+observed level (39.17 against 39.2), with it 0.36 C too cold. The spread does improve
+with the limit, 0.32 to 0.38 to 0.49 against 0.70 observed, so level and spread pull
+opposite ways.
+
+What remains is heat LOSS, where the clothing and vasoconstriction paths already are.
+
+Sixth mis-estimated magnitude today. The first five read a size off a mechanism's
+direction; this one ignored a feedback loop I had drawn myself two hours earlier.
+
 ## [2026-12-22i] El Helou in full: the pace path is calibrated, and it is too small
 
 The author supplied the PDF. Table S3 is still a separate .docx and is not in it,
