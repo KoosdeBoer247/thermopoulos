@@ -7,6 +7,45 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22d] The set-point gain measured at 0.689, and this morning's estimate cut back
+
+Measured at Veltmeijer's conditions, 15 km, N = 300 per cell, with
+JOS3_REST_CORE_C at 36.6, 37.0 and 37.4 C. A control was built in first, because
+a module-level global does not necessarily reach the worker processes (issue 25):
+step 0 of the trace gives the starting core and must equal the set point. It does,
+exactly, in all three cells.
+
+Gain 0.689 on peak core, 0.671 on finish, linear over the 0.8 C span. The spread
+WITHIN a cell barely moves (0.267, 0.251, 0.239), as it should: a uniform shift
+changes the level, not the spread.
+
+So the estimate in [2026-12-22c] is WITHDRAWN. At Sund-Levander's resting spread
+(sd 0.20 C) an individual set point lifts the suite's 0.32 to 0.348, closing about
+a quarter of the stable gap to 0.42 -- not the half to two thirds I wrote with an
+assumed gain of 1.
+
+And for the tail it does almost nothing: weighting the three cells as a normal
+distribution of set points gives 3.40 % reaching 40 C at sd 0.20 and 3.48 % at
+0.30, against 3.33 % at a fixed set point and 15 % observed.
+
+Bounding what the tail would need, by arithmetic on the suite's output rather than
+simulation: a race-specific sd of 0.384 to 0.424 C (the two values implied by
+r = 0.59 and r = 0.50) gives 7.2 % and 8.5 %; with a set-point sd of 0.20 C on top,
+9.3 %. That closes about half the distance from 3.33 % to 15 %. The remainder is
+most likely right-skew beyond a normal term. The suite's level is not the problem:
+its median peak of 39.31 sits against an observed mean finish of 39.2.
+
+So the order is the reverse of what I proposed this morning. The race-specific
+term is where the tail is, and it is the harder decision because it is not a
+population parameter at all. The set point is cheap and defensible but buys a
+quarter of the spread and none of the tail.
+
+Also closed out: the clothing-step run was stopped by the environment partway
+through, but the Boston 2019 row is complete between the run and the shipped arm
+-- clo 0.20 gives 4.6 % above 40 C, 0.25 gives 13.2 %, 0.30 (shipped) gives 25.2 %.
+One lookup-table step at 18.0 C air therefore moves that edition by a factor five,
+and it is one of the two Boston editions carrying observed cases.
+
 ## [2026-12-22c] The field's spread measured, and the gap found smaller than it looked
 
 The author asked whether the field is too homogeneous in %VO2max and sweat

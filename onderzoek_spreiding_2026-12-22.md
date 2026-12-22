@@ -125,3 +125,77 @@ that the Int J Sports Med paper contradicts itself in two places (the second
 race's baseline temperature differs between abstract and results, and Table 1's
 sex counts sum to 59 against the 58 participants reported), and one regression
 confidence interval in it does not contain its own coefficient.
+
+---
+
+## 6. Addendum, same day: the set-point gain measured, and my estimate in section 4 cut back
+
+Section 4 assumed a gain of 1 for a shifted core set point. It is now measured
+and it is **0.689**.
+
+### The measurement
+
+Veltmeijer's conditions, 15 km, N = 300 per cell, seed 42, `JOS3_REST_CORE_C` set
+to 36.6, 37.0 and 37.4 degC. A control was built in first, because a module-level
+global does not necessarily reach the worker processes -- the trap of issue 25:
+step 0 of each trace gives the starting core, which must equal the set point.
+
+| set point | starting core (control) | finish, median | peak, median | sd of peak | >= 40 degC |
+|---|---|---|---|---|---|
+| 36.6 | 36.600 | 38.872 | 39.034 | 0.267 | 2.7 % |
+| 37.0 | 37.000 | 39.133 | 39.313 | 0.251 | 3.3 % |
+| 37.4 | 37.400 | 39.409 | 39.585 | 0.239 | 4.7 % |
+
+The control passes exactly in all three cells. The gain is 0.689 on peak core and
+0.671 on finish core, and it is linear across the 0.8 degC span. The spread within
+a cell barely moves (0.267, 0.251, 0.239), which is as it should be: a uniform
+shift changes the level, not the spread. Only variance of the set point BETWEEN
+runners can widen the field.
+
+### What that does to section 4's estimate
+
+With the measured gain instead of the assumed one, and the suite at 0.32 against a
+stable target of 0.424:
+
+| sd of the set point across runners | contribution | total sd | share of the stable gap closed |
+|---|---|---|---|
+| 0.15 degC | 0.103 | 0.336 | 16 % |
+| 0.20 degC (Sund-Levander) | 0.138 | 0.348 | 27 % |
+| 0.25 degC | 0.172 | 0.363 | 42 % |
+| 0.30 degC | 0.207 | 0.381 | 59 % |
+
+So at the resting-core spread the suite already cites, an individual set point
+closes about a quarter of the stable gap, not the half to two thirds estimated in
+section 4. That estimate is withdrawn.
+
+### And for the tail it does almost nothing
+
+Weighting the three measured cells as a normal distribution of set points, the
+share reaching 40 degC goes from 3.33 % at a fixed set point to 3.40 % at an sd of
+0.20 degC and 3.48 % at 0.30 degC, against 15 % observed. The mechanism is real,
+persists, and is cheap -- but it is not what the tail is missing.
+
+### What the tail would need
+
+Adding an independent race-specific term to the suite's own output at this
+condition (arithmetic on the output, not a simulation):
+
+| race-specific sd | total sd | >= 40 degC |
+|---|---|---|
+| 0 | 0.251 | 3.33 % |
+| 0.20 | 0.321 | 3.44 % |
+| 0.30 | 0.391 | 4.87 % |
+| 0.384 (from r = 0.59) | 0.459 | 7.15 % |
+| 0.424 (from r = 0.50) | 0.493 | 8.47 % |
+
+With both mechanisms together -- a set-point sd of 0.20 degC and a race-specific
+sd of 0.424 -- the tail reaches 9.31 %, which closes about half the distance from
+3.33 % to the observed 15 %. The remainder is most likely right-skew in the real
+distribution beyond what a normal term produces, and the suite's central level is
+not the problem: its median peak of 39.31 sits right against an observed mean
+finish of 39.2.
+
+The order this implies is clear, and it is not the order I proposed this morning.
+The race-specific term is where the tail is, and it is the harder decision because
+it is not a population parameter at all; the set point is the cheap and defensible
+one but buys a quarter of the spread and none of the tail.
