@@ -7,6 +7,51 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22f] Boston rebuilt with the smoothed table and refitted; [e]'s estimate refuted
+
+All five Boston editions rebuilt with KLEDING_GLAD on, through the arm builder
+itself so the configuration matches the shipped arm, and the intercepts refitted
+against the unchanged Falmouth arm. kalibratie_armen.py was made resumable first
+(ARM_JAREN, ARM_HERBOUW, and it now starts from whatever the pickle already
+holds), because five marathon editions take nearly an hour and the environment
+stops a background process once the reply that started it ends. Also fixed a local
+'import os' inside bouw() that shadowed the module-level one and made the new code
+above it raise UnboundLocalError.
+
+Per edition, EHS under the suite's own criterion: 2015 0.40 -> 0.60 %, 2016 0.20 ->
+0.80 %, 2017 0.00 -> 0.20 %, 2018 0.20 -> 1.00 %, 2019 6.00 -> 3.80 %.
+
+THE ESTIMATE IN [2026-12-22e] IS REFUTED. I projected the arm mean falling 32 %
+by holding the other four editions fixed and called that a lower bound. It is an
+upper bound: the mean falls 1.360 to 1.280 %, a cut of 6 %. The four small editions
+rose 1.80 pp together while 2019 fell 2.20 pp.
+
+The reason is structural and I should have seen it before running: smoothing a
+boundary RAISES the clo of an edition just above it and LOWERS that of one just
+below. Four of the five Boston editions sit just above a boundary and only 2019
+sits just below, so the smoothing raised four and lowered one.
+
+Refit: ehs intercept -8.637430 -> -8.614766; Falmouth -12 % -> -10 %, Boston +56 %
+-> +44 %. The ehe intercept is unchanged at -8.218657, being fitted on Falmouth
+alone. So smoothing buys about a fifth of the Boston over-prediction; [e]'s "that
+would leave about 6 %" was wrong by a wide margin.
+
+What it does buy: Boston +56 to +44 %; 2019's share of the arm signal 88 % to 59 %,
+so the arm no longer rests on one edition; and the discontinuity itself is gone, so
+a tenth of a degree of hindcast error no longer flips an edition by 0.10 clo, which
+matters for a tool meant for future events.
+
+What remains: the residual +44 % is the cold-end inversion, not the step. Even
+smoothed, the two coldest editions got WORSE, because smoothing gives them more
+clothing and the suite's response to clothing dominates its response to air
+temperature in the cool range. That is now the largest known defect in the cool
+half of the model.
+
+KLEDING_GLAD stays off: flipping it renumbers every shipped EHS figure a fourth
+time this week for a 12-point gain on one arm, and that trade is the author's.
+
+run_all_tests.py: ALL TESTS PASSED on the runner's own summary line, 36 scripts.
+
 ## [2026-12-22e] One lookup-table step carries most of the Boston over-prediction
 
 KLEDING_PER_TEMPERATUUR steps from 0.30 to 0.20 clo at exactly 18.0 C air. Boston

@@ -85,3 +85,71 @@ whole runner, and `NaN <= 0.05` is False, which prints as 0.00 % rather than
 failing. The arm builder's own `_cormin()` filters with `np.isfinite` and is
 correct; the run above uses it. The `>= 40 degC` figures from that sweep stand,
 since they use the core temperature only: 4.6 % at clo 0.20 and 13.2 % at 0.25.
+
+---
+
+## 6. Addendum: the arm rebuilt and refitted, and my estimate in section 2 refuted
+
+All five Boston editions were rebuilt with `KLEDING_GLAD` on, through the arm
+builder itself so the configuration matches the shipped arm exactly, and the
+intercepts refitted against the unchanged Falmouth arm.
+
+| year | air | clo, table to smoothed | EHS, table to smoothed | >= 40 degC |
+|---|---|---|---|---|
+| 2015 | 6.6 | 0.40 to 0.41 | 0.40 % to **0.60 %** | 3.6 to 4.0 % |
+| 2016 | 18.8 | 0.20 to 0.22 | 0.20 % to **0.80 %** | 3.8 to 5.4 % |
+| 2017 | 18.9 | 0.20 to 0.22 | 0.00 % to **0.20 %** | 1.2 to 1.8 % |
+| 2018 | 5.7 | 0.40 to 0.45 | 0.20 % to **1.00 %** | 3.2 to 7.0 % |
+| 2019 | 17.6 | 0.30 to 0.27 | 6.00 % to **3.80 %** | 25.2 to 15.8 % |
+
+**Section 2's estimate is refuted.** I projected the arm mean falling 32 %, from
+1.36 % to 0.92 %, by holding the other four editions fixed and calling that a
+lower bound. It is not a lower bound on the improvement, it is an upper bound:
+the mean falls only to 1.280 %, a cut of 6 %. The four small editions rose by
+1.80 pp together while 2019 fell by 2.20 pp, so the net is almost nothing.
+
+The reason is structural and I should have seen it before running. Smoothing a
+boundary raises the clo of an edition sitting just ABOVE it and lowers the clo of
+one sitting just BELOW. Of the five Boston editions, four sit just above a
+boundary (2016 and 2017 above 18 degC; 2015 and 2018 above 5 degC) and only 2019
+sits just below one. So the smoothing raised four and lowered one, and the
+direction of its effect on an arm depends entirely on how the editions happen to
+fall around the edges.
+
+### The refit
+
+| | ehs intercept | Falmouth | Boston |
+|---|---|---|---|
+| table (shipped) | -8.637430 | 1.821 vs 2.071 (-12 %) | 0.577 vs 0.370 (**+56 %**) |
+| smoothed | -8.614766 | 1.862 vs 2.071 (-10 %) | 0.534 vs 0.370 (**+44 %**) |
+
+The ehe intercept is unchanged at -8.218657, since it is fitted on Falmouth alone
+and Falmouth did not move.
+
+So smoothing buys about a fifth of the Boston over-prediction, not most of it.
+Section 2's "that would leave about 6 %" was wrong by a wide margin.
+
+### What it does buy
+
+Three things, and the third may matter most.
+
+1. Boston goes from +56 % to +44 %, Falmouth from -12 % to -10 %.
+2. 2019's share of the Boston arm's EHS signal falls from 88 % to 59 %. The arm no
+   longer rests on a single edition, which is a robustness gain independent of the
+   mean.
+3. The discontinuity itself is gone. A tenth of a degree of error in a weather
+   hindcast no longer flips an edition's clothing by 0.10 clo, and the suite is
+   meant to be used on future events whose weather is uncertain by more than that.
+
+### What remains
+
+The residual +44 % is the cold-end inversion, not the step. Even smoothed, the two
+coldest editions got WORSE (2018 from 0.20 to 1.00 %, 2015 from 0.40 to 0.60 %),
+because smoothing gives them more clothing and the suite's response to clothing
+dominates its response to air temperature in the cool range. That is the same
+mechanism as section 3 and as the 2026-12-21 measurement, and it is now the
+largest known defect in the cool half of the model.
+
+`KLEDING_GLAD` stays off. Flipping it renumbers every EHS figure the suite ships
+for the fourth time this week, for a 12-point improvement on one arm, and that
+trade is the author's to make rather than mine.

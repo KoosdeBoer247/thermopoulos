@@ -2241,8 +2241,8 @@ KLEDING_PER_TEMPERATUUR = (
 #
 # DEFAULT OFF, pending a rebuild of the Boston arm and a refit, so that the
 # shipped intercepts stay consistent with the shipped code.
-KLEDING_GLAD        = False
-KLEDING_OVERGANG_K  = 2.0   # K, half-width of each smoothed boundary
+KLEDING_GLAD        = bool(os.environ.get('HESTIA_KLEDING_GLAD'))
+KLEDING_OVERGANG_K  = float(os.environ.get('HESTIA_KLEDING_OVERGANG_K', 2.0))
 
 
 def kleding_zacht(t_air, d: float = None):
@@ -2263,18 +2263,30 @@ def kleding_zacht(t_air, d: float = None):
             x = (t - (g - d)) / (2.0 * d)
             clo = lo_clo + (hi_clo - lo_clo) * (3.0 * x * x - 2.0 * x * x * x)
             return float(clo), (lo_txt if x < 0.5 else hi_txt)
-    return kleding_bij_temperatuur(t)
+    return _kleding_tabel(t)
+
+
+def _kleding_tabel(t_air):
+    """The raw stepped table lookup. Use kleding_bij_temperatuur() instead."""
+    for grens, clo, omschrijving in KLEDING_PER_TEMPERATUUR:
+        if float(t_air) < grens:
+            return clo, omschrijving
+    return KLEDING_PER_TEMPERATUUR[-1][1], KLEDING_PER_TEMPERATUUR[-1][2]
 
 
 def kleding_bij_temperatuur(t_air):
     """Clothing a runner would typically wear at this air temperature (clo).
 
     Returns (clo, description). Not an optimum: see KLEDING_PER_TEMPERATUUR.
+
+    [2026-12-22] This is the single entry point every caller uses -- the
+    calibration arm builder, both interfaces and the reports -- so the
+    KLEDING_GLAD flag is applied here rather than at each call site. With the
+    flag off (the default) this is exactly the stepped table as before.
     """
-    for grens, clo, omschrijving in KLEDING_PER_TEMPERATUUR:
-        if float(t_air) < grens:
-            return clo, omschrijving
-    return KLEDING_PER_TEMPERATUUR[-1][1], KLEDING_PER_TEMPERATUUR[-1][2]
+    if KLEDING_GLAD:
+        return kleding_zacht(t_air)
+    return _kleding_tabel(t_air)
 
 
 # How far the chosen clothing may sit from the table before the interface warns.

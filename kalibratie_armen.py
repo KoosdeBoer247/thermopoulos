@@ -88,8 +88,26 @@ def _cormin(spoor):
 def bouw(naam: str) -> dict:
     cfg = EVENEMENTEN[naam]
     uu = int(cfg['start'].split(':')[0])
+    # [2026-12-22] Hervatbaar gemaakt. Vijf marathon-edities van 500 lopers kosten
+    # samen bijna een uur, en de omgeving ruimt een achtergrondproces op zodra het
+    # antwoord waarin het startte is afgelopen. Daarom: begin bij wat er al in de
+    # pickle staat, sla een jaar dat er al in zit over, en laat ARM_JAREN een
+    # selectie maken. Zo bouwt een reeks aanroepen dezelfde arm op als een gang.
+    # ARM_HERBOUW=1 negeert wat er ligt en doet de geselecteerde jaren opnieuw.
+    _sfx = os.environ.get('ARM_SUFFIX', '')
+    _pad = '/home/claude/thermopoulos/arm_%s_2026-12-19%s.pkl' % (naam, _sfx)
     uit = {}
+    if os.path.exists(_pad) and not os.environ.get('ARM_HERBOUW'):
+        uit = pickle.load(open(_pad, 'rb'))
+        print('hervat: %d editie(s) al aanwezig in %s' % (len(uit), os.path.basename(_pad)), flush=True)
+    _sel = os.environ.get('ARM_JAREN')
+    _sel = {int(x) for x in _sel.replace(',', ' ').split()} if _sel else None
     for jaar in sorted(cfg['datums']):
+        if _sel is not None and jaar not in _sel:
+            continue
+        if jaar in uit and not os.environ.get('ARM_HERBOUW'):
+            print('%s %d: al gebouwd, overgeslagen' % (naam, jaar), flush=True)
+            continue
         datum = cfg['datums'][jaar]
         volgende = (dt.date.fromisoformat(datum) + dt.timedelta(days=1)).isoformat()
         # [2026-12-19] De ruwe fetch wordt gecached. Open-Meteo kent een dagquotum en
@@ -102,7 +120,7 @@ def bouw(naam: str) -> dict:
         # terwijl dit script er maar dertien nodig heeft. Wie de cache vult met
         # weercache_vullen.py op een eigen verbinding, maakt de bouw onafhankelijk van
         # dat quotum; zonder cache haalt hij hem alsnog zelf op.
-        import os, json as _json
+        import json as _json
         _csv = os.path.join('weercache', '%s_%s.csv' % (naam, jaar))
         _mta = os.path.join('weercache', '%s_%s.json' % (naam, jaar))
         if os.path.exists(_csv) and os.path.exists(_mta):
