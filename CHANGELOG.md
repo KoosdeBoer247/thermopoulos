@@ -7,6 +7,48 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22k] Cold-skin limit swept: no value meets both targets, and the tail never moves
+
+Swept HESTIA_COLD_SKIN_LIMIT_K at Veltmeijer's conditions (15 km, 10.5 C, 87 % RH,
+clo 0.30, N = 300, seed 42) over off, 0.5, 1, 1.5, 2, 3 and 5 K.
+
+Median finish core: 39.133 off, then 38.517 / 38.578 / 38.634 / 38.677 / 38.735 /
+38.883. SD: 0.328 off, then 0.501 / 0.489 / 0.473 / 0.449 / 0.389 / 0.316.
+
+Not a straight line, as the author expected. The level drops 0.62 C at the tightest
+clamp and recovers only slowly: at 5 K, a very loose bound, it is still 0.25 C below
+the unlimited value, because err_sk reaches about -12 K at the hands, so even a loose
+clamp bites at the extremities. The spread moves monotonically the other way.
+
+NO VALUE MEETS BOTH. Level: nothing reaches 39.2; the closest is the limit OFF at
+39.133, and every limit undershoots by 0.25 to 0.68 C. Stable spread (0.42 to 0.46,
+from the between-race correlation, NOT the total 0.70): reached at about 2 K, where
+the SD is 0.449. They pull opposite ways over the whole range with no crossing.
+
+AND THE COLUMN THAT SETTLES IT: the share reaching 40 C is 3.0 % IN EVERY CELL, to
+three figures, across a seven-fold range of the limit and 0.62 C of median core. The
+same nine runners of 300 reach 40 C whether the clamp is off or tightest. The limit
+does not touch the tail at all -- the quantity the suite exists to predict. That
+matches the arm result of 2026-12-21 (Boston +56 % to +55 %, intercept 0.002), which
+I recorded then as "the limit reaches only the editions that produce no cases",
+without seeing it holds runner by runner. The clamp acts on cold skin; the runners
+who reach 40 C are the ones working hardest, whose skin stays warm.
+
+Also: with the limit on, median finish core and median PEAK core are identical to
+three decimals in every cell; off they differ (39.133 against 39.247). The limit
+moves the peak from after the finish to the finish.
+
+So COLD_SKIN_LIMIT_K stays off, for a stronger reason than before: switching it on
+would renumber nothing. It buys the right stable spread at 2 K, costs 0.46 C of
+level, and changes no endpoint.
+
+The cool-end problem needs a mechanism reaching the runners who get HOT. Nothing
+measured today does: pace 0.03 C after the reactive loop, non-shivering 0.033 C,
+warm-up zero, this limit zero at the tail. Clothing is the only path so far that
+moves an endpoint, and it moves it a lot.
+
+Figure: koudelimiet_sweep.png.
+
 ## [2026-12-22j] Heat production in the cold: all of it ruled out, by one measurement
 
 Asked what else produces heat in cool conditions that the suite might miss.
