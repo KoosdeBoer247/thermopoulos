@@ -7,6 +7,50 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22m] Clothing at the tail: a U-curve, with the table sitting at its bottom
+
+Swept clothing by hand at Veltmeijer's conditions (15 km, 10.5 C, 87 % RH, N = 300,
+seed 42, cold-skin limit off), 0.15 to 0.50 clo.
+
+Median finish core: 39.771 / 39.530 / 39.303 / 39.133 / 38.977 / 39.425.
+Share reaching 40 C: 41.7 / 7.3 / 1.0 / 3.3 / 13.0 / 35.3 %.
+EHS criterion: 0 until 0.40 (0.33 %) and 0.50 (2.33 %).
+
+BOTH CURVES ARE U-SHAPED. Median bottoms near 0.40 clo, tail near 0.25. The as-worn
+table assigns 0.30 here, within 0.05 to 0.10 of both minima, so the suite is
+configured at very nearly the clothing value that minimises the strain it predicts.
+
+The upper branch matches the literature: overdressing in temperate air is a
+deliberate heat-acclimation technique, and the 2025 trial
+(10.1152/japplphysiol.00624.2025) is the direct comparison -- overdressing gave a
+significantly higher peak core than normal clothing at 20 C. It is also the only
+part of the range where the EHS criterion fires at all. The lower branch is the
+cold-end inversion, and it is severe.
+
+I WAS WRONG TO CALL THE FIRST RESULT ABSURD, AND WRONG ABOUT WHAT WAS ABSURD. A high
+tail at this condition is observed -- Veltmeijer measured 15 %. What is suspect is
+the DIRECTION on the lower branch, not the height.
+
+AND THE FINDING IS NEITHER BRANCH BUT THE SENSITIVITY. The observation is matched on
+BOTH: about 0.17 clo on the lower branch and about 0.42 on the upper give 15 %
+reaching 40 C. Two clothing assumptions a quarter of a clo apart reproduce the same
+field measurement through opposite mechanisms, so the observation cannot pick the
+branch. And the endpoint moves by a factor of forty over a 0.15 clo range, on a table
+resting on nobody's count of what runners wear. That makes the field count (issue 20)
+the only measurement that can break the tie, not merely the cheapest one.
+
+Smaller: the SD is flat at 0.30 to 0.33 up to 0.30 clo, then 0.628 and 0.970 -- the
+inversion raises everybody together while insulation separates them, and the observed
+stable spread of 0.42 to 0.46 is reached between 0.30 and 0.40, a third place the data
+point to. And the hot group is the harder workers at every clo except 0.20, so the
+explanation I gave after the cold-skin sweep holds broadly but is not a rule.
+
+Also corrected in the document: I first wrote a DOI for the Ely paper that I had
+composed rather than looked up, and it resolves to nothing. The correct one is
+10.1249/MSS.0000000000001550.
+
+Figure: kledingsweep_staart.png.
+
 ## [2026-12-22l] CORRECTION to [k]: the limit does reach the tail, weakly
 
 The author said 3.0 % in every cell looked suspicious for an engineer. Checking the
