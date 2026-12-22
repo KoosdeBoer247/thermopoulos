@@ -7,6 +7,44 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22h] A calibration point for the pace path, and the repair order overturned
+
+Searched for the published anchor for the missing anticipatory-pace path. It
+exists and is strong: El Helou et al., six marathons 2001-2010, 1,791,972 finisher
+performances over 60 races (doi 10.1371/journal.pone.0037407, read in full apart
+from Table S3). Air temperature averaged over the FIRST FOUR HOURS AFTER THE START,
+the same windowing kalibratie_armen.py uses, and a range of 1.7 to 25.2 C that
+covers the cool end the WBGT studies miss. Quadratic speed against air temperature
+per performance level; optima from 3.8 to 9.9 C.
+
+Ely 2007 quantifies the warm side (7 marathons, 140 race-years; top men 1.7, 2.5,
+3.3, 4.5 % off the course record across WBGT quartiles) and gives the ordering that
+matters here: slower runners are penalised MORE, so a recreational field takes the
+100th/300th figures, not the leaders'. Ely 2008 gives the mechanism and so the
+code location: the penalty comes from running slower start to finish, not from
+decelerating harder late, so the weather belongs in the CHOSEN pace
+(sample_recreational_pace_min_per_km), not in the Riegel exponent.
+
+THIS OVERTURNS THE ORDER I GAVE IN [2026-12-22, the DAG note]. El Helou's
+performance optimum of 3.8 to 9.9 C air sits exactly where the suite puts its
+spurious core maximum (39.20 C at 10 C air), and that is not a numerical
+coincidence: peak performance is peak metabolic heat production. So a real core
+elevation near 4 to 10 C is expected, through the pace path.
+
+That makes a trap. At Veltmeijer's 10.5 C the suite currently matches the field
+(39.08 median against 39.2 observed). Adding the pace path with the inversion still
+in would push that point up and break the one cool-weather agreement the suite has;
+removing the inversion alone pushes it down to 38.68, already measured. The two
+changes are therefore JOINTLY CONSTRAINED, not sequential, with the Veltmeijer
+point as the anchor held while both move.
+
+Named before it is created: if the pace path's size is chosen to hold Veltmeijer it
+becomes a fitted parameter on the same ridge issue 20 records for clo and W_T2.
+Calibrate it from El Helou and Ely independently, then CHECK Veltmeijer.
+
+Could not reach, and both carry the per-level magnitudes: El Helou's Table S3 (a
+supplementary .docx) and Ely 2007's per-place table (no PMC copy, paywalled).
+
 ## [2026-12-22g] SHIPPED: smoothed clothing table on by default, third renumbering
 
 At the author's decision, KLEDING_GLAD now defaults to True and the refitted
