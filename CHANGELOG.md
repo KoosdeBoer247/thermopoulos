@@ -7,6 +7,62 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22c] The field's spread measured, and the gap found smaller than it looked
+
+The author asked whether the field is too homogeneous in %VO2max and sweat
+capacity. Measured in a 15 km field of 3000: VO2max CV 15.8 %, sweat factor
+18.9 %, pace 16.7 %, but %VO2max only 8.4 % -- narrow by construction, since it is
+derived as vo2_at_event_pace / vo2max plus 0.04 of economy noise, so a fitter
+runner runs faster and partly cancels his own advantage (VO2max against pace
+r = -0.86). One sd of %VO2max is worth 0.21 C of peak core.
+
+The field is not globally too narrow. Over the thirteen calibration editions the
+suite's own spread in peak core runs from 0.25 C at WBGT 5.9 to 0.67 C at WBGT
+26.3, matching the field studies at the warm end. I first read the rise across
+both arms (r = 0.69) as a weather effect; it confounds weather with event, since
+Falmouth is 11.26 km and Boston 42.195. Within Boston alone the rise is 0.25 to
+0.38 over WBGT 5.9 to 18.7: real, but far weaker.
+
+The decisive paper is the companion to the one the author pointed at: the same
+runners over TWO editions of the same 15 km race (doi 10.1055/s-0034-1398676,
+read in full). Finish 39.4 +/- 0.6 C in both, so an sd of 0.6 at this condition
+is reproducible. And the variables that fail to explain it are the suite's own:
+age, BMI and pre-race fluid intake were all non-significant in the multivariate
+model, the warm-up rise only univariate, and the first race's own finish
+temperature the strongest predictor.
+
+That last point reframes the whole thing. Finish temperature correlated r = 0.50
+between races (0.59 among speed-matched runners). With finish = stable + race
+noise, sd(stable) = sqrt(r) x sd(total) = 0.42 to 0.46 C, and the race noise is
+the same size. The suite is deterministic given a runner's parameters and has no
+race noise, so its 0.32 belongs against 0.42 to 0.46, NOT against 0.60. The
+missing stable spread is 0.28 to 0.33 C, not 0.51. The field is a quarter to a
+third too homogeneous in its stable part, not half.
+
+An individual core set point is the authors' own first guess and the one
+mechanism that would persist -- the note at JOS3_REST_CORE_SHIFT records that
+shifting the nodes alone is steered back while moving the set points holds. At
+Sund-Levander's resting spread (sd near 0.2 C) and a gain of 1 it would lift 0.32
+to 0.38 against a target of 0.42 to 0.46. The gain is ASSUMED, not measured;
+measuring dT_peak/dT_setpoint is a small run and must come first.
+
+The tail is a separate matter and cuts the other way. The race-specific half, an
+sd of about 0.4 C, produces real cases every year that a deterministic suite
+cannot generate from population parameters at all. So even a perfect
+between-runner model will under-count the tail at this condition, and closing
+that needs a within-runner stochastic term, not a wider population. That is the
+author's decision: it would widen every prediction interval.
+
+Also found, and still being measured: the as-worn clothing table steps from clo
+0.30 to 0.20 at exactly 18.0 C air. Boston 2019 (17.58 C) lands just below and
+gets 0.30 while 2016 (18.8) and 2017 (18.9) get 0.20. In the shipped arm that
+edition carries sd 0.865 and 25.2 % above 40 C against 0.333 and 1.2 % for its
+neighbour 1.3 C warmer. Re-run at clo 0.20 it gives 4.6 % above 40 C and 0.00 %
+on the EHS criterion. A 1.3 C difference in air temperature therefore moves this
+edition's outcome by a factor five, through one lookup-table step, and 2019 is
+one of the two Boston editions that carry observed cases. This is a candidate for
+the Boston +56 % over-prediction. The remaining cells are still running.
+
 ## [2026-12-22b] The warm-up built, measured and found inert
 
 Built as a population parameter: WARMUP_CORE_RISE, warmup_rise(), apply_warmup()
