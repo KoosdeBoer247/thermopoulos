@@ -7,6 +7,49 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22n] The clothing paradox decomposed: one term, and it is not credible
+
+The author was not convinced the suite misrepresents reality and asked for the
+decomposition before any compensation. Done open-loop: JOS-3 driven directly at
+10.6 MET, 10.5 C, 87 % RH, 90 min, so the pacing feedback is out of the way.
+
+At clo 0.15 against 0.30: production equal (867 against 863 W), dry loss 404.8
+against 394.9 (so the thinner clothing gains only 9.9 W), evaporative loss 361.0
+against 389.1 (it LOSES 28.1 W). Total skin loss 765.8 against 784.0 W: the thinner
+clothing sheds LESS heat, and the core is 39.23 against 38.53 C.
+
+Evaporation is not blocked by the clothing -- e_max is 651 W against an actual 361.
+The body is not making the sweat, because the skin is 4.2 C colder and the skin
+blood flow is a third: 45.1 against 143.7 L/h. The structural cause is the
+multiplicative skin gate 2**(err_sk/6) in bf_skin, which sits OUTSIDE the fraction
+carrying the core drive and so cannot be overridden by it.
+
+WIND DOES NOT REMOVE IT. Checked at 1.5, 2.8, 4, 6 and 9 m/s: the paradox shrinks
+from +0.81 to about +0.25 C but persists at every speed, because the thin clothing's
+extra dry loss (+59 W at 9 m/s) is almost exactly cancelled by its lost evaporation
+(-59 W).
+
+AND THE TERM IS NOT CREDIBLE, BY A MEASURABLE NUMBER. At clo 0.15 and 9 m/s the
+suite computes a skin blood flow of 18.1 L/h = 0.30 L/min with the core at 39.2 C --
+4.5 % of its own cardiac output. Published benchmarks: about 250 to 300 mL/min
+resting in thermoneutral conditions, as low as 100 mL/min in cold, and 6 to 8 L/min
+in hyperthermia, up to 60 % of cardiac output (Charkoudian 2003, doi 10.4065/78.5.603,
+verified; plus a 2023 review, DOI unchecked, for the cold floor). Exercise shifts the
+vasodilation threshold higher and alters the slope, but does not abolish it.
+
+So the suite puts a runner at 39.2 C core at the skin blood flow of a person resting
+in comfort -- not even at the cold-exposure floor, which would at least be a
+defensible reading. The paradox follows exactly from the balance and is no numerical
+quirk, but it rests on a cutaneous shutdown the measured physiology does not support.
+
+This licenses the SPECIFIC repair: bf_skin's skin gate needs a floor tied to the core
+error, so it cannot hold the skin shut against a large core drive. That acts at every
+condition, which is what the author's compensation idea needs in order to transfer.
+It does not license output compensation fitted to a curve measured at one condition
+whose sign flips between 10.5 and 17.6 C. And it does not settle how much of the
+cool-end error the repair removes: that has to be measured, which is the error I made
+six times today.
+
 ## [2026-12-22m] Clothing at the tail: a U-curve, with the table sitting at its bottom
 
 Swept clothing by hand at Veltmeijer's conditions (15 km, 10.5 C, 87 % RH, N = 300,
