@@ -97,3 +97,86 @@ independent anchor, and section 3 says what happens then.
 Read in full: El Helou 2012, apart from Table S3. Abstract only, and marked at
 each citation: Ely 2007, Ely 2008, Montain 2007. All four DOIs resolve, none is
 retracted and none carries a correction or expression of concern.
+
+---
+
+## 5. Addendum: the paper arrived, and the pace path turns out to be too small
+
+The author supplied the full PDF. Table S3 is still a separate .docx and is not in
+it, but the main text carries more than the article page did, and it changes the
+answer.
+
+### Table S3 may not be needed, because El Helou contradicts Ely
+
+The paper's Discussion states plainly that the ability dependence other studies
+reported is **not supported** once the full range of finishers is analysed, and
+that at a population level temperature causes its full effect whatever the
+initial capacity. Table 2 backs that: the Spearman correlations with temperature
+are 0.31, 0.30 and 0.35 for women's P1, median and Q1, and 0.48, 0.40 and 0.44
+for men's -- similar across levels within each gender.
+
+That is a direct disagreement with Ely 2007, which found slower runners penalised
+more. El Helou has the stronger design for this question: the whole field rather
+than the 25th, 100th and 300th places. If level-independence holds, the pace
+offset is a single uniform shift and Table S3 stops being a blocker.
+
+A second check supports it. The curvature of the speed-temperature parabola can
+be derived two independent ways: from the paper's own statement that 1 degC above
+the women's P1 optimum costs 0.03 % of speed, and from reading men's Q1 off
+Figure 3B. They give 1.134e-3 and 1.136e-3 m/s per degC squared. The first is the
+paper's number; the second is my eye-read of a reproduced figure and is not a
+measurement. Their agreement is a consistency check, not a confirmation.
+
+### The published withdrawal curve, exactly as printed
+
+`%withdrawals = -0.59*t + 0.02*t^2 + 5.75` (r2 = 0.36, p < 0.0001). Its minimum is
+at **14.75 degC with 1.40 % withdrawals**, and it gives 4.65 % at 2 degC against
+3.50 % at 25 degC -- so in this dataset the cold arm is the steeper one. That
+matches Roberts' hypothermia arm and is a usable curve in its own right.
+
+Note that the withdrawal optimum (14.75 degC) is well warmer than the speed optima
+(3.8 to 9.9 degC). Runners go fastest around 4 to 10 degC but drop out least around
+15.
+
+### And the decisive number: the pace path is too small to substitute
+
+The DAG note argued that the pace path and the inversion are substitutes for the
+same symptom, so that adding the first would make removing the second safe. The
+calibrated magnitude refutes that.
+
+At Veltmeijer's 10.5 degC the field runs about 5.0 % faster than at 20.2 degC, the
+coolest Falmouth edition the arms rest on. Converting at the suite's own measured
+sensitivity -- one sd of %VO2max, 8.4 %, is worth 0.21 degC of peak core -- that is
+about **0.125 degC of extra core**. The cold-skin limit removes **0.52 degC** at that
+same condition. **The pace path covers about a quarter of it.** Across the whole
+cool range, 2 to 18 degC, the pace spread is 3.4 %, worth about 0.085 degC.
+
+That conversion is itself an estimate: it assumes MET scales linearly with speed
+and borrows a core sensitivity measured at another condition. But the uncertainty
+in it does not close a factor of four.
+
+For scale, measured this week: 0.035 clo moved Boston 2019's EHS rate by 37 %; a
+set-point spread of 0.2 degC at the measured gain of 0.689 buys 0.138 degC; a
+warm-up of 0.76 degC buys 0.000.
+
+### What this means, and a pattern I should state plainly
+
+Removing the inversion leaves a real hole that the pace path cannot fill. So one
+of three things is true, and they are distinguishable: the cold-skin limit damps
+too hard and a gentler bound is right; or something else that supplies
+cool-weather heat is missing as well; or the Veltmeijer comparison has a flaw not
+yet found. Section 2 of this document, which set the repair order on the
+assumption of substitution, is withdrawn.
+
+This is the fifth time today that a measurement has cut back a magnitude I
+inferred from a mechanism's direction -- after the 0.65 degC cold bias, the warm-up,
+the set-point gain and the 32 % clothing projection. The mechanism was right each
+time and the size was wrong each time. I should stop proposing sizes before
+measuring them, including in a causal diagram, where a correct arrow invites the
+assumption that it is a strong one.
+
+## Sources
+
+Read in full: El Helou 2012, from the PDF the author supplied, apart from
+Table S3 which the PDF does not contain. Abstract only, and marked at each
+citation: Ely 2007, Ely 2008, Montain 2007.

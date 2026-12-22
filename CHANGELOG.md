@@ -7,6 +7,45 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22i] El Helou in full: the pace path is calibrated, and it is too small
+
+The author supplied the PDF. Table S3 is still a separate .docx and is not in it,
+but the main text changes two things.
+
+TABLE S3 MAY NOT BE NEEDED. The Discussion states that the ability dependence other
+studies reported is NOT supported once the full range of finishers is analysed, and
+that temperature causes its full effect whatever the initial capacity; Table 2's
+correlations are similar across levels (women 0.31/0.30/0.35, men 0.48/0.40/0.44).
+That contradicts Ely 2007 directly, and El Helou has the stronger design for this
+question. If level-independence holds, the offset is one uniform shift.
+
+Supporting that: the parabola's curvature derived two independent ways -- from the
+paper's stated 0.03 % per C at the women's P1 optimum, and from reading men's Q1 off
+Figure 3B -- gives 1.134e-3 and 1.136e-3 m/s per C^2. The second is my eye-read of a
+reproduced figure, not a measurement; the agreement is a consistency check.
+
+THE WITHDRAWAL CURVE, exactly as printed: %withdrawals = -0.59t + 0.02t^2 + 5.75
+(r2 = 0.36). Minimum at 14.75 C with 1.40 %; 4.65 % at 2 C against 3.50 % at 25 C, so
+here the cold arm is steeper. The withdrawal optimum is well warmer than the speed
+optima of 3.8 to 9.9 C.
+
+AND THE DECISIVE NUMBER. At 10.5 C the field runs about 5.0 % faster than at 20.2 C.
+Converted at the suite's own measured sensitivity (one sd of %VO2max, 8.4 %, is worth
+0.21 C of peak core), that is about 0.125 C. The cold-skin limit removes 0.52 C at the
+same condition, so THE PACE PATH COVERS ABOUT A QUARTER OF IT. Over 2 to 18 C the pace
+spread is 3.4 %, worth about 0.085 C. The conversion is an estimate, but its
+uncertainty does not close a factor of four.
+
+So the substitution argument in [2026-12-22h] and in the DAG note is WITHDRAWN.
+Removing the inversion leaves a hole the pace path cannot fill. Three distinguishable
+possibilities remain: the cold-skin limit damps too hard; something else supplying
+cool-weather heat is also missing; or the Veltmeijer comparison has an unfound flaw.
+
+Fifth time today that a measurement cut back a magnitude I inferred from a
+mechanism's direction, after the 0.65 C cold bias, the warm-up, the set-point gain
+and the 32 % clothing projection. The mechanism was right each time and the size
+wrong each time.
+
 ## [2026-12-22h] A calibration point for the pace path, and the repair order overturned
 
 Searched for the published anchor for the missing anticipatory-pace path. It
