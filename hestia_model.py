@@ -935,6 +935,95 @@ def maak_jos3(**kwargs) -> JOS3:
     return model
 
 
+# --- Warm-up: the core temperature a runner brings to the start line ---------
+# [2026-12-22] Veltmeijer et al. measured 227 runners over 15 km at WBGT 11 and
+# found the core RISE during the warm-up to be the strongest predictor of
+# finishing above 40 degC -- stronger than BMI, age or fluid intake
+# (doi 10.1016/j.jsams.2014.04.007, read in full). Their resting baseline did NOT
+# differ between the runners who became hyperthermic and the rest (37.6 +/- 0.4
+# against 37.4 +/- 0.4, p = 0.26); the core at the gun did (38.0 +/- 0.5 against
+# 37.5 +/- 0.3, p < 0.001). So what matters is not who starts warm but who
+# ARRIVES warm, and the suite has until now started every runner from rest.
+#
+# WHAT IS FITTED AND WHAT IS NOT. The paper constrains the marginal distribution
+# of the warm-up rise in exactly two places: the whole-field mean rise is 0.2 degC
+# (37.6 to 37.8), and the share of the field above a 0.4 degC rise is 0.247. That
+# second figure is DERIVED, not reported: the authors give hyperthermia in 33.3 %
+# of runners above that cut against 9 % at or below, and 15 % over the whole
+# field, so 15 = 33.3p + 9(1 - p) gives p = 0.247. The two parameters below are
+# solved against those two numbers and nothing else.
+#
+# The paper's other figures -- a rise of 0.5 degC in the hyperthermic runners
+# against 0.1 degC in the rest -- belong to a DIFFERENT partition, by outcome
+# rather than by warm-up. They are therefore not inputs here. They are the
+# independent check: a suite fed the marginal distribution below should
+# reproduce that conditional split by itself, through the physiology.
+#
+# A KNOWN TENSION. The solution puts the rise among those who warm up at
+# 0.76 degC, above the 0.5 degC the paper reports for its hyperthermic group.
+# The two reported quantities are thus not fully consistent with each other
+# under any two-parameter form, and no single-mode distribution fits them at all
+# (a gamma with mean 0.2 reaches at most 0.157 above 0.4 degC, against the 0.247
+# required). That the data demand a bimodal form is itself informative: warming
+# up is close to a behavioural yes or no rather than a graded quantity.
+#
+# WHY THIS IS NOT A SET-POINT SHIFT. _shift_rest_core() below moves the deep
+# nodes AND the core set points together, which models a person whose regulated
+# resting core differs. A warm-up is the opposite: it leaves the set point where
+# it is and lifts the body above it, so the runner starts with a positive core
+# error signal and therefore sweats and dilates earlier. Shifting both would
+# raise the number without the physiology. Hence a separate function.
+#
+# DEFAULT OFF. Switching it on changes every endpoint figure the suite ships,
+# because it widens the tail the intercepts were fitted against, so it needs both
+# calibration arms rebuilt and the intercepts refitted in the same step. Until
+# that is done the default stays False, so that the shipped intercepts and the
+# shipped code stay consistent with each other.
+WARMUP_CORE_RISE     = False
+WARMUP_SHARE         = 0.262   # share of the field that warms up (solved)
+WARMUP_RISE_C        = 0.764   # degC, their core rise (solved)
+WARMUP_RISE_SD_C     = 0.229   # degC (held at 0.30 * the rise, not fitted)
+WARMUP_NONE_C        = 0.02    # degC, those who do not warm up
+WARMUP_NONE_SD_C     = 0.05    # degC
+WARMUP_RISE_MAX_C    = 1.5     # degC -- above this a pill reading is an artefact
+
+
+def warmup_rise(rng) -> float:
+    """One runner's core rise during the warm-up, in degC.
+
+    A two-component mixture, clipped to [0, WARMUP_RISE_MAX_C]. The clip at zero
+    pulls the realised mean to 0.224 degC against the nominal 0.200; the realised
+    share above 0.4 degC is 0.248 against the 0.247 required. Those are the
+    numbers this draws, measured over 400 000 samples, not the targets.
+    """
+    if rng.random() < WARMUP_SHARE:
+        x = rng.gauss(WARMUP_RISE_C, WARMUP_RISE_SD_C)
+    else:
+        x = rng.gauss(WARMUP_NONE_C, WARMUP_NONE_SD_C)
+    return float(min(WARMUP_RISE_MAX_C, max(0.0, x)))
+
+
+def apply_warmup(model, rise_c: float) -> float:
+    """Lift the deep nodes by rise_c WITHOUT moving the core set points.
+
+    The set points stay put on purpose: see the note above. The shift is applied
+    uniformly over the deep nodes, muscle included. A real warm-up heats muscle
+    more than the gut, but Veltmeijer measured core alone, so any muscle-to-core
+    ratio here would be fitted rather than observed; a uniform shift understates
+    the muscle's share rather than inventing one.
+    """
+    from pythermalcomfort.jos3_functions.matrix import INDEX as _IDX
+    d = float(rise_c)
+    if not (d > 0.0):
+        return 0.0
+    deep = [i for k in ("artery", "vein", "core", "muscle", "fat")
+            for i in np.atleast_1d(_IDX[k])]
+    tb = model._t_body.copy()
+    tb[deep] += d
+    model._t_body = tb
+    return d
+
+
 def _shift_rest_core(model, target_c: float) -> float:
     """Move the deep nodes and the core set points so that the pelvis core
     at rest equals target_c. Returns the applied shift (degC)."""
@@ -1042,6 +1131,11 @@ class AdultParticipantProfile:
     # the single-runner module hestia_loper.py.
     hr_max_known:      float = 0.0
     hr_rest_known:     float = 0.0
+    # [2026-12-22] Core rise during the warm-up, degC (0.0 = started from rest,
+    # which is every participant built before this date and every caller that
+    # does not go through generate_base_population()). Sampled there only when
+    # WARMUP_CORE_RISE is on; see the warm-up block above warmup_rise().
+    warmup_rise_c:     float = 0.0
 
 
 # =============================================================================
@@ -3192,6 +3286,7 @@ def generate_base_population(
             sweat_factor     = sweat_factor,
             thirst_threshold = thirst_threshold,
             kp_pacing        = kp_pacing,        # [rev14-A] individual pacing gain
+            warmup_rise_c    = (warmup_rise(random) if WARMUP_CORE_RISE else 0.0),
             nsaid_gebruik    = nsaid_gebruik,    # [rev14-A] NSAID flag
             wind_angle_rad   = wind_angle_rad,   # [2026-07] individual relative wind angle
             # [2026-09] Only individually meaningful when sample_pace=True;
@@ -4833,6 +4928,12 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
     jos3_leeftijd.set_person(vo2max, runner_age, gender, acclimatization_factor)
     jos3_model     = maak_jos3(height=height, weight=weight, age=runner_age,
                           fat=fat_percentage, sex=gender)
+    # [2026-12-22] The core this runner brings to the start line. Lifts the deep
+    # nodes only, leaving the set points alone, so the runner starts with a
+    # positive core error signal. See the warm-up block above apply_warmup().
+    _warmup_c = float(getattr(participant_params, 'warmup_rise_c', 0.0) or 0.0)
+    if _warmup_c > 0.0:
+        apply_warmup(jos3_model, _warmup_c)
     # [2026-10-19] removed the no-op 'jos3_model.t_core[:] = 37.0' (see FOUNDATION REPAIR)
 
     time_steps_minutes = [(times[i+1] - times[i]).total_seconds() / 60.0

@@ -7,6 +7,46 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-22b] The warm-up built, measured and found inert
+
+Built as a population parameter: WARMUP_CORE_RISE, warmup_rise(), apply_warmup()
+and a warmup_rise_c field on the participant record, defaulting to 0.0 so that
+existing pickles and the three construction sites outside
+generate_base_population() keep working. The offset lifts the deep nodes and
+leaves the core set points alone, which is what separates a warm-up from a
+different resting core.
+
+It changes nothing. Of 400 runners at Veltmeijer's conditions, the 97 who drew a
+rise above 0.4 C, averaging 0.76 C, finish 0.004 C LOWER and peak 0.000 C apart;
+the field's sd of finish core and its share reaching 40 C are identical to three
+figures. Within that group the correlation between the size of the rise and the
+change in peak core is r = -0.02, and the largest change anywhere is +0.065 C.
+
+Traced: a 0.760 C head start falls to 0.456, 0.199 and 0.003 over the first
+three 10-minute steps -- gone within 30 to 40 minutes of a 93-minute race,
+decaying with the core time constant of about 17 minutes measured yesterday. The
+error signal the head start creates is what spends it.
+
+The comment at JOS3_REST_CORE_SHIFT has said since 2026-10-23 that shifting only
+the initial state does not hold. It was read before this run and the run was made
+anyway, which was right, but it predicted the outcome.
+
+And the suite is probably correct here. The plateau measurement of 2026-12-18
+found the core settling at the same level across 16 C of air at a given
+%VO2max, which is Nielsen and Saltin. A model whose plateau is set by relative
+workload cannot also carry a starting offset to the finish.
+
+So this morning's reading is WITHDRAWN: the missing warm-up does not account for
+most of the gap between 2.8 % and 15 % reaching 40 C. It accounts for none of it.
+Veltmeijer's warm-up rise is a marker rather than stored heat -- their own data
+shows no difference in race speed or finish time between the hyperthermic runners
+and the rest -- and the tail gap stands unexplained, with too little individual
+variation in the simulated field as the first candidate. That is a question about
+the population, not the thermal model.
+
+No refit: no shipped figure moved. The flag stays off, a tested and rejected
+mechanism with its measurement recorded, as COLD_SKIN_LIMIT_K is.
+
 ## [2026-12-22] Veltmeijer's cool race checked against the suite, and a claim withdrawn
 
 The author pointed to the Veltmeijer study for what it says about initial conditions.

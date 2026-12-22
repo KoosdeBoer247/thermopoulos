@@ -108,3 +108,95 @@ mean radiant temperature costs nothing but a rerun of an existing regression.
 Read in full: Veltmeijer 2015 (author manuscript). Abstract only, and marked at the
 citation: Havenith 2024, Bandiera 2026. Index values computed here with the Stull 2011
 wet-bulb approximation.
+
+---
+
+## 4. Addendum, same day: the warm-up implemented, measured, and found inert
+
+Section 2 above proposed a distribution of pre-race core offsets as "a concrete
+and cheap improvement". It is now built (`WARMUP_CORE_RISE`, `warmup_rise()`,
+`apply_warmup()`, and a `warmup_rise_c` field on the participant record) and
+measured. **It changes nothing, and the claim in section 2 is withdrawn.**
+
+### What was built
+
+The offset lifts the deep nodes and leaves the core set points alone, so the
+runner starts above set point with a positive core error signal. That
+distinction is the whole point: `_shift_rest_core()`, which the suite already
+had, moves the nodes and the set points together and therefore models a
+different resting core rather than a warm-up.
+
+The distribution is solved against the only two quantities the paper constrains
+-- a whole-field mean rise of 0.2 degC and a share above 0.4 degC of 0.247 (itself
+derived from 15 = 33.3p + 9(1 - p)) -- and no single-mode family fits them: a
+gamma with mean 0.2 reaches at most 0.157 above 0.4 degC. The data demand a
+bimodal form, which is itself informative, since warming up is close to a
+behavioural yes or no. The solution puts 26.2 % of the field at a rise of
+0.76 +/- 0.23 degC and the rest at essentially zero.
+
+### The measurement
+
+Same conditions as section 1, N = 400, seed 42, both arms identical apart from
+the flag. Of 400 runners, 97 drew a rise above 0.4 degC, averaging 0.76 degC:
+
+| | without warm-up | with |
+|---|---|---|
+| finish core, the 97 who warmed up | 39.136 | 39.132 (**-0.004**) |
+| peak core, same 97 | 39.330 | 39.331 (**+0.000**) |
+| share of those 97 reaching 40 degC | 3.1 % | 3.1 % |
+| whole field, sd of finish core | 0.320 | 0.320 |
+| whole field, share reaching 40 degC | 3.00 % | 3.00 % |
+
+Within the group that warmed up, the correlation between the size of the rise
+and the change in peak core is r = -0.02. The largest change anywhere in the
+field is +0.065 degC.
+
+### Why, and why that is probably correct
+
+Traced at 10-minute resolution, a 0.760 degC head start is down to 0.456 by the
+first step, 0.199 by the second and 0.003 by the fourth: halved inside about
+20 minutes and gone within 30 to 40 minutes of a 93-minute race. The core error
+signal the head start creates is exactly what dissipates it, since
+`sig_sweat = 371.2 * err_cr + ...` and `sig_dilat = 100.5 * err_cr + ...`, so
+0.76 degC of error buys 282 extra units of sweat drive and 76 of dilation drive
+until it is spent. The decay matches the core time constant of roughly 17
+minutes measured on 2026-12-21.
+
+The code comment at JOS3_REST_CORE_SHIFT had recorded this for the resting-core
+case since 2026-10-23: shifting only the initial state does not hold, because
+the regulator steers back. It was read before this run and the run was made
+anyway, which was the right order -- but the outcome is the one that comment
+predicts.
+
+More importantly, this is what the suite SHOULD do. The plateau measurement of
+2026-12-18 found the core settling at the same level across 16 degC of air
+temperature at a given %VO2max, which is the Nielsen and Saltin result. A system
+whose plateau is set by relative workload cannot also carry a starting offset to
+the finish. The two findings are the same property seen twice.
+
+### What follows
+
+Veltmeijer's warm-up effect is therefore probably **not** a stored-heat effect.
+The rise is a marker for something else -- most plausibly the individual
+fraction of VO2max at race pace, or heat-production capacity, both of which the
+suite already models explicitly as population variables. Their own data is
+consistent with this: race speed and finish time did not differ between the
+hyperthermic runners and the rest, so the marker is not simply "raced harder".
+
+And the tail gap of section 1 stands unexplained. This morning's reading, that
+the missing warm-up accounts for most of the distance between 2.8 % and 15 %
+reaching 40 degC, is wrong: in the suite's own physiology it accounts for none of
+it. The gap has to come from somewhere else, and the first candidate is that the
+simulated field varies too little in whatever drives heat production and
+dissipation -- which is a question about the population, not the thermal model.
+
+No refit is needed, since no shipped figure moved. The flag stays in the code,
+off, as a tested and rejected mechanism with its measurement recorded, in the
+same way as COLD_SKIN_LIMIT_K.
+
+### One caveat on the conditions
+
+The synthetic November weather gives a computed WBGT of 10.1 against the paper's
+measured 11, because the radiation assumed here is a little low. At this end of
+the range 0.9 K of WBGT does not carry the conclusion, but the comparison in
+section 1 is against a condition slightly cooler than the one observed.
