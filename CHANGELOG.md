@@ -7,6 +7,51 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23h] Dropout and termination: the threshold is not supported, and capping makes the event mismatch worse
+
+The question was whether the suite should stop a runner at a core temperature, since
+it has no dropout at all and carries people to 43 degC at pace.
+
+THE LITERATURE SAYS NO TO A THRESHOLD. The reproducible exhaustion temperature of
+40.1-40.2 degC (Gonzalez-Alonso 1999) is a FIXED-INTENSITY laboratory result, at skin
+37 degC and a core-to-skin gradient under 3 degC. Ely 2009 tested it in the field:
+17 competitive runners, 8 km time trials, 12 of them above 40.0 degC with 600 m or
+more to run, and velocity above 40 degC (279 +/- 28 m/min) indistinguishable from
+below it (282 +/- 27, P = 0.82), with chest skin 30-34 degC and a gradient of about
+8.5 degC. A cold skin with a hot core is the ordinary condition of a runner on a cool
+day -- the same distinction the gate floor was built around on 12-22.
+
+WHAT SELF-PACED RUNNERS DO IS SLOW, AND DECIDE EARLY. Tucker 2006: at fixed perceived
+exertion, power falls faster in heat (2.35 against 1.63 and 1.61 W/min), and the rate
+of heat storage differs between conditions only in the first four minutes. The
+regulation is anticipatory, through pace, not a termination law.
+
+WITHDRAWAL TRACKS THE ENVIRONMENT. Vihma 2010 (Stockholm 1980-2008): non-finisher
+percentage significantly tied to air temperature and specific humidity, r = 0.72.
+El Helou 2012 gives the curve: -0.59t + 0.02t^2 + 5.75, minimum 1.40 % at 14.75 degC,
+4.65 % at 2 degC, 3.50 % at 25 degC. U-shaped, so withdrawal removes runners at both
+ends. The suite has nothing like it.
+
+MEASURED, as a lower bound on what termination would do: censoring the stored peak
+core costs ehs +0.053 at a 42 degC cap (5 % in the odds), +0.301 at 41 (35 %), +0.530
+at 40.5 (70 %). But the event mismatch gets WORSE at every cap: Boston +28 % shipped,
++32 % at 42, +58 % at 41, +86 % at 40.5.
+
+So the agreement between the two events is partly carried by temperatures outside the
+model's validity. That is the third time in two days that a number which looked like
+agreement turned out to rest on something that should not have been there: the
+Veltmeijer match on the clothing artefact, the event difference on the mixed-weather
+Falmouth arm, and now this.
+
+CONCLUSION: do not add a core-temperature threshold. Audit the pacing loop first --
+it absorbed nine tenths of a pace perturbation on 12-22 and still delivers 43 degC
+runners, and those two facts do not sit together. Then add withdrawal driven by the
+environment, with El Helou's curve as its shape. And expect the event mismatch to
+grow rather than shrink, because that is the population difference the suite does not
+represent and it should not stay hidden behind non-physiological runners.
+
+Document: onderzoek_uitval_2026-12-23.md.
+
 ## [2026-12-23g] Second external review: the calibration rests on the validity problem
 
 A second external review of the shipped zip. Every checkable claim in it was verified
