@@ -7,6 +7,41 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23f] Both arms rebuilt in one pass; fourth renumbering; all tests pass
+
+Falmouth (8 editions) and Boston (5) rebuilt from scratch, offline on the author's
+coastal cache, BF_GATE_FLOOR_ERR_CR on at 1.0 K, every edition recording kust_uren and
+kust_gem_graden. Falmouth: 48 hours corrected on all eight. Boston: 0, 0, 1, 0, 1 hours,
+confirming Hopkinton is effectively inland. Boston's medians reproduce this morning's
+build exactly, as they should.
+
+FALMOUTH MOVES, and only on the five editions the 12-19 build left uncorrected. 2015
+41.065 -> 41.250 and EHS 19.8 -> 22.8 %; 2019 40.633 -> 40.770 and 9.0 -> 10.6 %; 2017
+40.216 -> 40.315 and 5.0 -> 6.4 %; 2016 39.964 -> 40.062 and 2.4 -> 3.4 %. The four that
+already had the correction move by at most 0.012 C. Arm mean EHS 5.125 -> 6.000 %
+(+17 %), EHE 9.000 -> 9.775 % (+9 %).
+
+FOURTH RENUMBERING OF THE WEEK. ehs -8.614766 -> -8.720346, ehe -8.218657 -> -8.358135;
+-10 % and -13 % in the odds. intercept_estimation.py reproduces both independently.
+hospitalisation and first_aid unchanged.
+
+AND THE EVENT MISMATCH SHRANK, which is what this was really about: Boston +44 -> +28 %,
+Falmouth -10 -> -7 %. The systematic event difference open since 12-20 is partly a
+weather artefact in the Falmouth arm, not a population difference.
+
+Golden reference regenerated: 3384 of 14760 fields move, against 48 at the last
+renumbering, because this changes the thermal model and not only an intercept. Direction
+checked before accepting: skin warmer (median +0.021 C over 760 fields), core cooler
+(median -0.053 C over 838), which is what a floor under the skin-blood-flow gate must do.
+
+run_all_tests.py: ALL TESTS PASSED, 38 scripts, exit code 0.
+
+STILL OPEN, and made more visible rather than less by this work: with the correct
+weather the MEDIAN peak core at Falmouth 2015 is 41.250 C, and two of eight editions sit
+above 40.5. A median runner at 41.25 C is not credible. README issue 27 is worse, not
+better. Also open: whether KLEDING_PER_TEMPERATUUR holds static or resultant insulation,
+still the highest-leverage unknown in the cold arm.
+
 ## [2026-12-23e] The shipped Falmouth arm is a mixture of two different weathers
 
 The author filled the coastal cache from his own connection (thirteen periods, both

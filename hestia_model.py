@@ -1623,7 +1623,16 @@ COLLAPSE_ENDPOINTS = {
         # offset but a marathon over-predicted by half, which is a different problem
         # from the one issue 23 describes and points at the Boston arm's physiology
         # (the cold-range core bias of issue 9, the field composition, or the pace).
-        'intercept_kal': -8.614766,  # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
+        'intercept_kal': -8.720346,  # [2026-12-23] FOURTH renumbering: -8.614766 -> -8.720346, on both
+                             # arms rebuilt in one pass with BF_GATE_FLOOR_ERR_CR on and, more
+                             # consequential, with the ERA5 coastal correction applied to ALL
+                             # eight Falmouth editions. The shipped arm of 12-19 had it on three
+                             # and not on the other five, because Open-Meteo's quota failed
+                             # intermittently during that build (README issue 29): 2015, 2019,
+                             # 2016 and 2017 were running 1.33, 1.21, 0.88 and 0.81 degC cool.
+                             # Falmouth arm EHS 5.125 -> 6.000 %. The event mismatch SHRANK:
+                             # Boston +44 -> +28 %, Falmouth -10 -> -7 %.
+                             # [2026-12-17 evening] CALIBRATION BASIS CHANGED: fitted on the real
                                        # editions of Falmouth 2012-2019 and Boston 2015-2019 instead of the
                                        # synthetic boston reference block, weighted by participants (84,000
                                        # Falmouth finishers, 136,161 Boston starters). Reproduce with
@@ -1739,7 +1748,8 @@ COLLAPSE_ENDPOINTS = {
         # [2026-12-21] -7.801276 -> -8.218657, on the rebuilt Falmouth arm (see ehs).
         # Every EHE figure falls by a factor 0.659; the fit still reproduces the
         # observed Falmouth series exactly, 2.759 against 2.759 per 1,000.
-        'intercept_kal': -8.218657,  # [2026-12-17 evening] fitted on the observed heat-exhaustion series
+        'intercept_kal': -8.358135,  # [2026-12-23] -8.218657 -> -8.358135, same rebuild as ehs above.
+                             # [2026-12-17 evening] fitted on the observed heat-exhaustion series
                                        # over eight Falmouth editions; clo 0.20, clothing absorptivity 0.70,
                                        # W_T2 0.10, n=500 per edition, seed 42
         'source':       'Stearns RL, Hosokawa Y, Adams WM, et al. (2024) J Athl Train, doi:10.4085/1062-6050-0065.23',

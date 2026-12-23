@@ -99,8 +99,8 @@ check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
 print("\n   Intercepts after recalibration (2026-12-17 evening, event-based for ehs/ehe)")
-check("ehs intercept -8.614766 (smoothed clothing table, 2026-12-22)",
-      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.614766)) < 1e-6)
+check("ehs intercept -8.720346 (both arms rebuilt, coastal correction on all eight Falmouth editions, 2026-12-23)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.720346)) < 1e-6)
 
 # [2026-12-22] De verzachte kledingtabel staat standaard aan, en de Falmouth-arm is
 # daarbij NIET herbouwd omdat al haar edities buiten de verzachte band liggen. Dat
@@ -117,7 +117,7 @@ check("HESTIA_KLEDING_TABEL kan de oude tabel terughalen",
       abs(H._kleding_tabel(17.58)[0] - 0.30) < 1e-9)
 check("ehe is a calibrated endpoint of its own (2026-12-17)",
       "ehe" in H.COLLAPSE_ENDPOINTS
-      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-8.218657)) < 1e-6
+      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-8.358135)) < 1e-6
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["p_obs"] - 2.76 / 1000) < 1e-9)
 check("out-of-range guard on the critical thermal maximum (2026-12-20)",
       H.buiten_geldig_bereik(0.0) == "ok" and H.buiten_geldig_bereik(0.9) == "ok"
