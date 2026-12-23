@@ -9,14 +9,14 @@ physiologically absurd.
 
 Veltmeijer's conditions throughout: 15 km, air 10.5 degC, 87 % RH, N = 300, seed
 42, own pace, ceiling on, cold-skin limit off. Clothing set by hand in place of
-the as-worn table's 0.30 for this air temperature.
+the as-worn table's value for this air temperature (0.3316; see the correction below).
 
 | clo | finish core, median | SD | >= 40 degC | EHS criterion | %VO2max, hot vs rest |
 |---|---|---|---|---|---|
 | 0.15 | 39.771 | 0.333 | **41.7 %** (125) | 0.00 % | 0.782 vs 0.761 |
 | 0.20 | 39.530 | 0.317 | 7.3 % (22) | 0.00 % | 0.766 vs 0.770 |
 | 0.25 | 39.303 | 0.299 | **1.0 %** (3) | 0.00 % | 0.841 vs 0.769 |
-| 0.30 (table) | 39.133 | 0.328 | 3.3 % (10) | 0.00 % | 0.832 vs 0.768 |
+| 0.30 (near the table's 0.3316) | 39.133 | 0.328 | 3.3 % (10) | 0.00 % | 0.832 vs 0.768 |
 | 0.40 | **38.977** | 0.628 | 13.0 % (39) | 0.33 % | 0.807 vs 0.764 |
 | 0.50 | 39.425 | 0.970 | **35.3 %** (106) | **2.33 %** | 0.794 vs 0.757 |
 | observed | 39.2 +/- 0.7 | 0.70 | **15 %** | -- | -- |
@@ -24,7 +24,7 @@ the as-worn table's 0.30 for this air temperature.
 ## 2. Both curves are U-shaped, and the table sits at the bottom
 
 The median bottoms out at 38.98 near 0.40 clo and the tail at 1.0 % near 0.25.
-The as-worn table assigns 0.30 at this air temperature -- within 0.05 to 0.10 clo
+The as-worn table assigns 0.3316 at this air temperature -- within 0.05 to 0.10 clo
 of both minima. **The suite is therefore configured, at this condition, at very
 nearly the clothing value that minimises the heat strain it predicts.** That is
 not a chosen conservatism; it is where the table happens to put it.
@@ -120,3 +120,14 @@ paper, which I had composed rather than looked up. It resolves to nothing --
 Crossref lists no registration agency for it. The correct DOI is above. A
 guessed DOI looks exactly like a checked one in a reference list, which is why
 every citation in this repository is resolved before it is written.
+
+
+> **Correction, 2026-12-23 (external review).** This document says the as-worn
+> table assigns clo 0.30 at 10.5 degC. It does not: with `KLEDING_GLAD` on, the
+> default since 2026-12-22, `kleding_bij_temperatuur(10.5)` returns **0.3316**,
+> because 10.5 degC sits inside the smoothed band around the 10 degC boundary.
+> 0.30 is what the raw lookup `_kleding_tabel()` returns. On a curve whose tail
+> moves by a factor of thirteen per 0.2 clo, a 0.032 clo mislabelling of the
+> operating point is not cosmetic. The sweep rows themselves are correct -- they
+> were run at the clo values named -- but the row marked `(table)` is not the
+> point the suite actually runs at.

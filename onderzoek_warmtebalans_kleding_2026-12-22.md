@@ -123,3 +123,57 @@ source before it is quoted outside this repository.
 The JOS-3 terms are read from `dict_results()` of the installed
 `pythermalcomfort` package; the control laws from
 `jos3_functions/thermoregulation.py`.
+
+---
+
+## Correction, 2026-12-23: this decomposition ran at the wrong workload
+
+Found while checking an external reviewer's numbers rather than by taking them on
+trust. The reviewer reproduced this document's open-loop figures closely (38.390 /
+39.156 against 38.53 / 39.23 at clo 0.30 / 0.15) and built a term partition on top of
+them. Reproducing it a third time showed why both agreed: **both set JOS-3's `par`
+to 10.6 directly.** For this body `hestia_model.jos3_par()` turns MET 10.6 into
+**par 14.31**, because JOS-3's basal rate is not 1 MET. The probe therefore ran at
+about three quarters of a 15 km runner's metabolic rate.
+
+Driven at the workload the suite actually uses, at the same 1.5 m/s:
+
+| par | clo 0.30 | clo 0.15 | inversion |
+|---|---|---|---|
+| 10.6 (this document, and the reviewer) | 38.442 | 39.245 | **+0.803** |
+| 14.31 (MET 10.6, what the suite uses) | 39.459 | 38.896 | **-0.563** |
+
+**At the correct workload and this wind there is no inversion at all.** Thinner
+clothing makes the runner cooler, as it should. Every watt figure in section 2 above
+-- the 9.9 W of dry gain, the 28.1 W of lost evaporation, the 45.1 against
+143.7 L/h of skin blood flow -- is a measurement of a body working at par 10.6 and
+is not a description of what the suite does.
+
+### What the inversion actually depends on: wind
+
+Same body, correct workload, floor off, sign of (clo 0.15 - clo 0.30):
+
+| air velocity | MRT 10.5 | MRT 20.1 |
+|---|---|---|
+| 1.5 m/s | -0.563 | -0.751 |
+| 3.0 m/s | **+0.788** | -0.181 |
+| 4.5 m/s | **+1.128** | **+0.932** |
+| 6.8 m/s | **+1.337** | **+1.208** |
+
+The inversion switches on between 1.5 and 3 m/s and grows with wind. The population
+sweeps that found the U-curve are not wrong -- they used the correct `par` -- but
+they ran at `wind_10m` 9.0, which `process_weather_data` turns into 6.77 m/s at
+1.5 m, and the adult race path then adds the runner's own speed on top through
+`compute_relative_wind()`. They were deep in the inverted regime, and the clothing
+axis was reading out a wind effect.
+
+So the clothing inversion is a **wind-by-clothing interaction**, not a property of
+the clothing axis, and the mechanism account in section 2 has to be redone at the
+right workload before anything is concluded from it. The gate floor's measured
+effects on the population and on both calibration arms are unaffected: those were
+all run closed-loop through the suite, which uses the correct `par`.
+
+Note for whoever redoes it: Veltmeijer reports 3.4 to 5.4 m/s, so the correct
+ambient wind is lower than the 6.77 used -- but a runner adds roughly 3 m/s of their
+own, so the relative air velocity stays above the threshold where the inversion
+appears. Fixing the wind does not remove the problem.

@@ -7,6 +7,65 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23c] External review of the cold arm, and an error in my own decomposition
+
+An external agent reviewed the two-day cold-arm chain cold. Verdict: ship the floor,
+which the author had already decided. It raised corrections; checking them rather
+than accepting them turned up something bigger than any of them.
+
+VERIFIED AND APPLIED. kleding_bij_temperatuur(10.5) returns 0.3316, not the 0.30 the
+raw table gives and that every cool-arm document named as the operating point:
+KLEDING_GLAD has been on by default since 12-22 and 10.5 C sits inside the smoothed
+band. The level gap is 0.438 C, not 0.576, because the latter compared the suite's
+MEDIAN with Veltmeijer's MEAN on a distribution of skew 1.78; those differ by exactly
+0.138. And the 0.138 of set-point spread was added to a LEVEL budget, which is the
+wrong kind of quantity: the level budget is 0.067 C, and the 0.138 belongs to the
+spread, where it closes it (0.399 + 0.138 = 0.421, inside the 0.42-0.46 stable band).
+So the "factor five in the tail" is not a second failure: level plus the spread the
+suite is already known to be missing gives about 10.3 % against 15 %, 1.6 sigma on
+300 and 227 samples. One problem, in the level. README issue 6 was stale at 4-5 %
+and now carries 3.0 % with its Poisson band.
+
+THE BIGGER FINDING, from reproducing the reviewer's probe a third time rather than
+taking it. The reviewer matched the 12-22 decomposition closely (38.390/39.156
+against 38.53/39.23) because BOTH set JOS-3's par to 10.6 directly. For that body
+hestia_model.jos3_par() turns MET 10.6 into par 14.31. The probe ran at about three
+quarters of a 15 km runner's workload. Driven correctly at the same 1.5 m/s the
+inversion is GONE: 39.459 at clo 0.30 against 38.896 at 0.15, thinner clothing
+cooler, as it should be. Every watt figure in the decomposition -- 9.9 W of dry gain,
+28.1 W of lost evaporation, 45.1 against 143.7 L/h -- describes a body at par 10.6
+and not the suite.
+
+WHAT THE INVERSION ACTUALLY TRACKS IS WIND. Correct workload, floor off, sign of
+(clo 0.15 - clo 0.30): -0.563 at 1.5 m/s, +0.788 at 3.0, +1.128 at 4.5, +1.337 at
+6.8. It switches on between 1.5 and 3 m/s. The population sweeps are not wrong --
+they use the correct par -- but they ran at wind_10m 9.0, which becomes 6.77 m/s at
+1.5 m before the adult race path adds the runner's own speed through
+compute_relative_wind(). They were deep in the inverted regime and the clothing axis
+was reading out a wind effect. Veltmeijer reports 3.4 to 5.4 m/s, so the ambient wind
+used is too high -- but the runner's own ~3 m/s keeps the relative velocity above the
+threshold, so fixing the wind does not remove it.
+
+So the clothing inversion is a WIND-BY-CLOTHING interaction, and its attribution to
+the local gate has not been re-established at the right workload. The floor's
+measured effects on the population and on both arms stand: those ran closed loop
+through the suite. Nothing is renumbered.
+
+ALSO RECORDED, both verified today. The threshold sits on a plateau, not a point:
+0.25, 0.50, 1.00 and 1.50 K are bit-identical (core 38.747), and suppression returns
+only from 2.0 K up. That is a better defence of 1.0 K than the Charkoudian reasoning.
+And the warm arm is untouched structurally -- above set-point skin the gate already
+exceeds 1, so max(gate, floor) cannot bite at any core error. Both are now in the
+code comment, with the caveat above.
+
+NOT DONE, on measurement: the reviewer's partition of the collapse into 37 % gate and
+63 % reflex clds inherits the par error, so it is not written into any document.
+
+A closed-loop wind sweep at the shipped configuration is running to see whether the
+residue survives at population level.
+
+Script: windsweep_2026-12-23.py.
+
 ## [2026-12-23b] The floor costs the calibration 0.27 % and nothing else
 
 Boston rebuilt in full with the floor on, weather identical to the shipped arm on all

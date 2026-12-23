@@ -42,7 +42,7 @@ Same conditions, N = 300, seed 42, cold-skin limit off.
 | 0.15 | 39.771 | 38.804 | **-0.967** | 0.157 | **41.7 %** | **0.0 %** |
 | 0.20 | 39.530 | 38.716 | -0.814 | 0.196 | 7.3 % | **0.0 %** |
 | 0.25 | 39.303 | 38.650 | -0.653 | 0.275 | 1.0 % | 0.3 % |
-| 0.30 (table) | 39.133 | **38.624** | -0.509 | 0.399 | 3.3 % | 3.0 % |
+| 0.30 (near the table's 0.3316) | 39.133 | **38.624** | -0.509 | 0.399 | 3.3 % | 3.0 % |
 | 0.40 | 38.977 | 38.829 | -0.148 | 0.703 | 13.0 % | 12.3 % |
 | 0.50 | 39.425 | 39.408 | -0.017 | 0.992 | 35.3 % | 34.0 % |
 | observed | 39.2 | | | 0.70 total, 0.42 to 0.46 stable | 15 % | |
@@ -60,7 +60,7 @@ So the estimate does what the decomposition said it would, and nothing else.
 
 ## 3. And it takes the suite's one cool-weather agreement with it
 
-At the table's 0.30 the median falls from 39.133 to 38.624, against an observed
+At 0.30, near the table's 0.3316, the median falls from 39.133 to 38.624, against an observed
 39.2. **The agreement I have been treating all day as the suite's one solid
 cool-weather anchor was produced by the artefact.** Remove the artefact and the
 suite is 0.58 degC too cold at the condition where it had appeared to be right.
@@ -103,3 +103,34 @@ The 80 to 90 % figure for the reflex vasodilator system's share of cutaneous
 control, and the 6 to 8 L/min hyperthermia range, are from Charkoudian, Mayo
 Clinic Proceedings 2003 (doi 10.4065/78.5.603, verified, not retracted, abstract
 and review text only).
+
+
+> **Correction, 2026-12-23 (external review).** This document says the as-worn
+> table assigns clo 0.30 at 10.5 degC. It does not: with `KLEDING_GLAD` on, the
+> default since 2026-12-22, `kleding_bij_temperatuur(10.5)` returns **0.3316**,
+> because 10.5 degC sits inside the smoothed band around the 10 degC boundary.
+> 0.30 is what the raw lookup `_kleding_tabel()` returns. On a curve whose tail
+> moves by a factor of thirteen per 0.2 clo, a 0.032 clo mislabelling of the
+> operating point is not cosmetic. The sweep rows themselves are correct -- they
+> were run at the clo values named -- but the row marked `(table)` is not the
+> point the suite actually runs at.
+
+> **Correction, 2026-12-23 (external review), to the size of the gap and to the
+> budget in section 3.** Two errors, one arithmetic and one of kind.
+>
+> The gap of 0.58 degC compared the suite's MEDIAN with Veltmeijer's MEAN, on a
+> distribution this repair has made strongly right-skewed (skew 1.78 at clo 0.30).
+> Like for like the gap is **0.438 degC**: mean 38.762 against the observed mean
+> 39.2. The two differ by exactly 0.138 degC.
+>
+> The budget then adds "an individual set point 0.138" to a level gap. That is the
+> wrong kind of quantity: a set-point SPREAD does not move the median at all, it
+> widens the distribution. The level budget is pace 0.03 + non-shivering 0.033 +
+> warm-up 0.004 = **0.067 degC**, not 0.20. The 0.138 belongs in the spread budget,
+> and there it closes it: 0.399 (+) 0.138 = **0.421**, inside the 0.42 to 0.46
+> stable band derived from the two-race correlation.
+>
+> Which means the "factor five in the tail" is not a second, separate failure.
+> Correcting the level and applying the spread the suite is already known to be
+> missing gives about **10.3 %** against the observed 15 % -- roughly 1.6 sigma
+> apart on 300 and 227 samples. One problem, in the level, not two.

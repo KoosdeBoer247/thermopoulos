@@ -17,13 +17,13 @@ rebuild isolates the floor (see section 3 for why that had to be checked).
 | 2018 | 0.45 | 39.333 -> 38.687 (**-0.646**) | 1.00 -> 1.00 |
 | 2019 | 0.27 | 39.058 -> 39.051 (-0.006) | 3.80 -> 3.80 |
 
-Arm mean EHS 1.280 % -> 1.280 %.
+Arm mean EHS 1.280 % -> 1.280 %. The PAIRED comparison is exact; the 1.280 % itself is 32 cases in 2500 and carries about +-0.23 pp of Poisson, so it should not be quoted to three decimals outside this repo.
 
 **That invariance is real, and was tested the way the author taught me to test one
 after the cold-limit sweep of 2026-12-22 reported an unchanged 3.0 % that turned
 out to be a near miss.** The cases are the SAME runners, index for index, in every
-edition. The 25 hottest runners per edition move by a median of -0.001 to
--0.003 degC. The nearest non-case sits 0.369 to 1.211 degC below the threshold, not
+edition. The 25 hottest runners per edition move by a median of 0.000 to
+-0.003 degC (2016 is exactly 0.000; the range given before 2026-12-23 said -0.001 to -0.003 and overstated how consistent it was). The nearest non-case sits 0.369 to 1.211 degC below the threshold, not
 the 0.09 to 0.12 degC of the cold-limit sweep. Nothing here is poised on a
 threshold.
 

@@ -184,7 +184,35 @@ def _cold_wrap(fn):
 # multiplicative term is bounded. That is the difference from COLD_SKIN_LIMIT_K,
 # which clamps err_sk at the function boundary and so damps the reflex signals too.
 #
-# 1.0 K IS AN ESTIMATE, not a fitted or measured value.
+# 1.0 K IS AN ESTIMATE, not a fitted or measured value -- but it is not an arbitrary
+# point on a continuum either. [2026-12-23] Swept open loop at 10.5 degC, clo 0.15,
+# 1.5 m/s, MET 10.6: thresholds of 0.25, 0.50, 1.00 and 1.50 K give bit-identical
+# results (core 38.747, skin 33.74, skin blood flow 203.7 L/h), because the
+# equilibrium core error at this condition exceeds the threshold and the floor
+# saturates. From 2.0 K up the suppression returns (38.837, 38.886 at 3 K, 38.891 at
+# 5 K, against 38.896 with no floor at all). So the effective statement is "at most
+# about 1.5 K", 1.0 K sits in the middle of that plateau, and every value in
+# [0.25, 1.5] is the same model. That is a better defence of the number than the
+# Charkoudian reasoning, which supports the SHAPE of the repair but cannot pin a value.
+#
+# Two things to know when reading this: `kern` below is err_cr[0], the HEAD core
+# error, following JOS-3's own convention in sig_dilat -- so "1.0 K above set point"
+# is not a rectal statement, and at the probe point the head sits about 0.3 K above
+# the trunk. And the warm arm is untouched STRUCTURALLY, not by luck: above set-point
+# skin the gate already exceeds 1, so max(gate, floor) cannot bite, whatever the core
+# error.
+#
+# [2026-12-23] CAVEAT on the mechanism account that motivated this floor. The
+# heat-balance decomposition of 2026-12-22 ran its open-loop probe at par 10.6, where
+# MET 10.6 for that body is par 14.31; at the correct workload and 1.5 m/s the
+# clothing inversion does not occur at all, and it appears only above about 3 m/s of
+# air velocity. The inversion the floor was built to remove is real in the population
+# runs, which use the correct par, but it is a wind-by-clothing interaction rather
+# than a property of the clothing axis, and the attribution of it to this one term
+# has not been re-established at the right workload. The floor's measured effects on
+# the population and on both calibration arms are unaffected -- those ran closed loop
+# through the suite. See onderzoek_warmtebalans_kleding_2026-12-22.md, the correction
+# of 2026-12-23.
 #
 # [2026-12-23] DEFAULT ON at 1.0 K, the author's decision, taken with the measured
 # consequences in front of him and against my advice to wait. What it does, measured
