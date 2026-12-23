@@ -69,6 +69,15 @@ ARMEN_2026_12_19 = ('arm_falmouth_2026-12-19.pkl', 'arm_boston_2026-12-19.pkl')
 ARMEN_2026_12_22 = ('arm_falmouth_2026-12-19.pkl',
                     'arm_boston_2026-12-19_zachteclo.pkl')
 
+# [2026-12-23] De verscheepte armen nadat BF_GATE_FLOOR_ERR_CR standaard op 1,0 K
+# ging. Die vloer verandert de huiddoorbloeding bij elke kernfout boven setpoint en
+# raakt dus BEIDE evenementen, niet alleen het koude eind: daarom zijn alle dertien
+# edities opnieuw gebouwd, niet een deel ervan. De armen van 12-22 blijven staan,
+# zodat de cijfers van voor deze datum na te rekenen zijn met
+# HESTIA_BF_GATE_FLOOR_ERR_CR=0.
+ARMEN_2026_12_23 = ('arm_falmouth_2026-12-19_vloer.pkl',
+                    'arm_boston_2026-12-19_vloer.pkl')
+
 
 def _laad_armen(bron):
     """Return (falmouth_per_editie, boston_per_editie) for a pair of arm files.
@@ -90,7 +99,7 @@ def _laad_armen(bron):
 # [2026-12-21] De standaard is omgezet naar de herbouwde armen, bewust en in
 # dezelfde commit als de hernummering die eruit volgt. De armen van 2026-12-17
 # blijven staan zodat de oude cijfers na te rekenen zijn.
-def fit_intercepts(bron=ARMEN_2026_12_22):
+def fit_intercepts(bron=ARMEN_2026_12_23):
     """Fit the ehs and ehe intercepts on the stored editions.
 
     Returns {endpoint: {'intercept': float, 'toelichting': str}}. Called by
@@ -145,7 +154,7 @@ def main(bron=None):
     # drift tussen twee kopies van een berekening die dit project elders juist vermijdt
     # (zie de reden waarom intercept_estimation.py fit_intercepts aanroept). Nu is er
     # nog een kopie.
-    bron = bron or ARMEN_2026_12_22
+    bron = bron or ARMEN_2026_12_23
     f, B = _laad_armen(bron)
     jb = sorted(B)
     mean_f = lambda a: np.mean([_rate(f[j], a) for j in JF])
@@ -172,5 +181,5 @@ def main(bron=None):
 
 
 if __name__ == '__main__':
-    main(ARMEN_2026_12_22 if '--armen' in sys.argv
+    main(ARMEN_2026_12_23 if '--armen' in sys.argv
          and '2026-12-19' in sys.argv else ARMEN_2026_12_17)

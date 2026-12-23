@@ -184,11 +184,23 @@ def _cold_wrap(fn):
 # multiplicative term is bounded. That is the difference from COLD_SKIN_LIMIT_K,
 # which clamps err_sk at the function boundary and so damps the reflex signals too.
 #
-# 1.0 K IS AN ESTIMATE, not a fitted or measured value. It is the author's call
-# whether to keep it; what follows from it is measured separately.
+# 1.0 K IS AN ESTIMATE, not a fitted or measured value.
 #
-# DEFAULT OFF. HESTIA_BF_GATE_FLOOR_ERR_CR sets it; 0 or unset leaves JOS-3 as it is.
-BF_GATE_FLOOR_ERR_CR = float(os.environ.get("HESTIA_BF_GATE_FLOOR_ERR_CR", 0.0))
+# [2026-12-23] DEFAULT ON at 1.0 K, the author's decision, taken with the measured
+# consequences in front of him and against my advice to wait. What it does, measured
+# over the clothing sweep at Veltmeijer's conditions before the suite was renumbered:
+# the inverted left arm of the U-curve disappears (the share reaching 40 degC falls
+# from 41.7 to 0.0 % at clo 0.15 and from 7.3 to 0.0 % at 0.20), the right arm is
+# essentially untouched (35.3 to 34.0 % at 0.50), and the median at the as-worn 0.30
+# falls from 39.133 to 38.624 against a field-observed 39.2. That last number is the
+# cost: the suite's one agreement with a cool-weather field study was produced by the
+# artefact this removes, so with the artefact gone the suite runs about 0.6 degC too
+# cold there and its tail is still a factor five short. The repair is right in
+# mechanism and makes the headline comparison worse; both are recorded here so that
+# nobody has to rediscover either. onderzoek_poortvloer_2026-12-22.md.
+#
+# HESTIA_BF_GATE_FLOOR_ERR_CR overrides; setting it to 0 restores JOS-3 unchanged.
+BF_GATE_FLOOR_ERR_CR = float(os.environ.get("HESTIA_BF_GATE_FLOOR_ERR_CR", 1.0))
 
 
 def _gate_floor_wrap(fn):

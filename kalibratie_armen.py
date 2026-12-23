@@ -85,7 +85,40 @@ def _cormin(spoor):
     return min(v + pf) if (v or pf) else np.nan
 
 
+def _kustcache_terugzetten() -> int:
+    """Copy weercache/kust into the ERA5 cache, so a travelling cache is used.
+
+    [2026-12-23] The weather cache made the raw fetch reproducible, but the ERA5
+    land-sea correction had a second, uncached fetch of its own (the land-cell
+    temperatures and the site wind direction for the race period). With
+    Open-Meteo's shared daily quota spent, that fetch failed, the correction fell
+    away, and the arm came out of different weather without saying so: three of
+    the eight Falmouth editions sat 0.57 to 0.62 degC below the shipped arm. Both
+    halves of the cache now travel as one folder. README issue 29.
+    """
+    import shutil
+    try:
+        import era5_kustcorrectie as ek
+        bron = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weercache', 'kust')
+        if not os.path.isdir(bron):
+            return 0
+        doel = ek.cache_map(); doel.mkdir(parents=True, exist_ok=True)
+        n = 0
+        for nm in sorted(os.listdir(bron)):
+            if nm.startswith(('landcellen_', 'periode_')) and nm.endswith('.json') \
+                    and not (doel / nm).exists():
+                shutil.copy2(os.path.join(bron, nm), doel / nm)
+                n += 1
+        if n:
+            print('kustcache: %d bestand(en) teruggezet uit weercache/kust' % n, flush=True)
+        return n
+    except Exception as e:
+        print('kustcache niet teruggezet: %s' % str(e)[:100], flush=True)
+        return 0
+
+
 def bouw(naam: str) -> dict:
+    _kustcache_terugzetten()
     cfg = EVENEMENTEN[naam]
     uu = int(cfg['start'].split(':')[0])
     # [2026-12-22] Hervatbaar gemaakt. Vijf marathon-edities van 500 lopers kosten

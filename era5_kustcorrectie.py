@@ -344,11 +344,65 @@ def land_cellen(lat: float, lon: float, ververs: bool = False) -> dict:
     return uit
 
 
+def _periode_pad(lat: float, lon: float, d0: str, d1: str):
+    return cache_map() / f"periode_{_sleutel(lat, lon)}_{d0}_{d1}.json"
+
+
+def _periode_uit_cache(pad, n_land: int):
+    """The stored answer of haal_periode, or None. [2026-12-23]"""
+    if not pad.exists():
+        return None
+    try:
+        j = json.loads(pad.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if int(j.get("n_land", -1)) != int(n_land):
+        return None                       # the land cells changed: fetch again
+
+    def _s(d):
+        return pd.Series(np.asarray(d["v"], dtype=float), index=pd.to_datetime(d["t"]))
+
+    T_land = [dict(lat=a["lat"], lon=a["lon"], elev=a["elev"], T=_s(a))
+              for a in j["land"]] or None
+    return T_land, _s(j["site"]), float(j["elev_site"])
+
+
+def _periode_naar_cache(pad, T_land, dd, elev_site, n_land: int) -> None:
+    def _d(s):
+        return dict(t=[x.isoformat() for x in pd.DatetimeIndex(s.index)],
+                    v=[None if not np.isfinite(x) else float(x)
+                       for x in np.asarray(s.values, dtype=float)])
+
+    uit = dict(n_land=int(n_land), elev_site=float(elev_site),
+               land=[dict(lat=float(a["lat"]), lon=float(a["lon"]),
+                          elev=float(a["elev"]), **_d(a["T"])) for a in (T_land or [])],
+               site=_d(dd),
+               gemaakt=pd.Timestamp.now().isoformat(timespec="seconds"))
+    pad.parent.mkdir(parents=True, exist_ok=True)
+    tmp = pad.with_suffix(".tmp")
+    tmp.write_text(json.dumps(uit), encoding="utf-8")
+    tmp.replace(pad)
+
+
 def haal_periode(lat: float, lon: float, land: list, start, eind) -> tuple:
     """T of the land cells and wind direction and elevation at the site, in UTC,
-    for the UTC days start-1 .. eind+1 (whole UTC days for the day maximum)."""
+    for the UTC days start-1 .. eind+1 (whole UTC days for the day maximum).
+
+    [2026-12-23] Kept in the cache, per site and period, like land_cellen above.
+    Until today this was the one input of the correction that was fetched live on
+    every single run, which made the calibration arms silently unreproducible
+    whenever Open-Meteo's shared daily quota was spent: the correction then fell
+    away without the arm recording that it had, and three of the eight Falmouth
+    editions came out 0.57 to 0.62 degC cooler than the shipped arm. Caching it
+    makes kalibratie_armen.py do what its own docstring claims. README issue 29.
+    """
     d0 = (pd.Timestamp(start) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     d1 = (pd.Timestamp(eind) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    _pad = _periode_pad(lat, lon, d0, d1)
+    _c = _periode_uit_cache(_pad, len(land or []))
+    if _c is not None:
+        logger.info("ERA5 period from the cache: %s", _pad.name)
+        return _c
     T_land = None
     if land:
         params = dict(latitude=",".join(f"{c['req_lat']:.2f}" for c in land),
@@ -363,6 +417,10 @@ def haal_periode(lat: float, lon: float, land: list, start, eind) -> tuple:
                   hourly="wind_direction_10m", models="era5_seamless",
                   cell_selection="land", timezone="GMT")
     site = _reeksen(_vraag(params), "wind_direction_10m")[0]
+    try:
+        _periode_naar_cache(_pad, T_land, site["T"], site["elev"], len(land or []))
+    except Exception as e:                      # a cache that will not write
+        logger.warning("ERA5 period not cached: %s", e)
     return T_land, site["T"], site["elev"]
 
 

@@ -7,6 +7,41 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23a] The gate floor goes into the suite, and the arms turn out not to be reproducible
+
+The author decided, with the measured consequences in front of him and against my
+advice to wait, that BF_GATE_FLOOR_ERR_CR should ship. Default flipped from 0.0 to
+1.0 in jos3_leeftijd.py, with the cost recorded at the constant itself: the inverted
+left arm of the clothing U-curve goes, the right arm stays, and the median at the
+as-worn clo falls 0.51 degC below a field observation it used to match.
+
+Rebuilding both arms is required, because the floor acts at every core error above
+set point and so touches the warm event as much as the cold one. ARMEN_2026_12_23
+registered and made the default of fit_intercepts() and main().
+
+THEN THE REBUILD TURNED UP SOMETHING WORSE, before any of its numbers were used.
+Open-Meteo's shared daily quota was spent, and the ERA5 land-sea correction has a
+second fetch that the weather cache never covered: haal_periode(), the land-cell
+temperatures and the site wind direction for the race period, fetched live on every
+single run. It failed, the correction fell away, and the build carried on without
+recording that the weather had changed. Measured against the shipped arms, straight
+from the weather cache: Falmouth 2013 -0.574 degC, 2014 -0.617, 2018 +0.023, the
+other five editions exactly 0.000; all five Boston editions exactly 0.000, Hopkinton
+being inland. So the Falmouth rebuild would have folded a 0.6 degC weather change
+into what was meant to measure the floor alone, and nothing in the pickle would have
+said so. kalibratie_armen.py's own docstring claims rerunning it reproduces both
+arms; until today that was not true on any day the quota was gone. README issue 29.
+
+Fixed rather than worked around: haal_periode() now caches per site and period, like
+land_cellen() beside it, atomically and keyed on the land-cell count so a changed
+cell set refetches; weercache_vullen.py fills that cache too, about 15 calls more,
+and copies both halves into weercache/kust/ so the whole thing travels as one folder;
+kalibratie_armen.py restores weercache/kust/ into the cache before it builds.
+
+The Boston arm is being rebuilt now and is faithful. Falmouth waits for the cache to
+be filled from a connection with quota left. No intercept is refitted and nothing is
+renumbered until both arms exist on the same weather.
+
 ## [2026-12-22o] A floor under the skin gate: the artefact goes, and the anchor goes with it
 
 Built BF_GATE_FLOOR_ERR_CR with _gate_floor_wrap in jos3_leeftijd.py. It replaces
