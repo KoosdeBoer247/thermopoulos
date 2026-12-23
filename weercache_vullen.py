@@ -58,9 +58,14 @@ for naam, cfg in EVENEMENTEN.items():
 print("\n%d opgehaald, %d stonden er al, %d mislukt" % (klaar, overgeslagen, len(mislukt)))
 
 # ---- deel 2: de invoer van de kustcorrectie -------------------------------
-# [2026-12-23] land_cellen() en haal_periode() cachen allebei naar cache_map();
-# hier worden ze aangeroepen en wordt de uitkomst naar weercache/kust gekopieerd,
-# zodat de hele cache als een map meereist.
+# [2026-12-23] haal_periode() cachet sinds vandaag naar cache_map(); hier wordt de
+# correctie gewoon aangeroepen zoals kalibratie_armen.bouw() dat doet, en wordt de
+# uitkomst naar weercache/kust gekopieerd zodat de hele cache als een map meereist.
+#
+# Let op: de aanroep gaat EXPRES via process_weather_data en niet rechtstreeks via
+# haal_periode. De cachesleutel bevat de UTC-dagen van het verwerkte frame, en die
+# zelf uitrekenen is precies het soort gok dat een sleutel oplevert die bij de bouw
+# niet matcht. Zo rekent de correctie ze zelf uit, met hetzelfde frame.
 import shutil, pandas as pd
 import era5_kustcorrectie as ek
 
@@ -69,25 +74,31 @@ os.makedirs(reis, exist_ok=True)
 k_klaar, k_mislukt = 0, []
 for naam, cfg in EVENEMENTEN.items():
     for jaar in sorted(cfg['datums']):
-        datum = cfg['datums'][jaar]
-        volgende = (dt.date.fromisoformat(datum) + dt.timedelta(days=1)).isoformat()
-        # Hetzelfde UTC-bereik als process_weather_data uiteindelijk aanbiedt.
-        u0 = pd.Timestamp(datum, tz=TZ).tz_convert('UTC').date()
-        u1 = pd.Timestamp(volgende, tz=TZ).tz_convert('UTC').date()
+        csv = os.path.join('weercache', '%s_%s.csv' % (naam, jaar))
+        mta = os.path.join('weercache', '%s_%s.json' % (naam, jaar))
+        if not (os.path.exists(csv) and os.path.exists(mta)):
+            k_mislukt.append((naam, jaar, 'geen weercache')); continue
+        df = pd.read_csv(csv, index_col=0, parse_dates=True)
+        kust = bool(json.load(open(mta))['coastal_active'])
         try:
-            L = ek.land_cellen(cfg['lat'], cfg['lon'])
-            ek.haal_periode(cfg['lat'], cfg['lon'], L['land'], u0, u1)
-            k_klaar += 1
-            print("kust %s %d: in de cache" % (naam, jaar), flush=True)
+            de.process_weather_data(df, {"population": 0}, cfg['lat'], cfg['lon'], TZ,
+                                    coastal_active=kust, roughness_z0=0.03)
         except Exception as e:
             k_mislukt.append((naam, jaar, str(e)[:80]))
             print("MISLUKT kust %s %d: %s" % (naam, jaar, str(e)[:80]), flush=True)
+            continue
+        k_klaar += 1
+        print("kust %s %d: gereed" % (naam, jaar), flush=True)
 
+gekopieerd = 0
 for f in sorted(ek.cache_map().glob('*.json')):
     if f.name.startswith(('landcellen_', 'periode_')):
-        shutil.copy2(f, os.path.join(reis, f.name))
-print("%d kustperiodes gereed, %d mislukt; %d bestanden in %s"
-      % (k_klaar, len(k_mislukt), len(os.listdir(reis)), reis))
+        shutil.copy2(str(f), os.path.join(reis, f.name)); gekopieerd += 1
+print("%d van de 13 kustperiodes gedraaid, %d mislukt; %d bestand(en) in %s"
+      % (k_klaar, len(k_mislukt), gekopieerd, reis))
+if gekopieerd == 0:
+    print("LET OP: niets gekopieerd. Dan heeft haal_periode niet gecachet; controleer "
+          "of era5_kustcorrectie.py de versie van 2026-12-23 of later is.")
 
 if mislukt or k_mislukt:
     print("Opnieuw draaien vult alleen de ontbrekende aan.")
