@@ -7,6 +7,39 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23j] The pacing loop is deaf to heat
+
+The contradiction left from 12-22 -- the loop absorbs nine tenths of a pace
+perturbation yet still delivers 43 degC runners -- resolves: both are true of
+different terms. The loop is strong against cardiovascular strain and has almost no
+authority over heat.
+
+For a 10.6 MET runner, the thermal term K_P_PACING * max(0, T - 38.5) with
+K_P_PACING = 0.10 MET/degC removes 0.200 MET at a core of 40.5 and 0.450 at 43.0.
+That is 4.2 % of the load at 43 degC. Bringing that runner to the 1.5 MET floor
+through this term would need an overshoot of 91 degC, a core of 130. The term cannot
+stop anybody by construction. The nine tenths came from the integral term, capped at
+40 % of initial load, which reacts to cardiac reserve and not to temperature.
+
+AND THE GAIN IS USED ENTIRELY OUTSIDE ITS RANGE. The docstring attributes it to
+Ely BR et al. 2010, a 15-minute cycling experiment with a peak core of 38.1-38.4 degC,
+and is honest that this confirms the phenomenon rather than the number. What it does
+not say: the suite's pacing threshold is 38.5, ABOVE that study's peak, so the source
+observed no overshoot at all and the linear gain is extrapolated from nothing.
+
+This is why runners reach the bands added earlier today, and it reframes the dropout
+review: the literature supports pacing over termination, the suite agrees in
+structure, and then sets the gain so low that the agreed mechanism does nothing.
+
+Not established, and not proposed here: the right value. A sweep over 0.10 to 2.00 is
+running with K_P_SIGMA scaled for constant relative spread, reporting band shares AND
+median race time, because a gain that fixes the temperatures by making everyone walk
+has fixed nothing. A bigger proportional constant may also be the wrong repair:
+Tucker 2006 found the regulation is anticipatory, set from the rate of heat storage
+early on, not proportional to an instantaneous overshoot.
+
+Document: onderzoek_tempolus_2026-12-23.md. Script: tempolus_sweep_2026-12-23.py.
+
 ## [2026-12-23i] Thermal confidence bands, on constants that already existed
 
 The author's decision after two external reviews and the dropout literature check.
