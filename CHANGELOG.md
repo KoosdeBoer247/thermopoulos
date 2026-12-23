@@ -7,6 +7,34 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23b] The floor costs the calibration 0.27 % and nothing else
+
+Boston rebuilt in full with the floor on, weather identical to the shipped arm on all
+five editions. Median core -0.566 and -0.646 degC on the two cold editions, -0.006 to
+-0.042 on the three warm ones, and EHS unchanged on every edition: arm mean 1.280 %
+either way. Tested the way the cold-limit sweep should have been: the cases are the
+SAME runners index for index, the 25 hottest move by a median of 0.001 to 0.003 degC,
+and the nearest non-case sits 0.369 to 1.211 degC under the threshold, not 0.09. A
+real invariance, not a near miss.
+
+Falmouth probed at both ends, floor on against floor off on the same weather, which
+is comparable whether or not that weather is the shipped one. 2015 (24.7 C): median
+-0.0002, largest single runner -0.0014, 99 EHS and 108 EHE cases, the same runners.
+2018 (20.2 C, coolest): median -0.0121, largest single runner -0.3584, 2 EHS and 5
+EHE cases, the same runners. All eight editions lie between these two.
+
+Refit preview on the shipped Falmouth arm with the new Boston arm: ehs -8.614766 ->
+-8.612068, ehe unchanged. 0.27 % in the EHS odds, against 12 and 44 % earlier this
+week. Shipping the floor is nearly free on the calibration side; what it changes is
+the cool-weather behaviour, and what it costs is the Veltmeijer agreement the
+artefact used to manufacture.
+
+Nothing renumbered. The real Falmouth arm, the final fit, the golden reference, the
+test suite and a zip wait on the coastal cache.
+
+Figures and data: onderzoek_vloer_armen_2026-12-23.md, arm_boston_2026-12-19_vloer.pkl,
+arm_falmouth_2026-12-19_proefaan.pkl, arm_falmouth_2026-12-19_proefuit.pkl.
+
 ## [2026-12-23a] The gate floor goes into the suite, and the arms turn out not to be reproducible
 
 The author decided, with the measured consequences in front of him and against my
