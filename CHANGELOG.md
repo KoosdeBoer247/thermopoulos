@@ -7,6 +7,38 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23i] Thermal confidence bands, on constants that already existed
+
+The author's decision after two external reviews and the dropout literature check.
+thermische_band() and bandverdeling() in hestia_model.py, beside buiten_geldig_bereik().
+
+Edges are T_AUC_KLINISCH (40.5, Roberts 2007) and T_THERMAL_ONLY_CRITICAL (42.0,
+Hubbard's CTM), both already defined with their own sources, so the scheme adds NO new
+free parameter. An earlier draft used 40 and 41 from the JOS-3 sports-validation
+literature, which describes the model's envelope more directly but would have
+introduced two further numbers; the 41 degC point now lives in the middle band's text.
+
+Reporting only. Nothing changes behaviour on a band, for the same reason the existing
+validity check changes nothing: a silent change hides the extrapolation while still
+reporting a rate. The code comment also records what the bands must NOT be read as
+saying -- above 42 is not physiologically impossible (those are the casualties who get
+cooled; what is absent is the model's physiology), and 40.5 is not a collapse point
+(Byrne 2006: 11 % of a half-marathon field above 41 asymptomatic, peak 41.7).
+
+Scored over both rebuilt arms, as gevalideerd / verhoogde_onzekerheid / geen_fysiologie:
+  falmouth 2015  10.2 / 77.2 / 12.6     falmouth 2019  32.8 / 63.4 / 3.8
+  falmouth 2017  59.6 / 39.8 /  0.6     falmouth 2016  72.6 / 27.4 / 0.0
+  falmouth 2012  85.4 / 14.6 /  0.0     falmouth 2013  85.6 / 14.4 / 0.0
+  falmouth 2014  82.8 / 17.2 /  0.0     falmouth 2018  96.8 /  3.2 / 0.0
+  boston every edition 92.2 % or more in the validated band
+
+Six checks added to test_plausibility, so a later change cannot quietly move an edge
+or make a band change behaviour. run_all_tests.py: ALL TESTS PASSED, exit code 0.
+
+THIS IS LABELLING, NOT A FIX, and the code says so. Falmouth 2015 still supplies 42 %
+of the EHS calibration whatever band it carries, and the missing physiology is dropout
+rather than a threshold.
+
 ## [2026-12-23h] Dropout and termination: the threshold is not supported, and capping makes the event mismatch worse
 
 The question was whether the suite should stop a runner at a core temperature, since

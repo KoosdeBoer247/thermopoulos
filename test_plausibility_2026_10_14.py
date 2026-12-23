@@ -99,6 +99,26 @@ check("identical water loss for two different RNG states",
       _r1[-1]["water"] == _r2[-1]["water"], f"{_r1[-1]['water']:.1f} / {_r2[-1]['water']:.1f} g")
 
 print("\n   Intercepts after recalibration (2026-12-17 evening, event-based for ehs/ehe)")
+# [2026-12-23] Thermal confidence bands: reporting only, and built on constants that
+# already existed. These checks exist so that a later change cannot quietly move an
+# edge or make a band change behaviour.
+check("band edges are exactly the two existing constants",
+      H.THERMISCHE_BANDEN[0][0] == H.T_AUC_KLINISCH
+      and H.THERMISCHE_BANDEN[1][0] == H.T_THERMAL_ONLY_CRITICAL)
+check("40.5 counts as validated, 40.51 does not",
+      H.thermische_band(40.5) == 'gevalideerd'
+      and H.thermische_band(40.51) == 'verhoogde_onzekerheid')
+check("42.0 is still the middle band, 42.01 is not",
+      H.thermische_band(42.0) == 'verhoogde_onzekerheid'
+      and H.thermische_band(42.01) == 'geen_fysiologie')
+check("a non-finite peak gives no band rather than a default one",
+      H.thermische_band(float('nan')) is None and H.thermische_band(None) is None)
+check("bandverdeling counts non-finite values separately, not as a band",
+      H.bandverdeling([38.0, 43.0, float('nan')])['niet_eindig'] == 1
+      and H.bandverdeling([38.0, 43.0, float('nan')])['n'] == 2)
+check("the bands change no model behaviour (buiten_geldig_bereik untouched)",
+      H.buiten_geldig_bereik(0.0) == 'ok' and H.buiten_geldig_bereik(50.0) == 'onbruikbaar')
+
 check("ehs intercept -8.720346 (both arms rebuilt, coastal correction on all eight Falmouth editions, 2026-12-23)",
       abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.720346)) < 1e-6)
 

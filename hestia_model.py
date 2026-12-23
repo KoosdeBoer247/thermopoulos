@@ -2373,6 +2373,91 @@ def buiten_geldig_bereik(pct_boven_ctm):
     if p >= CTM_AANDEEL_WAARSCHUWING:
         return 'waarschuwing'
     return 'ok'
+
+
+# ---------------------------------------------------------------------------
+# [2026-12-23] Thermal confidence bands, the author's decision after two external
+# reviews and a literature check (onderzoek_uitval_2026-12-23.md).
+#
+# This reports, it does not clamp. Nothing in the model changes behaviour on a band,
+# for the same reason buiten_geldig_bereik() above changes nothing: a silent change
+# would hide the extrapolation while still reporting a rate.
+#
+# THE BANDS ADD NO NEW CONSTANT. Their edges are T_AUC_KLINISCH (40.5, Roberts 2007's
+# clinical threshold) and T_THERMAL_ONLY_CRITICAL (42.0, Hubbard's CTM), both already
+# defined above with their own sources. That was the point of choosing them.
+#
+# Why these edges and not others. An earlier draft put them at 40 and 41, following
+# the JOS-3 sports-validation literature, which treats exceeding 40 degC at the
+# 90th-99.7th percentile as the hazard flag and examines upper thresholds of 39.4 and
+# 41 degC. Those describe the MODEL's envelope and are defensible, but they would
+# have introduced two further numbers. The edges below describe the clinical picture
+# instead, and the middle band's text carries the 41 degC point in words.
+#
+# What the bands must NOT be read as saying:
+#   - Above 42 is not "physiologically impossible". People survive well above it;
+#     they are the casualties who get cooled. What is absent is the MODEL's
+#     physiology, not the person's.
+#   - 40.5 is not a collapse point. Asymptomatic finishers at 41.1 to 41.9 degC are
+#     documented (Byrne 2006: 11 % of a half-marathon field above 41, peak 41.7;
+#     Maron's 41.6-41.9 held for 44 min). The field evidence is directly against a
+#     40 degC performance limit (Ely 2009: velocity above 40 degC indistinguishable
+#     from below it, P = 0.82, at a core-to-skin gradient of about 8.5 degC).
+# ---------------------------------------------------------------------------
+THERMISCHE_BANDEN = (
+    (T_AUC_KLINISCH, 'gevalideerd',
+     'Binnen het gebied waar JOS-3 voor inspanning gevalideerd is '
+     '(nauwkeurigheid ongeveer 0,5 degC).'),
+    (T_THERMAL_ONLY_CRITICAL, 'verhoogde_onzekerheid',
+     'Ernstige thermische belasting, boven de klinische EHS-drempel. Het model kent '
+     'hier geen uitval, geen opgave en geen instorting, dus verhoogde onzekerheid; '
+     'boven 41 degC houdt ook de sportvalidatie van JOS-3 op.'),
+    (float('inf'), 'geen_fysiologie',
+     'Boven het kritische thermische maximum. Het model rekent door maar heeft hier '
+     'geen fysiologie: wie hier zit is geen loper meer maar een patient, en JOS-3 '
+     'kent noch de instorting noch de koeling.'),
+)
+
+
+def thermische_band(t_rect):
+    """Which confidence band one peak core temperature falls in.
+
+    Returns the band's short name, or None for a non-finite value.
+    """
+    try:
+        t = float(t_rect)
+    except (TypeError, ValueError):
+        return None
+    if t != t:                      # NaN
+        return None
+    for grens, naam, _ in THERMISCHE_BANDEN:
+        if t <= grens:
+            return naam
+    return THERMISCHE_BANDEN[-1][1]
+
+
+def bandverdeling(piekkernen):
+    """Share of a field in each confidence band, as percentages.
+
+    Takes the peak core temperatures of a population. Non-finite values are left
+    out and counted separately, because a run that silently dropped a third of its
+    field should not look like a clean one.
+    """
+    import math
+    tellers = {naam: 0 for _, naam, _ in THERMISCHE_BANDEN}
+    n = weg = 0
+    for t in (piekkernen if piekkernen is not None else ()):
+        naam = thermische_band(t)
+        if naam is None:
+            weg += 1
+            continue
+        tellers[naam] += 1
+        n += 1
+    uit = {naam: (100.0 * tellers[naam] / n if n else float('nan'))
+           for _, naam, _ in THERMISCHE_BANDEN}
+    uit['n'] = n
+    uit['niet_eindig'] = weg
+    return uit
 # Post-finish module constants (Roberts 1998; Rowell 1974)
 PF_DELTA_T_NAGLOED       = 0.40   # °C  -- metabolic after-glow peak amplitude
 PF_TAU_NAGLOED           = 2.0    # min -- exponential decay time constant
