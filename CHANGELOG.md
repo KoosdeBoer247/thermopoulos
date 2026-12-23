@@ -7,6 +7,46 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23g] Second external review: the calibration rests on the validity problem
+
+A second external review of the shipped zip. Every checkable claim in it was verified
+here and every one holds.
+
+FALMOUTH 2015, confirmed exactly as reported: median peak core 41.250, P90 42.080,
+12.6 % above 42 degC, 89.8 % above 40.5. I reported the median and the EHS share this
+afternoon and never looked at the share above 40.5 alone, which is the number that
+matters. It is not one edition: 2019 67.2 %, 2017 40.4 %, 2016 27.4 %, and the three
+coolest Falmouth editions still 14 to 17 %. Boston 0.4 to 7.8 %.
+
+QUANTIFIED HERE, which the review asked for and did not have: Falmouth 2015 supplies
+114 of the 272 EHS cases across both arms -- 42 % of the entire calibration -- and 11 %
+of all calibration cases are runners above 42 degC (18 % within 2015). The review's
+point that kalibratie_evenementen.py applies no validity criterion is correct: grep
+finds none. Same failure mode as the clothing step of 12-22, where Boston 2019 carried
+88 % of that arm's signal.
+
+THE REVIEW'S PRIORITY 1 IS "do not recalibrate until the physiology is settled". That
+advice arrives one renumbering too late: -8.720346 and -8.358135 shipped earlier today,
+fitted on exactly this arm, and the +17 % rise in Falmouth's EHS that I reported as an
+improvement came largely from pushing 2015 and 2019 further outside the validity
+envelope. The rebuild did fix a real defect (the mixed-weather arm) and did shrink the
+event mismatch from +44 to +28 %, so it is not simply wrong -- but it is not the clean
+improvement this afternoon's entry presents.
+
+ALSO VERIFIED AND FIXED: CHECKSUMS.txt had 124 of 155 entries matching and 31 stale,
+exactly as reported; it had not been regenerated during any of today's six commits.
+Rebuilt from git ls-files, 301 files, all verified. Still open from the review: MANIFEST
+(release 2026.10.27) and TECHNICAL_REFERENCE are far behind the changelog, and the
+research and calibration scripts carry hard-coded /home/claude/thermopoulos paths.
+
+ONE POINT WHERE THE REVIEW IS COMPARING THE WRONG PAIR: it sets the model's 0.628 sd
+against Veltmeijer's 0.70. The 0.70 is the TOTAL spread, within-runner variation
+included; the between-runner target derived from the two-race correlation
+(onderzoek_spreiding_2026-12-22.md) is 0.42 to 0.46. Against that the model does not
+fall short at the corrected operating point, it OVERSHOOTS.
+
+README issue 27 escalated with all of the above.
+
 ## [2026-12-23f] Both arms rebuilt in one pass; fourth renumbering; all tests pass
 
 Falmouth (8 editions) and Boston (5) rebuilt from scratch, offline on the author's
