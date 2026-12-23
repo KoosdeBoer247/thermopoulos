@@ -7,6 +7,37 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23k] The pacing gain is hard-clipped at 0.25, and that is why nothing moved
+
+The sweep over K_P_PACING 0.10 to 2.00 on Falmouth 2015 moved the median peak core by
+0.05 degC, and from 0.60 upward gave identical results to three decimals.
+
+Two explanations tested and both REFUTED, recorded because each was convincing first:
+slowing traded for exposure time (refuted: 20x the gain costs one minute of race time,
+65.0 to 66.0), and the hard cardiovascular ceiling overriding the voluntary term
+(refuted: active in 11.1 % of steps at the shipped gain, median largest cut 0.02 MET,
+and 0.0 % at K_P_PACING 2.00).
+
+THE CAUSE IS A CLIP. generate_base_population draws
+kp_base = np.clip(np.random.normal(loc=K_P_PACING, scale=K_P_SIGMA), 0.0, 0.25).
+At K_P_PACING = 2.00 every participant gets exactly 0.2500; the population collapses
+onto the clip. The sweep therefore did not test the term's capability, only that no
+value above about 0.25 reaches the simulation.
+
+So the thermal gain is hard-capped at 0.25 MET/degC per participant. At a core of
+43 degC that bounds the reduction at 1.13 MET, 10.6 % of load. The term cannot slow a
+runner meaningfully even at its ceiling, and the ceiling is not reachable through the
+constant.
+
+The clip has no stated rationale: the docstring records it twice as a fact about the
+sampling, with no source. At N(0.10, 0.04) it sits 3.75 sigma out and never binds, so
+it reads as a guard against bad draws rather than a physiological bound -- but it
+becomes a physiological bound the moment the mean is changed, and as such it is
+undocumented.
+
+Three of my own explanations were wrong before this one measured out. The analytical
+result of [2026-12-23j] is arithmetic on the shipped constants and is unaffected.
+
 ## [2026-12-23j] The pacing loop is deaf to heat
 
 The contradiction left from 12-22 -- the loop absorbs nine tenths of a pace

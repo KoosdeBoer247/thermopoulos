@@ -74,3 +74,61 @@ sets the gain so low that the agreed mechanism does nothing.
   where Veltmeijer's field ran 77. A gain that brings the temperatures inside the
   bands by making everyone walk has fixed nothing, so the sweep reports median race
   time beside the band shares.
+
+---
+
+## 5. The sweep, and what it actually found: a hard clip at 0.25
+
+The sweep over `K_P_PACING` = 0.10 to 2.00 on Falmouth 2015 produced almost nothing,
+and from 0.60 upward the results were identical to three decimals:
+
+| K_P_PACING | median peak core | bands (valid / uncertain / no physiology) | race time |
+|---|---|---|---|
+| 0.10 (shipped) | 41.282 | 10.7 / 77.0 / 12.3 % | 65.0 min |
+| 0.30 | 41.231 | 12.0 / 76.0 / 12.0 % | — |
+| 0.60 | 41.231 | 12.7 / 75.7 / 11.7 % | — |
+| 1.00 | 41.231 | 12.7 / 75.7 / 11.7 % | — |
+| 2.00 | 41.231 | 12.7 / 75.7 / 11.7 % | 66.0 min |
+
+**Two explanations were tested and both refuted**, which is recorded here because
+each looked convincing before it was measured:
+
+1. *Slowing is traded for exposure time, so the total is a zero sum.* Refuted:
+   twenty times the gain lengthens the race by one minute, 65.0 to 66.0.
+2. *The hard cardiovascular ceiling overrides the voluntary term.* Refuted: the
+   forced reduction is active in 11.1 % of steps at the shipped gain, with a median
+   largest cut of 0.02 MET, and in 0.0 % at `K_P_PACING` = 2.00.
+
+**The actual cause is a clip.** In `generate_base_population`:
+
+    kp_base = float(np.clip(np.random.normal(loc=K_P_PACING, scale=K_P_SIGMA), 0.0, 0.25))
+
+At `K_P_PACING` = 2.00 every participant receives **exactly 0.2500**: the whole
+population collapses onto the clip. So the sweep did not test what the thermal term
+is capable of. It tested that no value of `K_P_PACING` above about 0.25 reaches the
+simulation at all.
+
+**The thermal pacing gain is therefore hard-capped at 0.25 MET/degC per participant.**
+At a core of 43 degC that bounds the thermal reduction at 0.25 x 4.5 = 1.13 MET,
+10.6 % of a 10.6 MET load. Even at its ceiling the term cannot slow a runner
+meaningfully, and the ceiling cannot be raised through the constant.
+
+The clip has no stated rationale. The docstring records it twice ("clipped
+[0.00, 0.25]") as a fact about the sampling and gives no source and no reason, so on
+present evidence it is a guard against negative or implausible draws from
+N(0.10, 0.04) -- where 0.25 is 3.75 sigma out and essentially never binds -- rather
+than a physiological bound. Used as a physiological bound, which is what it becomes
+the moment anyone changes the mean, it is undocumented.
+
+### What this does and does not establish
+
+It establishes that the loop's thermal authority is bounded by construction at two
+levels, the gain and the clip, and that neither bound has a source. It does **not**
+establish what the right authority is, and nothing here proposes one. The question
+of whether a proportional term is even the right form remains open: Tucker 2006
+found the regulation anticipatory, set from the rate of heat storage in the first
+minutes, which a proportional gain of any size does not reproduce.
+
+Three of my own explanations were wrong before this one measured out. The analytical
+result in sections 1 and 2 is arithmetic on the shipped constants and does not depend
+on any of them.

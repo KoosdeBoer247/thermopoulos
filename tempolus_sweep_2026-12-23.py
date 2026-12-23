@@ -40,7 +40,7 @@ weer = lui.Weer(df=proc, city={'name': 'Falmouth', 'population': 0}, lat=cfg['la
                 lon=cfg['lon'], tz=ka.TZ, label='Falmouth %d' % JAAR, aqi=1)
 
 uit = {}
-for kp in (0.10, 0.30, 0.60, 1.00, 2.00):
+for kp in (0.10, 2.00):
     hm.K_P_PACING = kp
     hm.K_P_SIGMA = S0 * (kp / K0)          # zelfde relatieve spreiding
     inv = u.PopInvoer(evenement=NAAM, populatie='lopers', afstand_km=cfg['afstand_km'],
@@ -51,14 +51,16 @@ for kp in (0.10, 0.30, 0.60, 1.00, 2.00):
     Tpk = np.array([max(x.get('t_rect', -99) for x in r) for r in res], float)
     Tpk = np.array([max(Tpk[i], float(res[i][-1].get('t_rect_piek_postfinish') or -99))
                     for i in range(len(res))], float)
-    tijd = np.array([float(r[-1].get('t_min', np.nan)) for r in res], float)
+    tijd = np.array([float(r[-1].get('race_actual_min', np.nan)) for r in res], float)
+    verl = np.array([float(r[-1].get('race_extension_min', np.nan)) for r in res], float)
+    metl = np.array([float(np.nanmean([x.get('met', np.nan) for x in r])) for r in res], float)
     v = hm.bandverdeling(Tpk)
-    uit[kp] = dict(Tpk=Tpk, tijd=tijd, band=v)
+    uit[kp] = dict(Tpk=Tpk, tijd=tijd, verlenging=verl, met_gem=metl, band=v)
     pickle.dump(uit, open('tempolus_sweep_2026-12-23.pkl', 'wb'))
-    print('K_P %.2f | mediaan piek %6.3f | banden %5.1f / %5.1f / %5.1f %% | '
-          'racetijd mediaan %5.1f min (%.0f %% van de basis)'
+    print('K_P %.2f | piek %6.3f | banden %4.1f/%4.1f/%4.1f %% | tijd %5.1f min '
+          '(+%4.1f verlenging) | gem MET %5.2f'
           % (kp, np.nanmedian(Tpk), v['gevalideerd'], v['verhoogde_onzekerheid'],
-             v['geen_fysiologie'], np.nanmedian(tijd),
-             100 * np.nanmedian(tijd) / np.nanmedian(uit[0.10]['tijd'])), flush=True)
+             v['geen_fysiologie'], np.nanmedian(tijd), np.nanmedian(verl),
+             np.nanmedian(metl)), flush=True)
 hm.K_P_PACING, hm.K_P_SIGMA = K0, S0
 print('\nwaargenomen Falmouth: EHS ongeveer 0,21 %; winnaar rond 32 min, veld veel langzamer')
