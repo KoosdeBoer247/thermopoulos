@@ -7,6 +7,42 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23d] The wind axis: prediction refuted, and the cool gap more than halves
+
+The reviewer predicted the floor leaves a residual inversion on the wind axis, and
+named a closed-loop sweep as the test. Run at the shipped configuration (N = 300,
+seed 42, clo 0.3316, floor on): dT/dv = -0.046 C per m/s on the median, -0.049 on the
+mean, monotone over 2.03 to 6.77 m/s. Negative. No residue. His open-loop probe
+showed one because it set par to 10.6 where MET 10.6 is par 14.31 for that body; at
+the correct workload the open-loop wind response at this clo is already -0.129 C with
+the floor off and -0.174 with it on. The 37/63 partition rests on the same mis-driven
+body and is not used.
+
+BUT THE SWEEP FOUND SOMETHING WORTH MORE. The Veltmeijer scripts fix wind_10m at 9.0,
+which becomes 6.77 m/s at 1.5 m; Veltmeijer reports 3.4 to 5.4. Every cool-arm result
+so far sat in the windiest row. At the row nearest the reported wind, and at the clo
+the table actually returns:
+
+  finish mean   38.762 -> 38.995   (observed 39.2)
+  level gap      0.438 ->  0.205
+  >= 40 C        3.0 % ->  9.3 %   (observed 15 %)
+
+The gap more than halves and the tail triples, with no physics changed -- two
+mislabelled inputs, both found by checking the review rather than accepting it. The
+tail is now about 1.9 sigma from the observation instead of a factor of five from it.
+
+One consequence to watch: the sd goes 0.486 -> 0.628 at the corrected operating point,
+which now OVERSHOOTS the 0.42-0.46 stable band. The spread deficit the set-point work
+was meant to fill has become a small excess at this point, so its 0.138 must not be
+added on top. That reverses what [2026-12-23c] recorded this morning.
+
+Open: whether KLEDING_PER_TEMPERATUUR holds static or resultant insulation, still the
+highest-leverage unknown; and the height at which Veltmeijer's 3.4-5.4 m/s was
+measured, which decides whether the right row is 3.01 or 2.03 m/s at 1.5 m (the latter
+gives a 10.7 % tail).
+
+Document: onderzoek_windas_2026-12-23.md. Data: windsweep_2026-12-23.pkl.
+
 ## [2026-12-23c] External review of the cold arm, and an error in my own decomposition
 
 An external agent reviewed the two-day cold-arm chain cold. Verdict: ship the floor,
