@@ -199,7 +199,19 @@ def bouw(naam: str) -> dict:
         Wg = np.array([max(x.get('water', 0) for x in s) for s in sporen], float)
         gew = np.array([getattr(p, 'weight', np.nan) for p in taak.populatie], float)
 
+        # [2026-12-23] Record PER EDITION whether the coastal correction actually
+        # applied, and by how much. Without this the arm cannot say which weather it
+        # was built on, and the shipped Falmouth arm of 12-19 turned out to be a
+        # MIXTURE -- 2013, 2014 and 2018 corrected, the other five not, because
+        # Open-Meteo's quota failed intermittently during that build. Differences of
+        # up to 1.33 degC between editions of one arm, invisible in the pickle.
+        # README issue 29.
+        _ku = int(proc['coastal_correction_applied'].sum()) \
+            if 'coastal_correction_applied' in proc.columns else -1
+        _kg = float(np.nanmean(proc['coastal_correction_degrees'].values)) \
+            if 'coastal_correction_degrees' in proc.columns else float('nan')
         uit[jaar] = dict(T=T, R=R, W=100.0 * Wg / (gew * 1000.0), clo=clo,
+                         kust_uren=_ku, kust_gem_graden=_kg,
                          WBGT=float(np.nanmean(proc['WBGT'].iloc[vn].values)),
                          MRT=float(np.nanmean(proc['MRT'].iloc[vn].values)),
                          T_lucht=t_lucht, kustcorrectie=bool(kust),

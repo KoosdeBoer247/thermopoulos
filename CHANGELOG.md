@@ -7,6 +7,41 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-23e] The shipped Falmouth arm is a mixture of two different weathers
+
+The author filled the coastal cache from his own connection (thirteen periods, both
+sites) and sent it. Restored into weercache/kust and verified with ERA5_KUST_OFFLINE=1,
+so no network call is possible. What came out was not what either of us expected.
+
+This morning, with no correction available, Falmouth 2013, 2014 and 2018 differed from
+the shipped arm and the other five matched exactly. With the correction restored it is
+exactly the other way round: 2013, 2014 and 2018 now match to 1e-6, and 2012, 2015,
+2016, 2017 and 2019 differ, by -0.024, +1.332, +0.880, +0.812 and +1.208 degC.
+
+Every edition matches one of the two weathers to 1e-6 and none matches neither. The
+land-cell file is byte-identical between the author's machine and this one (32 cells,
+4 land, same A_ref), so this is not a cache artefact. The conclusion is forced: the
+12-19 build hit Open-Meteo's limit INTERMITTENTLY -- _vraag() sleeps 65 s and retries
+on a per-minute or per-hour limit and gives up on a daily one, which produces exactly
+this non-contiguous pattern -- and silently built three editions on corrected weather
+and five on uncorrected weather.
+
+So the shipped ehs intercept rests on a Falmouth arm whose eight editions are not
+mutually comparable, with five of them about 1 degC cool. That is a candidate
+explanation for the systematic event difference open since 12-20.
+
+I told the author this morning that the Falmouth rebuild was provenance rather than a
+change of numbers. That was wrong, and it was wrong because it rested on this morning's
+comparison, which could only see the three editions the quota happened to reach.
+
+kalibratie_armen.py now records kust_uren and kust_gem_graden per edition, so an arm can
+always say what weather it was built on. The exploratory Falmouth arms of this morning
+(_vloer, _proefaan, _proefuit) are deleted: all three stood on uncorrected weather.
+Boston is unaffected and its _vloer arm stands -- Hopkinton is inland, the correction
+touches 0 to 1 hours, and all five editions reproduce exactly.
+
+Rebuilding Falmouth now, offline, correction from cache, floor on.
+
 ## [2026-12-23d] The wind axis: prediction refuted, and the cool gap more than halves
 
 The reviewer predicted the floor leaves a residual inversion on the wind axis, and
