@@ -779,7 +779,8 @@ def _safe_plot(func, *args, **kwargs):
 
 # [2026-10-25] Shared physics and location helpers now live in thermal_env.py
 # (one implementation for the Data Engine and Klimatos).
-from thermal_env import (geocode_city_candidates, select_city, calculate_solar_parameters,
+from thermal_env import (utci_geldigheid, utci_reden,
+                         geocode_city_candidates, select_city, calculate_solar_parameters,
                          wind_speed_at_height, calculate_uhi_oke, _calculate_globe_scalar,
                          _calculate_mrt_scalar, calculate_globe_vectorized, calculate_mrt_vectorized,
                          GLOBE_MODEL, natuurlijke_natte_bol)
@@ -1213,6 +1214,30 @@ def process_weather_data(df: pd.DataFrame, city: Dict, lat: float, lon: float, t
     utci_res = utci(tdb=df["T_air_urban"].values, tr=df["MRT"].values,
                     v=wind_clipped, rh=df["RH_urban"].values)
     df["UTCI"] = utci_res.utci if hasattr(utci_res, 'utci') else utci_res
+    # [2026-12-24, README issue 30] This copy had NO validity flag at all, and
+    # annual_series() took UTCI_max with nanmax, so every hour above 50 hPa
+    # water-vapour pressure -- the hot, humid hours of a warming climate --
+    # left the maximum silently. Measured on a humid coastal series: with
+    # 16 % of hours undefined the reported UTCI_max FELL between warming
+    # steps and the trend came out at +0.03 degC per degree where an
+    # uncensored wet-bulb reference rose +0.94.
+    geldig = utci_geldigheid(df["T_air_urban"].values, df["MRT"].values,
+                             df["wind_10m"].values, df["RH_urban"].values,
+                             utci_standaard=df["UTCI"].values)
+    df["UTCI_valid"] = geldig["geldig"]
+    # The two reasons are NOT the same failure and must not be added up. A
+    # wind-clipped hour still HAS a UTCI value (computed with clipped wind):
+    # it is an extrapolation in wind, the long-known, mild case. A
+    # vapour-pressure hour is NaN and DISAPPEARS from any nanmax: that is the
+    # one that censors the record. Measured on the suite's own 36-year Dutch
+    # smoke-test run: all 36 years flagged, 12707 hours (4.03 %), every one of
+    # them wind, not one vapour -- so reporting them together would have
+    # overstated this record badly.
+    df["UTCI_damp_ok"] = geldig["damp_ok"]
+    df["UTCI_wind_ok"] = geldig["wind_ok"]
+    utci_extr = utci(tdb=df["T_air_urban"].values, tr=df["MRT"].values,
+                     v=wind_clipped, rh=df["RH_urban"].values, limit_inputs=False)
+    df["UTCI_extrap"] = utci_extr.utci if hasattr(utci_extr, 'utci') else utci_extr
     return df
 
 # =============================================================================
@@ -1445,6 +1470,11 @@ def event_window_metrics(proc: pd.DataFrame, year: int, tz: str) -> Dict:
     """
     day_means: Dict[str, List[float]] = {"T_air_event": [], "WBGT_event": [], "UTCI_event": []}
     col_for = {"T_air_event": "T_air_urban", "WBGT_event": "WBGT", "UTCI_event": "UTCI"}
+    # [2026-12-24, README issue 30] The event mean has the same exposure as the
+    # annual maximum: an hour above 50 hPa vapour pressure is NaN in the UTCI
+    # column, so a humid event window silently averages the cooler hours only.
+    # The count travels with the result so the caller can see it.
+    n_utci_ongeldig = 0
 
     for off in range(-EVENT_DAY_WINDOW, EVENT_DAY_WINDOW + 1):
         try:
@@ -1466,6 +1496,9 @@ def event_window_metrics(proc: pd.DataFrame, year: int, tz: str) -> Dict:
         for key, col in col_for.items():
             if col in proc.columns:
                 vals = proc.loc[mask, col].values
+                n_weg = int(np.count_nonzero(np.isnan(vals)))
+                if key == "UTCI_event":
+                    n_utci_ongeldig += n_weg
                 vals = vals[~np.isnan(vals)]
                 if len(vals):
                     day_means[key].append(float(np.mean(vals)))
@@ -1475,6 +1508,10 @@ def event_window_metrics(proc: pd.DataFrame, year: int, tz: str) -> Dict:
         if vals:
             out[key] = float(np.mean(vals))
             out[f"{key}_ndays"] = len(vals)
+    # [2026-12-24, README issue 30] How many hours the UTCI mean above left out
+    # because UTCI was undefined there -- the hot, humid ones. Without this the
+    # event mean looks complete whatever was dropped.
+    out["UTCI_event_uren_ongeldig"] = n_utci_ongeldig
     return out
 
 
@@ -1565,6 +1602,20 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
                 "WBT_max":   float(np.nanmax(proc["T_wetbulb"].values)),
                 "WBGT_max":  float(np.nanmax(proc["WBGT"].values)),
                 "UTCI_max":  float(np.nanmax(proc["UTCI"].values)),
+                # [2026-12-24, README issue 30] UTCI_max above is a nanmax, so
+                # it is a LOWER BOUND whenever any hour was undefined: those
+                # hours are the hottest and most humid of the year. The three
+                # fields below say so, instead of leaving the gap invisible.
+                "UTCI_uren_ongeldig": int(np.count_nonzero(~proc["UTCI_valid"].values))
+                    if "UTCI_valid" in proc.columns else -1,
+                "UTCI_uren_damp": int(np.count_nonzero(~proc["UTCI_damp_ok"].values))
+                    if "UTCI_damp_ok" in proc.columns else -1,
+                "UTCI_uren_wind": int(np.count_nonzero(~proc["UTCI_wind_ok"].values))
+                    if "UTCI_wind_ok" in proc.columns else -1,
+                "UTCI_max_volledig": bool(proc["UTCI_valid"].all())
+                    if "UTCI_valid" in proc.columns else False,
+                "UTCI_max_extrap": float(np.nanmax(proc["UTCI_extrap"].values))
+                    if "UTCI_extrap" in proc.columns else float("nan"),
                 "n_hours": n_hours,
                 "valid": n_hours >= MIN_DAYS_PER_YEAR * 24 * 0.9,
             }
@@ -1614,8 +1665,13 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
                 if not sl.empty:
                     event_slices[year] = sl.copy()
             records.append(rec)
+            # only the vapour-pressure hours censor the maximum; wind-clipped
+            # hours keep a value, so flagging those here would cry wolf.
+            _ug = rec.get("UTCI_uren_damp", 0)
             tail = (f" Tmax={rec['T_air_max']:5.1f}  WBT={rec['WBT_max']:5.1f}  "
-                    f"WBGTmax={rec['WBGT_max']:5.1f}  UTCImax={rec['UTCI_max']:5.1f}")
+                    f"WBGTmax={rec['WBGT_max']:5.1f}  UTCImax={rec['UTCI_max']:5.1f}"
+                    + (f" (UTCI >= : {_ug} h undefined, extrap "
+                       f"{rec.get('UTCI_max_extrap', float('nan')):.1f})" if _ug > 0 else ""))
             print(tail if IS_TTY else label + tail)
         except requests.RequestException as e:
             print((" FETCH FAILED (%s)" % e) if IS_TTY else label + (" FETCH FAILED (%s)" % e))
@@ -1653,6 +1709,69 @@ def build_annual_maxima(lat: float, lon: float, tz: str, city: Dict,
     if "T_air_max_kc" in out.columns:
         print_kustcorrectie_scenario(out)
     return out
+
+
+def utci_censuur_melden(annual: pd.DataFrame) -> None:
+    """Say how much of the UTCI record is a lower bound. [2026-12-24, issue 30]
+
+    Two different failures, deliberately reported apart:
+
+    WIND outside 0.5-17 m/s -- the hour still has a UTCI value, computed with
+    the wind clipped into range. An extrapolation, not a gap, and the mild,
+    long-known case. The suite's own 36-year Dutch smoke-test record is
+    entirely this: 12707 hours over 36 years, 4.03 %, not one of them vapour.
+
+    VAPOUR PRESSURE above 50 hPa -- the hour is NaN and DISAPPEARS from any
+    nanmax. That is the one that censors the record, and the hours it takes
+    are the hottest and most humid of the year, so the warmer the year the
+    more it takes. Reported first, and only then with the warning, because
+    adding the two together would overstate a wind-only record badly.
+    """
+    if "UTCI_uren_ongeldig" not in annual.columns:
+        return
+    n_damp = int(annual["UTCI_uren_damp"].clip(lower=0).sum()) \
+        if "UTCI_uren_damp" in annual.columns else -1
+    n_wind = int(annual["UTCI_uren_wind"].clip(lower=0).sum()) \
+        if "UTCI_uren_wind" in annual.columns else -1
+    tot_h = int(annual["n_hours"].sum()) if "n_hours" in annual.columns else 0
+
+    if n_damp == 0 and n_wind == 0:
+        print("\n  UTCI: every hour of every year inside the applicability limits.")
+        return
+
+    print("\n  UTCI applicability:")
+    if n_wind > 0:
+        jw = int((annual["UTCI_uren_wind"] > 0).sum())
+        print(f"    wind outside 0.5-17 m/s: {n_wind} hours in {jw} of {len(annual)} years"
+              + (f" ({100.0 * n_wind / tot_h:.2f} %)" if tot_h else "")
+              + ". Those hours KEEP a value,")
+        print("      computed with the wind clipped into range -- an extrapolation in wind,")
+        print("      not a gap in the record, and not a reason to distrust the trend.")
+    if n_damp <= 0:
+        print("    vapour pressure: no hour above 50 hPa. The annual maxima are complete.")
+        return
+
+    jd = int((annual["UTCI_uren_damp"] > 0).sum())
+    print(f"    VAPOUR PRESSURE above 50 hPa: {n_damp} hours in {jd} of {len(annual)} years"
+          + (f" ({100.0 * n_damp / tot_h:.2f} %)" if tot_h else "") + ".")
+    print("      These hours are NaN and vanish from the annual maximum, and they are the")
+    print("      hottest and most humid of the year. UTCI_max for those years is a LOWER")
+    print("      BOUND, not the year's maximum.")
+    if "UTCI_max_extrap" in annual.columns:
+        d = (annual["UTCI_max_extrap"] - annual["UTCI_max"]).replace([np.inf, -np.inf], np.nan)
+        d = d[annual["UTCI_uren_damp"] > 0].dropna()
+        if len(d):
+            print(f"      Extrapolated maximum is {d.mean():+.2f} degC higher on average "
+                  f"(largest {d.max():+.2f}).")
+    erg = annual.loc[annual["UTCI_uren_damp"] > 0, "UTCI_uren_damp"] \
+        .sort_values(ascending=False).head(3)
+    print("      Worst years: " + ", ".join(f"{j} ({int(v)} h)" for j, v in erg.items()))
+    print("      DO NOT read a UTCI trend off this series. Measured on a humid coastal test")
+    print("      series, censored UTCI_max trends at +0.02 degC per degree of warming and")
+    print("      FALLS between steps, where wet bulb rises +0.98; the extrapolated series")
+    print("      runs the other way, +5.77, reaching UTCI 85 degC. Neither is a number to")
+    print("      quote. Use WBGT_max or WBT_max for a trend in a humid climate: both are")
+    print("      defined at every vapour pressure. (onderzoek_utci_censuur_2026-12-24)")
 
 
 def print_kustcorrectie_scenario(annual: pd.DataFrame) -> None:
@@ -4276,6 +4395,10 @@ def main():
                                                   if (ENABLE_LIVEABILITY and HEATLIM_AVAILABLE
                                                       and ENABLE_LIVEABILITY_PROJECTION)
                                                   else None))
+
+    # [2026-12-24, README issue 30] Before any UTCI figure is read, say how
+    # much of the UTCI record is a lower bound.
+    utci_censuur_melden(annual)
 
     available_first = int(annual.index.min())
     available_last = int(annual.index.max())

@@ -47,7 +47,10 @@ UTCI CALCULATION NOTES:
   * Wind speed: 0.5 to 17 m/s (1.8 to 61.2 km/h)
   * Relative humidity: 5 to 100%
 - Wind values outside this range are automatically clipped
-- Column 'UTCI_valid' flags where original wind was within standard range
+- Column 'UTCI_valid' flags hours inside ALL applicability limits, including
+  water-vapour pressure <= 50 hPa (NOT wind alone -- see README issue 30)
+- Column 'UTCI_extrap' holds UTCI with limit_inputs=False: defined everywhere,
+  but extrapolated beyond the polynomial's validated range
 - UTCI values for clipped wind should be interpreted with caution
 - For high wind conditions (>17 m/s), UTCI represents extrapolated estimates
 
@@ -206,7 +209,8 @@ def _utc_naar_lokaal(index: pd.DatetimeIndex, tz: str) -> pd.DatetimeIndex:
 
 # [2026-10-25] Shared physics and location helpers now live in thermal_env.py
 # (one implementation for the Data Engine and Klimatos).
-from thermal_env import (geocode_city_candidates, select_city, calculate_solar_parameters,
+from thermal_env import (utci_geldigheid, utci_reden,
+                         geocode_city_candidates, select_city, calculate_solar_parameters,
                          wind_speed_at_height, calculate_uhi_oke, _calculate_globe_scalar,
                          _calculate_mrt_scalar, calculate_globe_vectorized, calculate_mrt_vectorized,
                          GLOBE_MODEL, natuurlijke_natte_bol)
@@ -778,11 +782,30 @@ def process_weather_data(df: pd.DataFrame, city: Dict, lat: float, lon: float, t
         rh=df["RH_urban"].values
     )
     df["UTCI"] = utci_res.utci if hasattr(utci_res, 'utci') else utci_res
-    
-    # Add flag column to indicate where UTCI is extrapolated beyond standard limits
-    df["UTCI_valid"] = (wind_original >= 0.5) & (wind_original <= 17.0)
+
+    # [2026-12-24, README issue 30] The flag used to cover WIND ALONE, and the
+    # comment above still lists only temperature, wind and humidity. UTCI is
+    # also undefined above 50 hPa water-vapour pressure (33 degC at RH 100 %,
+    # 35 degC at RH 89 %), where pythermalcomfort returns NaN without raising.
+    # Those are precisely the hot, humid hours a warming-climate warning is
+    # about. The flag now follows every limit, read from the library's own
+    # answer, and UTCI_extrap carries an explicitly extrapolated series so a
+    # consumer can choose between a gap and a labelled extrapolation instead
+    # of losing the hours without noticing.
+    geldig = utci_geldigheid(df["T_air_urban"].values, df["MRT"].values,
+                             wind_original, df["RH_urban"].values,
+                             utci_standaard=df["UTCI"].values)
+    df["UTCI_valid"] = geldig["geldig"]
+    df["UTCI_vapour_pressure_hPa"] = geldig["pa_hpa"]
+    utci_extr = utci(tdb=df["T_air_urban"].values, tr=df["MRT"].values,
+                     v=wind_clipped, rh=df["RH_urban"].values, limit_inputs=False)
+    df["UTCI_extrap"] = utci_extr.utci if hasattr(utci_extr, 'utci') else utci_extr
     valid_pct = df["UTCI_valid"].sum() / len(df) * 100
-    logger.info(f"UTCI validity: {valid_pct:.1f}% of values within standard range (0.5-17 m/s wind)")
+    logger.info(f"UTCI validity: {valid_pct:.1f}% of hours within the applicability limits")
+    if valid_pct < 100.0:
+        logger.warning(utci_reden(geldig))
+        logger.warning("UTCI is NaN for those hours; use UTCI_extrap (extrapolated, "
+                       "outside the polynomial's validated range) if a value is needed.")
     
     return df
 

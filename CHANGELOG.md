@@ -7,6 +7,48 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24d] UTCI's silent censoring in humid heat (README issue 30)
+
+The first of the four warm-side findings, repaired as far as it can be.
+
+THE FAULT. UTCI is undefined above 50 hPa water-vapour pressure -- 33 degC at
+RH 100 %, 35 degC at RH 89 % -- and pythermalcomfort returns NaN there without
+raising. The Data Engine's UTCI_valid flagged WIND ALONE, so a NaN from
+humidity was labelled valid; Klimatos had no flag at all and took UTCI_max with
+nanmax. The hours it dropped are the hottest and most humid of the year.
+
+THE REPAIR. thermal_env.utci_geldigheid() reads validity off the LIBRARY'S OWN
+ANSWER (NaN means rejected) rather than a duplicated formula, so the flag cannot
+drift from the library's limits; a check confirms it matches the NaN pattern
+exactly. Both pipelines now set UTCI_valid over every limit; the Data Engine
+adds UTCI_vapour_pressure_hPa; both add UTCI_extrap. Each annual record carries
+UTCI_uren_ongeldig, UTCI_uren_damp, UTCI_uren_wind, UTCI_max_volledig and
+UTCI_max_extrap; the event-window mean carries UTCI_event_uren_ongeldig.
+utci_censuur_melden() prints the state before any UTCI figure is read.
+
+THE CORRECTION THAT MATTERS MOST. A first version reported wind and vapour
+together. On the suite's own 36-year Dutch record that read as "36 of 36 years,
+12707 hours, 4.03 % censored" -- and every one of those hours is WIND, not one
+vapour (the extrapolated maximum came back +0.00 degC higher, so no hour was NaN
+at all). A wind-clipped hour KEEPS a value and is an extrapolation in wind, not
+a gap. The two are now separate and only the vapour count triggers the warning.
+Merged, this repair would have replaced a silent understatement with a loud
+overstatement. So the issue bites a warming or tropical-humid record, NOT the
+present Dutch one.
+
+WHAT COULD NOT BE REPAIRED. On the humid-coastal test series the censored
+UTCI_max still trends +0.023 degC per degree and still FALLS between steps,
+while the extrapolated series runs the other way at +5.766, reaching UTCI
+85.4 degC; the wet-bulb reference rises a steady +0.978. The extrapolation is
+continuous with the valid range -- nothing jumps at 50 hPa -- but its gradient
+was already steepening inside it (1.50 to 2.80 degC/degC between 26 and 35 degC
+at RH 85 %) and keeps rising. UTCI cannot carry a warming trend in a humid
+climate; Klimatos now says so and names WBGT_max and WBT_max instead.
+
+Document onderzoek_utci_censuur_2026-12-24.md, script
+onderzoek_utci_censuur_2026-12-24.py, test test_utci_geldigheid_2026_12_24.py
+(20 checks, registered in run_all_tests.py). Full suite green.
+
 ## [2026-12-24c] The warm side, swept for the first time
 
 Everything on 12-22 and 12-23 measured the cold arm. The author pointed out that the

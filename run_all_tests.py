@@ -52,6 +52,7 @@ TESTS = [  # (script, slow?)
     ("test_klimatos_kustcorrectie.py", False),
     ("test_tijdzone.py", False),
     ("test_wbgt_liljegren.py", False),
+    ("test_utci_geldigheid_2026_12_24.py", False),
     ("test_plausibility_2026_10_14.py", True),
     ("test_individual_engine.py", True),
     ("test_loper.py", True),

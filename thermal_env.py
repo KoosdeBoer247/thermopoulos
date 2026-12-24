@@ -425,9 +425,92 @@ def actualiseer_straling(df: pd.DataFrame, meta) -> tuple:
         df["T_wetbulb_natural"] = tn
         df["WBGT"] = 0.7 * tn + 0.2 * tg + 0.1 * ta
     if "UTCI" in df.columns and "wind_10m" in df.columns:
-        r = utci(tdb=ta, tr=mrt, v=np.clip(df["wind_10m"].to_numpy(dtype=float), 0.5, 17.0), rh=rh)
+        w10 = df["wind_10m"].to_numpy(dtype=float)
+        wc = np.clip(w10, UTCI_WIND_LIMIET[0], UTCI_WIND_LIMIET[1])
+        r = utci(tdb=ta, tr=mrt, v=wc, rh=rh)
         df["UTCI"] = r.utci if hasattr(r, "utci") else r
+        # [2026-12-24] the flag follows every limit, not wind alone, and an
+        # explicitly extrapolated series keeps the hot humid hours readable.
+        g = utci_geldigheid(ta, mrt, w10, rh, utci_standaard=df["UTCI"].to_numpy(dtype=float))
+        df["UTCI_valid"] = g["geldig"]
+        re = utci(tdb=ta, tr=mrt, v=wc, rh=rh, limit_inputs=False)
+        df["UTCI_extrap"] = re.utci if hasattr(re, "utci") else re
     return df, True
+
+
+UTCI_PA_LIMIET_HPA = 50.0   # pythermalcomfort: pa <= 5.0 kPa
+UTCI_WIND_LIMIET = (0.5, 17.0)
+
+
+def utci_dampdruk_hpa(t_lucht, rv):
+    """Water-vapour pressure in hPa from air temperature (degC) and RH (%).
+
+    Uses pythermalcomfort's own saturation pressure, so this matches the
+    quantity the library itself bounds at 50 hPa.
+    """
+    try:
+        from pythermalcomfort.psychrometrics import p_sat
+    except ImportError:                                    # older library
+        from pythermalcomfort.utilities import p_sat
+    t = np.asarray(t_lucht, dtype=float)
+    r = np.asarray(rv, dtype=float)
+    return (np.asarray(p_sat(t), dtype=float) / 100.0) * (r / 100.0)
+
+
+def utci_geldigheid(t_lucht, mrt, wind_10m, rv, utci_standaard=None):
+    """Which hours fall inside UTCI's applicability limits, and why not.
+
+    [2026-12-24, README issue 30] The suite used to flag UTCI validity on
+    WIND ALONE. UTCI is also undefined above 50 hPa water-vapour pressure --
+    reached at 33 degC and RH 100 %, or 35 degC and RH 89 % -- and
+    pythermalcomfort returns NaN there without raising. Those hours are
+    exactly the hot, humid hours a warming-climate warning is about, and an
+    annual maximum taken with nanmax dropped them silently.
+
+    Validity is read from the library's own answer where that is given
+    (``utci_standaard``: NaN means the library rejected the hour), so the
+    flag cannot drift from the library's limits; the per-limit breakdown
+    below is for REPORTING the reason, not for deciding validity.
+
+    Returns a dict with boolean arrays 'geldig', 'wind_ok', 'damp_ok',
+    't_ok', 'mrt_ok' and the vapour pressure 'pa_hpa'.
+    """
+    ta = np.asarray(t_lucht, dtype=float)
+    tr = np.asarray(mrt, dtype=float)
+    w = np.asarray(wind_10m, dtype=float)
+    rh = np.asarray(rv, dtype=float)
+    pa = utci_dampdruk_hpa(ta, rh)
+    wind_ok = (w >= UTCI_WIND_LIMIET[0]) & (w <= UTCI_WIND_LIMIET[1])
+    damp_ok = pa <= UTCI_PA_LIMIET_HPA
+    t_ok = (ta >= -50.0) & (ta <= 50.0)
+    mrt_ok = ((tr - ta) >= -30.0) & ((tr - ta) <= 70.0)
+    if utci_standaard is None:
+        geldig = wind_ok & damp_ok & t_ok & mrt_ok
+    else:
+        # The library's own verdict, plus the wind the caller clipped away
+        # before calling it (clipped wind passes the library's check).
+        geldig = wind_ok & ~np.isnan(np.asarray(utci_standaard, dtype=float))
+    return dict(geldig=geldig, wind_ok=wind_ok, damp_ok=damp_ok,
+                t_ok=t_ok, mrt_ok=mrt_ok, pa_hpa=pa)
+
+
+def utci_reden(g):
+    """One short line naming how many hours each UTCI limit rejected."""
+    n = int(np.size(g['geldig']))
+    uit = int(n - np.count_nonzero(g['geldig']))
+    if uit == 0:
+        return f"UTCI: all {n} hours within the applicability limits"
+    d = [("vapour pressure > %.0f hPa" % UTCI_PA_LIMIET_HPA,
+          int(np.count_nonzero(~g['damp_ok']))),
+         ("wind outside %.1f-%.0f m/s" % UTCI_WIND_LIMIET,
+          int(np.count_nonzero(~g['wind_ok']))),
+         ("air temperature outside -50..50 degC",
+          int(np.count_nonzero(~g['t_ok']))),
+         ("MRT - air outside -30..70 degC",
+          int(np.count_nonzero(~g['mrt_ok'])))]
+    waarom = ", ".join(f"{k}: {v}" for k, v in d if v)
+    return (f"UTCI: {uit} of {n} hours ({100.0 * uit / max(n, 1):.1f} %) outside "
+            f"the applicability limits ({waarom})")
 
 
 def geocode_city_candidates(city: str, max_results: int = 7) -> List[Dict]:
