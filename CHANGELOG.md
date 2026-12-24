@@ -7,6 +7,28 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24b] Release 2026-12-24
+
+run_all_tests.py: ALL TESTS PASSED, exit code 0, over the 13 reported scripts
+(test_end_to_end 411 s, test_individual_engine 105 s). No Python in the shipped model
+changed since the 12-23 green run -- only documentation, the corrections above, and
+tempolus_sweep_2026-12-23.py, which is a research script and not part of the model.
+
+During the run three requests to air-quality-api.open-meteo.com were refused by this
+machine's network policy. The suite treats air quality as optional and the tests pass
+without it, but a hindcast that needs AQI will be silently without it here; on the
+author's own machine the host is reachable.
+
+Shipped state: BF_GATE_FLOOR_ERR_CR on at 1.0 K, both arms rebuilt in one pass on the
+author's coastal cache, intercepts ehs -8.720346 and ehe -8.358135, thermal confidence
+bands as reporting only.
+
+Carried forward unresolved, in the order worth attacking: the pacing loop's authority
+(0.512 MET over a race at the worst Falmouth edition, thermal gain hard-clipped at
+0.25 MET/degC, neither bound sourced); whether KLEDING_PER_TEMPERATUUR holds static or
+resultant insulation; Falmouth 2015 supplying 42 % of the EHS calibration with 89.8 %
+of its field above 40.5 degC; and no dropout model anywhere in the suite.
+
 ## [2026-12-24a] The nine tenths is refuted: the loop absorbs 1 %, not 90 %
 
 Re-tested on the author's instruction, after 12-24's decomposition showed the whole
