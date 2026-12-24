@@ -132,3 +132,9 @@ minutes, which a proportional gain of any size does not reproduce.
 Three of my own explanations were wrong before this one measured out. The analytical
 result in sections 1 and 2 is arithmetic on the shipped constants and does not depend
 on any of them.
+
+> **Correction, 2026-12-24.** Where this document says the pacing loop absorbs about
+> nine tenths of a pace perturbation, that is withdrawn. A controlled re-test with
+> the loop switched off gives +0.193 degC against +0.192 with it on: the loop
+> absorbs about 1 %. See the correction at the end of
+> `onderzoek_warmtebronnen_koude_2026-12-22.md`.

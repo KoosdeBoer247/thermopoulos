@@ -102,3 +102,61 @@ in the diagram myself two hours earlier.
 Abstract only, and marked at the citation: Ito 2013. The JOS-3 control laws are
 read from `pythermalcomfort/jos3_functions/thermoregulation.py` in the installed
 package. The DOI resolves, is not retracted and carries no notice.
+
+---
+
+## Correction, 2026-12-24: the nine tenths is refuted
+
+**The claim in section 3 above -- "the loop eats roughly nine tenths of the thermal
+effect of a pace increase" -- does not survive a controlled re-test. The loop
+absorbs about one per cent.**
+
+The original measurement compared two runs with the pacing loop active in both, and
+attributed the small core change to the loop. It never ran the same comparison with
+the loop switched off, so it could not separate what the loop did from what the
+simulation would have done anyway.
+
+Re-tested at the same Veltmeijer conditions, N = 300, seed 42, with the pace scaled
+at the SAMPLER so that MET, duration and the sustainability check all follow (an
+earlier attempt that set `pace_min_per_km` after population generation changed
+nothing at all, because `individual_met = _acsm_met_from_pace(pace_this_runner)` is
+evaluated at generation time and the field is only a record afterwards):
+
+| | core median | time | sd | start MET |
+|---|---|---|---|---|
+| loop ON, own pace | 38.669 | 88.0 | 0.486 | 10.56 |
+| loop ON, 13 % faster | 38.861 | 81.0 | 0.570 | 11.44 |
+| loop OFF, own pace | 38.678 | 88.0 | 0.512 | 10.56 |
+| loop OFF, 13 % faster | 38.871 | 80.0 | 0.611 | 11.44 |
+
+**Core effect with the loop on: +0.192 degC. With the loop fully disabled
+(`K_P_PACING` = 0, `K_P_PACING_CV` = 0, integral cap 0, ceiling off): +0.193 degC.**
+
+The loop absorbs 1 % of the effect, not 90 %. This is consistent with what was
+measured on 2026-12-24 about the loop's authority: over a whole race it removes
+0.512 MET at the worst Falmouth edition and about 0.13 at Veltmeijer-like
+conditions. A loop with that authority cannot claw back the 0.88 MET that a 13 %
+pace increase adds, and it does not.
+
+The shortfall in realised pace (13 % asked, 8 % delivered in time) is also not the
+loop: with the loop off it is the same. It comes from the pace-to-MET conversion and
+the sustainability rejection, which needed 308 draws for 300 valid profiles at the
+faster pace against 301 at the normal one.
+
+### What falls with it
+
+Two conclusions in this document rested entirely on the nine tenths and are
+withdrawn:
+
+- **"The whole class of answers the author asked about is ruled out."** It is not.
+  Raising heat production in cool conditions does raise the core, roughly in
+  proportion.
+- **"The 0.52 degC gap cannot be filled from the production side at all."** It can
+  be, in part. On these numbers a 13 % pace increase is worth 0.19 degC, so the
+  measured 5 % pace difference between 10.5 and 20.2 degC is worth about
+  **0.07 degC** -- against a level gap that the operating-point corrections of
+  2026-12-23 brought down to about 0.205 degC. That is roughly a third of what
+  remains, from a path this document declared closed.
+
+The non-shivering and shivering findings in sections 1 and 2 are unaffected: those
+were measured directly against the control equations, not through the loop.

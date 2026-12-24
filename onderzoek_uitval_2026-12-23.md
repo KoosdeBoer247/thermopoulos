@@ -145,3 +145,9 @@ reachable full text, so their methods and numbers here come from their structure
 abstracts and records, retrieved through PubMed and Crossref, and an exact figure
 should be checked against the paper before it is reused. El Helou 2012 was read in
 full from the copy the author supplied.
+
+> **Correction, 2026-12-24.** Where this document says the pacing loop absorbs about
+> nine tenths of a pace perturbation, that is withdrawn. A controlled re-test with
+> the loop switched off gives +0.193 degC against +0.192 with it on: the loop
+> absorbs about 1 %. See the correction at the end of
+> `onderzoek_warmtebronnen_koude_2026-12-22.md`.

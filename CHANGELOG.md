@@ -7,6 +7,50 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24a] The nine tenths is refuted: the loop absorbs 1 %, not 90 %
+
+Re-tested on the author's instruction, after 12-24's decomposition showed the whole
+loop removes 0.512 MET over a race at the worst Falmouth edition and about 0.13 at
+Veltmeijer -- too little to claw back the 0.88 MET a 13 % pace increase adds.
+
+The first re-test was INVALID and is reported as such: it set pace_min_per_km after
+population generation, which changes nothing, because individual_met =
+_acsm_met_from_pace(pace_this_runner) is evaluated at generation time and the field
+is only a record afterwards. All four runs gave 88.0 min and identical cores. That it
+reported "scaled for 300 participants" and still did nothing is the reason the second
+attempt carries a start-MET column as its own control.
+
+Valid re-test, pace scaled AT THE SAMPLER so MET, duration and the sustainability
+check all follow. N = 300, seed 42, Veltmeijer conditions:
+
+  loop ON,  own pace     core 38.669   88.0 min   sd 0.486   start MET 10.56
+  loop ON,  13 % faster  core 38.861   81.0 min   sd 0.570   start MET 11.44
+  loop OFF, own pace     core 38.678   88.0 min   sd 0.512   start MET 10.56
+  loop OFF, 13 % faster  core 38.871   80.0 min   sd 0.611   start MET 11.44
+
+Core effect +0.192 degC with the loop on, +0.193 with it fully disabled. THE LOOP
+ABSORBS 1 %. The 12-22 measurement compared two runs with the loop active in both and
+attributed the small change to the loop; it never ran the control.
+
+The shortfall in realised pace (13 % asked, 8 % delivered) is not the loop either --
+identical with the loop off. It is the pace-to-MET conversion and the sustainability
+rejection, which needed 308 draws for 300 profiles at the faster pace against 301.
+
+WHAT FALLS. Two conclusions of 12-22 rested on the nine tenths and are withdrawn:
+that the whole class of production-side answers is ruled out, and that the 0.52 degC
+gap cannot be filled from the production side at all. On these numbers the measured
+5 % pace difference between 10.5 and 20.2 degC is worth about 0.07 degC, against a
+level gap that 12-23's operating-point corrections brought to about 0.205 degC --
+roughly a third of what remains, from a path declared closed.
+
+Unaffected: the shivering and non-shivering results, measured directly against the
+control equations rather than through the loop; and [2026-12-23j]'s arithmetic on the
+shipped constants.
+
+Corrections appended to onderzoek_warmtebronnen_koude_2026-12-22.md (the source) and
+flagged in onderzoek_tempolus_2026-12-23.md, onderzoek_uitval_2026-12-23.md and
+onderzoek_tempopad_2026-12-22.md.
+
 ## [2026-12-23k] The pacing gain is hard-clipped at 0.25, and that is why nothing moved
 
 The sweep over K_P_PACING 0.10 to 2.00 on Falmouth 2015 moved the median peak core by

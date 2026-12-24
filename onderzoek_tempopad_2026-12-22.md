@@ -180,3 +180,9 @@ assumption that it is a strong one.
 Read in full: El Helou 2012, from the PDF the author supplied, apart from
 Table S3 which the PDF does not contain. Abstract only, and marked at each
 citation: Ely 2007, Ely 2008, Montain 2007.
+
+> **Correction, 2026-12-24.** Where this document says the pacing loop absorbs about
+> nine tenths of a pace perturbation, that is withdrawn. A controlled re-test with
+> the loop switched off gives +0.193 degC against +0.192 with it on: the loop
+> absorbs about 1 %. See the correction at the end of
+> `onderzoek_warmtebronnen_koude_2026-12-22.md`.
