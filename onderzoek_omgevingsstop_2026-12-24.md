@@ -91,12 +91,19 @@ stopped and 36.5 / 46.0 / 52.0 / 57.0 % above 42 degC.
 
 ## 5. What fails, decisively
 
-**The rate is impossible in the middle of the range.** At 30 degC air / WBGT
-27.8 the model puts 31.5 % of a 15 km field out. El Helou's curve at the same
-air temperature gives 6.05 % -- for a MARATHON, whose exposure is about 2.5
-times longer and which should therefore be an upper bound on a 15 km race. The
-model overshoots a bound by roughly a factor five. Falmouth 2015 ran at WBGT
-29.0, so this is inside the calibration, not a projection-only concern.
+**The rate is not credible in the middle of the range.** At 30 degC air / WBGT
+27.8 the model puts 31.5 % of a 15 km field out, where El Helou's curve at the
+same air temperature gives 6.05 %. Stated precisely, and corrected after the
+external review of 2026-12-24 rightly objected to the first wording: *the
+predicted withdrawal rate substantially exceeds the rate reported in the
+marathon reference study, despite the shorter exposure duration of the simulated
+event.* It is NOT a mathematically proven bound that is being exceeded -- the
+reference is a different distance, different fields, different courses and
+different selection (El Helou's races are Berlin, Paris and London marathons),
+and the first version of this document overstated it by calling the marathon
+figure an upper bound. The comparison is a strong indication, not a proof.
+Falmouth 2015 ran at WBGT 29.0, so this sits inside the calibration, not only in
+a projection.
 
 The cause is not the hazard. It is the input. Term B fires on the suite's own
 EHS state, and README issue 27 recorded that in the rebuilt Falmouth arm,
@@ -151,3 +158,57 @@ give 37.5. Found while measuring and corrected before reporting; the table in
 section 3 for 10 to 40 degC was measured with the shared stream and is reliable
 to about one point (both-terms at 35 degC: 63.0 shared against 62.0 separated).
 The earlier pickle is kept as `omgevingsstop_sweep_2026-12-24_gedeelde_stroom.pkl`.
+
+## 8. External review of 2026-12-24, and what its code claims turned out to be
+
+Three technical claims were checked against the code rather than accepted.
+
+**"The cardiovascular reserve lags one time step behind." Refuted.** The review
+read the name `prev_co_reserve_live` and concluded the two criteria are
+evaluated at different instants. Within one iteration `t_rect` is set first,
+then `prev_co_reserve_live` is assigned from THIS step's snapshot (inside
+`if CVR_AVAILABLE and i > 0`), and only then does the stop block run, so both
+criteria describe the same instant. The name is for the pacing term, which reads
+it on the NEXT iteration. There is one real edge the review did not name: at
+i == 0 the value is still None and the hazard takes the compensated branch --
+the safe direction, and immaterial because the core is far below 40.5 at the
+start of a race. Now documented at the call site.
+
+**"Two participants with identical attributes share a stream." True, and
+measured to be unreachable.** On the standard population, 200 of 200 keys are
+unique, and vo2max, mf_score, weight and height each take 200 distinct values,
+so the generator cannot produce a collision. It would arise only for a
+deliberately cloned cohort -- the same profile repeated N times to study its own
+spread. Recorded at the function, with the one-line remedy if such a population
+type is ever added.
+
+**"The new module has no regression test." True, and now fixed.**
+`test_uitval_omgeving_2026_12_24.py`, 18 checks, registered in
+`run_all_tests.py`: off is off; each term switches off independently; the
+collapse hazard is zero below the clinical threshold, 1/tau in the EHS state and
+smaller by exactly the stated factor when compensated; a non-finite reserve
+falls to the compensated branch and not the full one; El Helou's curve
+reproduces its own minimum and rises on both sides; the two streams differ; the
+stream depends on the participant and not on evaluation order, and every key
+field changes it; and the per-step probability stays inside [0, 1] at any step
+length.
+
+**On the post-finish trajectory**, the review's advice was to keep the state at
+collapse apart from what the post-finish module does afterwards, rather than
+patch the latter with a cooling term -- which would introduce an unevidenced
+mechanism. Taken: `uitval_t_rect` and `uitval_co_reserve` now record the state
+AT the stop, and those are the only figures that should be quoted for a
+casualty. `simulate_post_finish` still treats a stopped runner as standing
+(`walked=not runner_stopped`), which models neither posture, loss of muscle
+activity, circulatory change, loss of consciousness, medical intervention nor
+active cooling, and so is not a prediction of the clinical course after a real
+collapse.
+
+**On the band scheme** the review proposes a boundary at 41 degC
+(40.5-41 severe, 41-42 outside JOS-3's sports validation, above 42 no reliable
+interpretation). The suite's shipped scheme has boundaries at 40.5 and 42.0,
+chosen by the author on 2026-12-23 after the 40/41 alternative was considered
+and rejected; the reasons are recorded beside `THERMISCHE_BANDEN` in
+`hestia_model.py`. A boundary at 41 would need a constant that does not exist.
+Left as it is, and noted here rather than changed, since it is the author's
+decision and was already taken deliberately.

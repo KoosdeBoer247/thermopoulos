@@ -1147,6 +1147,14 @@ def uitval_rng(participant_params, term: str = ''):
     """A per-runner random stream that does not depend on evaluation order.
 
     [2026-12-24] Each term draws from a stream of its OWN (term='A' / 'B').
+
+    [external review 2026-12-24] The review noted that two participants with
+    identical attributes would share a stream. Measured on the standard
+    population: 200 of 200 keys unique, and vo2max, mf_score, weight and
+    height each take 200 distinct values, so the generator cannot produce a
+    collision. It would only arise for a deliberately cloned cohort (the same
+    profile repeated N times to study its own spread). If such a population
+    type is ever added, give its profiles a stable id and mix it in here.
     With one shared stream, switching term A off shifted term B's draws, so a
     decomposition measured that way attributed to one term what was partly a
     different random sequence. Found while measuring, and corrected before the
@@ -5259,6 +5267,8 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
     _stroom_a = uitval_rng(participant_params, 'A') if UITVAL_OMGEVING else None
     _stroom_b = uitval_rng(participant_params, 'B') if UITVAL_OMGEVING else None
     _uitval_reden = None
+    _t_rect_bij_stop = float('nan')
+    _co_bij_stop = float('nan')
     # [fix] Tracks the live, in-loop CO_reserve estimate for cardiovascular-
     # driven pacing (see dynamic pacing block below). None until the first
     # live CVR step has run (i==0 has no previous step to base pacing on,
@@ -5650,6 +5660,17 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
             # prev_co_reserve_live is the live in-step CO reserve the
             # cardiovascular pacing term already uses; the co_reserve column
             # is only filled in after the loop, so it is not available here.
+            # [external review 2026-12-24] The review read the name and
+            # concluded the two criteria are evaluated one time step apart.
+            # Checked: they are not. Within one iteration t_rect is set first,
+            # then prev_co_reserve_live is assigned from THIS step's snapshot
+            # (inside `if CVR_AVAILABLE and i > 0`), and only then does this
+            # block run, so both criteria describe the same instant. The name
+            # is for the pacing term, which reads it on the NEXT iteration.
+            # The one real edge is i == 0, where it is still None: the hazard
+            # function then takes the compensated branch, which is the safe
+            # direction and immaterial because t_rect is far below 40.5 at the
+            # start of a race.
             _co_nu = (float(prev_co_reserve_live)
                       if prev_co_reserve_live is not None else float('nan'))
             _h_env = uitval_env_gevaar_per_min(float(temps[i]))
@@ -5663,6 +5684,19 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
             if _ta or _tb:
                 runner_stopped = True
                 _uitval_reden = 'instorting' if _tb else 'omgeving'
+                # [external review 2026-12-24] Record the state AT the stop.
+                # What simulate_post_finish does afterwards treats the runner
+                # as standing still (walked=not runner_stopped) and keeps
+                # integrating, which is not a model of a real collapse --
+                # posture, loss of muscle activity, circulatory change, loss
+                # of consciousness, medical intervention and active cooling
+                # are none of them modelled. The reviewer's advice was to keep
+                # these two apart rather than patch the second with an
+                # invented cooling term, which would add an unevidenced
+                # mechanism. So the state at the stop is reported separately
+                # and is the only one that should be quoted for a casualty.
+                _t_rect_bij_stop = float(t_rect)
+                _co_bij_stop = _co_nu
 
         first_aid_visit = (t_rect >= 40.5) or (water_loss_pct >= 2.0) or (rpe_total >= 17)
 
@@ -5720,6 +5754,8 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
             'dnf_cutoff':         bool(distance_mode and not race_finished and not runner_stopped),
             'stop_min':           stop_min,
             'uitval_reden':       _uitval_reden,
+            'uitval_t_rect':      _t_rect_bij_stop,
+            'uitval_co_reserve':  _co_bij_stop,
             'afterglow_total_c':  afterglow_total_c,
             'afterglow_max_step_c': afterglow_max_step_c,
         })

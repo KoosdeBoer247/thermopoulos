@@ -7,6 +7,47 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24f] External review of revision C, checked against the code
+
+Three code claims were checked rather than accepted.
+
+REFUTED: "the cardiovascular reserve lags one time step behind". Within one
+iteration t_rect is set, then prev_co_reserve_live is assigned from THIS step's
+snapshot (inside `if CVR_AVAILABLE and i > 0`), and only then does the stop
+block run, so both criteria describe the same instant. The name is for the
+pacing term, which reads it on the NEXT iteration. One real edge the review did
+not name: at i == 0 the value is still None and the hazard takes the
+compensated branch -- the safe direction, immaterial at the start of a race.
+Documented at the call site.
+
+TRUE BUT UNREACHABLE: identical attributes would share a stream. Measured on the
+standard population: 200 of 200 keys unique, and vo2max, mf_score, weight and
+height each take 200 distinct values. Only a deliberately cloned cohort could
+collide. Recorded with the remedy if such a population type is ever added.
+
+TRUE AND FIXED: no regression test. test_uitval_omgeving_2026_12_24.py, 18
+checks, registered in run_all_tests.py.
+
+ADVICE TAKEN on the post-finish trajectory: the state AT the stop is now
+recorded separately (uitval_t_rect, uitval_co_reserve) rather than patching the
+post-finish module with a cooling term, which would add an unevidenced
+mechanism. simulate_post_finish still treats a stopped runner as standing, which
+models no part of a real collapse, so only the state at the stop should be
+quoted for a casualty.
+
+WORDING CORRECTED, and the review was right: the marathon reference is not a
+proven upper bound on a 15 km race. Now stated as "the predicted withdrawal rate
+substantially exceeds the rate reported in the marathon reference study, despite
+the shorter exposure duration of the simulated event" -- a strong indication,
+not a proof.
+
+BAND SCHEME left as it is: the review proposes a boundary at 41 degC, but the
+author chose 40.5 and 42.0 on 2026-12-23 after 40/41 was considered and
+rejected, and a boundary at 41 would need a constant that does not exist. Noted,
+not changed.
+
+Full suite green.
+
 ## [2026-12-24e] An environment-driven stop model, off by default (README issue 34)
 
 Built at the author's request after the RPE stop was measured and rejected as
