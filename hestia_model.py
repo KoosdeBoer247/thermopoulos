@@ -695,6 +695,7 @@ try:
 except ImportError:
     TimezoneFinder = None
 import pvlib
+import hashlib
 import math
 from pythermalcomfort.models import JOS3
 # [2026-10-16] Gradual age decrement for JOS-3 (variant C) instead of its
@@ -1051,6 +1052,115 @@ import seaborn as sns
 import random
 import os
 import pickle
+
+# ---------------------------------------------------------------------------
+# [2026-12-24] ENVIRONMENT-DRIVEN STOP MODEL -- PROPOSAL, OFF BY DEFAULT.
+#
+# Why this exists. README issue 33: HESTIA's RPE stop is unreachable at the
+# standard training factor, and making it reachable was measured and rejected
+# because it is ANTI-SELECTIVE -- at 30 degC and the only defensible threshold
+# it removes 6 % of the field while catching 0 % of the runners heading past
+# 42 degC, because it fires on heart-rate reserve and is RAISED by motivation.
+# Issues 27 and 31 name the real gap: the model keeps integrating heat into a
+# body that has already collapsed.
+#
+# What the literature does and does not support (reviewed 2026-12-23):
+#  * NOT a core-temperature termination threshold. Ely et al. 2009
+#    (10.1152/japplphysiol.00577.2009) found runners above 40 degC ran at
+#    279 +/- 28 m/min against 282 +/- 27 below it, P = 0.82. Hyperthermia with
+#    intact circulation is compensated, and those runners finish.
+#  * The CONJUNCTION of hyperthermia and cardiovascular failure is what stops
+#    a person; that is the suite's own EHS criterion, not a new one.
+#  * Withdrawal rises with environmental heat at FIELD level: El Helou et al.
+#    2012 give withdrawal (%) = 0.02 T^2 - 0.59 T + 5.75, minimum 1.40 % at
+#    14.75 degC (the curve reproduces that minimum exactly, which is the only
+#    internal check available on it here). Vihma 2010
+#    (10.1007/s00484-009-0280-x) found non-finishers correlated with air
+#    temperature and specific humidity at r = 0.72.
+#
+# So the model has two terms, deliberately kept apart because they rest on
+# different evidence and fail differently:
+#
+#   TERM A, environmental withdrawal. A field-level hazard from El Helou's
+#   curve, NOT selective for any individual. It reproduces an observed
+#   aggregate and nothing more. El Helou's curve is for marathons, so it is
+#   converted to a per-minute hazard over UITVAL_MARATHON_MIN and applied over
+#   the actual race duration. That duration scaling is a first approximation
+#   and is the weakest assumption in this model.
+#
+#   TERM B, collapse. A hazard conditioned on the suite's own EHS state
+#   (T_rect >= T_AUC_KLINISCH and CO_reserve <= CO_RESERVE_CEILING_TOL), with a
+#   much slower hazard for compensated hyperthermia (hot, circulation intact),
+#   which is what Ely observed. This is the term that is selective by
+#   construction: it acts on exactly the runners the suite is wrong about.
+#
+# EVERY constant below is a domain choice with no measurement behind it. None
+# is fitted, because fitting them against the EHS outcome they alter would be
+# circular. They are therefore defaults to be swept, not calibrated values,
+# and the whole model is OFF unless switched on explicitly.
+# ---------------------------------------------------------------------------
+UITVAL_OMGEVING = bool(int(os.environ.get("HESTIA_UITVAL_OMGEVING", "0")))
+UITVAL_TERM_A = bool(int(os.environ.get("HESTIA_UITVAL_TERM_A", "1")))
+UITVAL_TERM_B = bool(int(os.environ.get("HESTIA_UITVAL_TERM_B", "1")))
+UITVAL_TAU_INSTORTING_MIN = float(os.environ.get("HESTIA_UITVAL_TAU_MIN", 10.0))
+UITVAL_GECOMPENSEERD_FACTOR = float(os.environ.get("HESTIA_UITVAL_COMP_FACTOR", 10.0))
+UITVAL_MARATHON_MIN = 240.0     # the exposure El Helou's withdrawal curve covers
+
+
+def el_helou_uitval_pct(t_air_c: float) -> float:
+    """Field withdrawal (% of starters) against air temperature, El Helou 2012.
+
+    Minimum 1.40 % at 14.75 degC, which this returns exactly; that identity is
+    the only check available on the coefficients here. Clipped at 0.
+    """
+    t = float(t_air_c)
+    return max(0.0, 0.02 * t * t - 0.59 * t + 5.75)
+
+
+def uitval_env_gevaar_per_min(t_air_c: float) -> float:
+    """Term A: per-minute withdrawal hazard from El Helou's field curve."""
+    if not UITVAL_TERM_A:
+        return 0.0
+    w = min(el_helou_uitval_pct(t_air_c), 99.0) / 100.0
+    return -math.log(1.0 - w) / UITVAL_MARATHON_MIN
+
+
+def uitval_instorting_gevaar_per_min(t_rect: float, co_reserve: float) -> float:
+    """Term B: per-minute collapse hazard, selective by construction.
+
+    Full hazard only where hyperthermia and cardiovascular failure coincide --
+    the suite's own EHS state. Compensated hyperthermia (hot, reserve intact)
+    gets a hazard smaller by UITVAL_GECOMPENSEERD_FACTOR, because Ely's runners
+    above 40 degC kept running at an unchanged speed.
+    """
+    if not UITVAL_TERM_B or not np.isfinite(t_rect):
+        return 0.0
+    if t_rect < T_AUC_KLINISCH:
+        return 0.0
+    basis = 1.0 / max(1e-6, UITVAL_TAU_INSTORTING_MIN)
+    if np.isfinite(co_reserve) and co_reserve <= CO_RESERVE_CEILING_TOL:
+        return basis
+    return basis / max(1.0, UITVAL_GECOMPENSEERD_FACTOR)
+
+
+def uitval_rng(participant_params, term: str = ''):
+    """A per-runner random stream that does not depend on evaluation order.
+
+    [2026-12-24] Each term draws from a stream of its OWN (term='A' / 'B').
+    With one shared stream, switching term A off shifted term B's draws, so a
+    decomposition measured that way attributed to one term what was partly a
+    different random sequence. Found while measuring, and corrected before the
+    decomposition was reported.
+    """
+    sleutel = (term,round(float(getattr(participant_params, 'vo2max', 0.0) or 0.0), 6),
+               int(getattr(participant_params, 'age', 0) or 0),
+               round(float(getattr(participant_params, 'mf_score', 0.0) or 0.0), 6),
+               round(float(getattr(participant_params, 'weight', 0.0) or 0.0), 6),
+               round(float(getattr(participant_params, 'height', 0.0) or 0.0), 6))
+    h = hashlib.sha256(repr(sleutel).encode('utf-8')).digest()
+    return np.random.default_rng(int.from_bytes(h[:8], 'big'))
+
+
 
 try:
     from openpyxl import load_workbook
@@ -5145,6 +5255,10 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
     results                 = []
     cumulative_water_loss   = 0
     runner_stopped          = False
+    # [2026-12-24] Environment-driven stop model (proposal, off by default).
+    _stroom_a = uitval_rng(participant_params, 'A') if UITVAL_OMGEVING else None
+    _stroom_b = uitval_rng(participant_params, 'B') if UITVAL_OMGEVING else None
+    _uitval_reden = None
     # [fix] Tracks the live, in-loop CO_reserve estimate for cardiovascular-
     # driven pacing (see dynamic pacing block below). None until the first
     # live CVR step has run (i==0 has no previous step to base pacing on,
@@ -5525,6 +5639,31 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
         elif rpe_total >= 19.5:
             runner_stopped = True
 
+        # [2026-12-24] ENVIRONMENT-DRIVEN STOP (proposal, UITVAL_OMGEVING).
+        # Two hazards, kept apart because they rest on different evidence:
+        # Term A is a field-level withdrawal rate from El Helou's curve and is
+        # NOT selective; Term B is collapse, conditioned on the suite's own EHS
+        # state, and IS selective by construction. Drawn per step from a
+        # per-runner stream that does not depend on evaluation order, so the
+        # result is reproducible whatever order participants are run in.
+        if UITVAL_OMGEVING and not runner_stopped and _stroom_a is not None:
+            # prev_co_reserve_live is the live in-step CO reserve the
+            # cardiovascular pacing term already uses; the co_reserve column
+            # is only filled in after the loop, so it is not available here.
+            _co_nu = (float(prev_co_reserve_live)
+                      if prev_co_reserve_live is not None else float('nan'))
+            _h_env = uitval_env_gevaar_per_min(float(temps[i]))
+            _h_col = uitval_instorting_gevaar_per_min(float(t_rect), _co_nu)
+            # Each term draws once, from its own stream, so one term's presence
+            # cannot shift the other's sequence.
+            _pa = 1.0 - math.exp(-_h_env * float(dt_i))
+            _pb = 1.0 - math.exp(-_h_col * float(dt_i))
+            _ta = _pa > 0.0 and _stroom_a.random() < _pa
+            _tb = _pb > 0.0 and _stroom_b.random() < _pb
+            if _ta or _tb:
+                runner_stopped = True
+                _uitval_reden = 'instorting' if _tb else 'omgeving'
+
         first_aid_visit = (t_rect >= 40.5) or (water_loss_pct >= 2.0) or (rpe_total >= 17)
 
         _t_stamp = (times[i - 1] + pd.Timedelta(minutes=dt_i)) if (i > 0 and is_last_step) else times[i]
@@ -5580,6 +5719,7 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
             'race_finished':      bool(race_finished) if distance_mode else (not runner_stopped),
             'dnf_cutoff':         bool(distance_mode and not race_finished and not runner_stopped),
             'stop_min':           stop_min,
+            'uitval_reden':       _uitval_reden,
             'afterglow_total_c':  afterglow_total_c,
             'afterglow_max_step_c': afterglow_max_step_c,
         })

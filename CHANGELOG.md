@@ -7,6 +7,37 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24e] An environment-driven stop model, off by default (README issue 34)
+
+Built at the author's request after the RPE stop was measured and rejected as
+anti-selective (issue 33). Two hazards, each from its own per-runner stream,
+behind HESTIA_UITVAL_OMGEVING (default 0, so nothing changes for anyone who does
+not switch it on; every cell with it off is identical to the shipped suite).
+
+Term A, environmental withdrawal: El Helou's field curve as a per-minute hazard,
+not selective. Term B, collapse: hazard on the suite's own EHS state, tau 10
+min, 10x slower for compensated hyperthermia, which is Ely's observation that
+runners above 40 degC kept their speed. No constant is fitted.
+
+SUCCEEDS. Selective, which was the whole point: 59 of 63, 120 of 124 and 167 of
+170 stops come from the collapse term. Cool weather undisturbed: 2.0 % at 10 and
+20 degC, median peak moving 0.006 to 0.008 degC, EHS share unchanged. Shape
+right: 2.0 / 2.0 / 31.5 / 62.0 / 85.0 % over 10 to 40 degC.
+
+FAILS. At 30 degC it puts 31.5 % of a 15 km field out where El Helou gives
+6.05 % for a marathon, which should be an upper bound: a five-fold overshoot,
+inside the calibration. The cause is the input -- term B fires on the EHS state
+and 89.8 % of Falmouth 2015's runners are above 40.5 degC. And it does not fix
+what it was built for: at 40 degC with 85 % stopped, 81 % still exceed 42 degC,
+because stopping does not cool anyone.
+
+PROPOSAL. Keep it off and use it as a falsifiable test of the THERMAL model: it
+converts the simulated core distribution into a DNF rate that published race data
+can check. Do not fit tau.
+
+Correction logged: both terms first drew from one shared stream, so switching one
+off shifted the other's draws. Found while measuring, corrected before reporting.
+
 ## [2026-12-24d] UTCI's silent censoring in humid heat (README issue 30)
 
 The first of the four warm-side findings, repaired as far as it can be.
