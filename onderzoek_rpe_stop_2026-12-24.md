@@ -8,14 +8,22 @@ those runners do drop out, don't they?" Script `uitval_sweep_2026-12-24.py`.
 The EHS criterion works exactly as documented. Over the warm sweep (15 km, own
 pace, clothing from the table, RH 50 %, wind 4 m/s, N = 200, seed 42):
 
-| air | WBGT | stopped | EHS | first aid | median peak core | median min |
-|---|---|---|---|---|---|---|
-| 20 | 16.0 | **0.0 %** | 1.0 % | 100 % | 38.98 | 90 |
-| 25 | 20.4 | **0.0 %** | 4.0 % | 100 % | 39.25 | 90 |
-| 30 | 25.1 | **0.0 %** | 23.5 % | 100 % | 39.72 | 92 |
-| 35 | 30.4 | **0.0 %** | 50.5 % | 100 % | 42.34 | 94 |
-| 40 | 36.4 | **0.0 %** | 81.5 % | 100 % | 43.88 | 98 |
-| 45 | 40.7 | **0.0 %** | 97.0 % | 100 % | 45.31 | 122 |
+| air | WBGT | stopped | EHS | median peak core | validated band |
+|---|---|---|---|---|---|
+| 10 | 11.09 | **0.0 %** | 0.5 % | 39.017 | 95.5 % |
+| 20 | 19.42 | **0.0 %** | 1.0 % | 39.250 | 97.5 % |
+| 30 | 27.82 | **0.0 %** | 23.5 % | 40.833 | 36.0 % |
+| 40 | 36.36 | **0.0 %** | 81.5 % | 43.880 | 0.0 % |
+| 45 | 40.71 | **0.0 %** | 97.0 % | 45.313 | 0.0 % |
+
+[CORRECTION, same day. An earlier version of this table carried rows at 20, 25,
+30 and 35 degC whose WBGT and median came from the HUMIDITY axis of
+warmtesweep_2026-12-24 and were shifted by one row. The output of the first
+dropout run was lost when it was moved to the background, and I filled the gap
+from the wrong column instead of saying so. The rows above are measured, at
+RH 50 %, by rpe_stop_sweep_2026-12-24.py (10-40) and the surviving lines of the
+first run (40, 45); 40 degC appears in both and agrees exactly. The EHS counts
+below were never in doubt -- they are verbatim from the first run.]
 
 Of the EHS cases themselves -- 2, 8, 47, 101, 163 and 194 runners -- **0.0 %
 stopped at every single temperature.**
@@ -84,21 +92,89 @@ stops. The peak-core distribution, and therefore every band share in README
 issue 27 and 31, is the distribution of a field that ran to the finish through
 heat stroke.
 
-## 5. What it would cost to repair, which is why this is not repaired here
+## 5. What making it reachable actually does -- measured, not predicted
 
-Making the stop reachable is a one-line change in either direction (the
-threshold floor, or the training discount). The consequence is not one line.
-Runners who stop peak lower, so:
+`rpe_stop_sweep_2026-12-24.py`. `RPE_STOP_THRESHOLD` is the cleanest single
+knob: it touches neither the heart-rate model, nor the training discount, nor
+the motivation span, so whatever moves is attributable to reachability alone.
+Five settings against four temperatures, N = 200, seed 42.
 
-- the peak-core distribution moves down in exactly the hot editions,
-- Falmouth 2015, which supplies 114 of the 272 EHS cases (42 % of the whole
-  calibration), loses cases first and most,
-- so both logistic intercepts (-8.720346, -8.358135) must be refitted,
-- and the Boston/Falmouth event mismatch (+28 % / -7 %) moves by an unknown
-  amount and sign.
+**Stop rate (% of the field):**
 
-That is a recalibration, not a bug fix, and the direction cannot be guessed
-from here: the 12-23 censoring test showed that every cap on the stored peak
-made the event mismatch WORSE, and a dropout model is a cap that also shortens
-exposure. It has to be measured, and it is the author's decision whether to
-spend a calibration on it.
+| limit | 10 C | 20 C | 30 C | 40 C |
+|---|---|---|---|---|
+| 19.50 (shipped) | 0.0 | 0.0 | 0.0 | 0.0 |
+| 19.25 | 0.0 | 1.0 | 6.0 | 16.0 |
+| 19.00 | 8.0 | 10.5 | 28.5 | 59.5 |
+| 18.50 | 19.0 | 21.5 | 51.5 | 79.0 |
+| 18.00 | 36.5 | 42.0 | 69.5 | 96.0 |
+
+**The SHAPE is right at every setting**: the rate rises monotonically with heat,
+and the stop comes earlier the hotter it is (at 19.25: 97 % of the distance
+covered at 20 degC, 90 % at 30, 70 % at 40). That is qualitatively how real
+withdrawal behaves.
+
+**The LEVEL is defensible at exactly one setting.** El Helou's withdrawal curve
+has its minimum at 1.40 % near 14.75 degC. Only 19.25 gives a plausible
+cool-weather floor (0.0 and 1.0 %); 19.00 already puts 8 % of a 15 km field out
+at 10 degC, which no mass event shows. Note that 19.25 is also the exact
+arithmetic break-even for mf <= 0.5, so the usable window is not merely narrow,
+it is pinned to one point.
+
+**The SENSITIVITY makes it unusable as a calibrated mechanism.** A step of 0.25
+RPE in a hand-chosen constant with no measurement behind it moves the
+cool-weather rate from 0 to 8 % and the 40 degC rate from 16 to 59 %. The whole
+plausible range lives inside that one step.
+
+## 6. The decisive finding: it is anti-selective for heat
+
+The question is not how many stop but WHO. Of the runners who end up above
+42 degC:
+
+| limit | air | n above 42 | of those, stopped | field stop rate |
+|---|---|---|---|---|
+| 19.25 | 30 | 24 | **0.0 %** | 6.0 % |
+| 19.25 | 40 | 185 | **10.3 %** | 16.0 % |
+| 19.00 | 30 | 12 | **0.0 %** | 28.5 % |
+| 19.00 | 40 | 143 | 44.8 % | 59.5 % |
+
+At the defensible setting and 30 degC, **not one of the 24 runners heading past
+42 degC stops**, while 6 % of the field does. At 40 degC the runners in danger
+stop LESS often than the field average (10.3 against 16.0 %). Even at 19.00,
+with 28.5 % of the field quitting, not one of the dangerous runners quits.
+
+The reason is structural, not a tuning accident. The stop fires on heart-rate
+reserve and is raised by motivation (to 20.5 at mf 1). The runners who reach
+42 degC are the fit, motivated ones: their heart-rate reserve holds and their
+threshold is the highest. The mechanism removes the unfit and unmotivated, who
+were never going to overheat.
+
+The 30 degC column also disposes of the obvious objection -- that stoppers look
+cooler only because stopping truncated their heating. There they stop at 90 % of
+the distance, with nearly all the heat already stored, and their median peak
+(40.763) is indistinguishable from the finishers' (40.789).
+
+## 7. Verdict
+
+Making the stop reachable does NOT supply the missing physiology, and the cost
+was never the obstacle: at 19.25 the median peak core moves 0.05 to 0.12 degC,
+EHS moves about 1 percentage point, and the share above 42 degC goes 99.0 to
+92.5 % at 40 degC and 13.0 to 12.0 % at 30. A recalibration on that would be
+cheap. **It is simply not worth doing, because it does not reach the people the
+suite is wrong about.** An earlier note in this file predicted an expensive
+recalibration as the reason to hold off; that prediction was wrong in both
+directions -- the cost is small and so is the benefit.
+
+This confirms, from a second and independent direction, what the literature
+review of 2026-12-23 concluded: a core-temperature termination threshold is not
+supported, and what is missing is not voluntary exhaustion but collapse and
+withdrawal driven by the environment. The RPE stop models cardiovascular
+exhaustion. The runners the suite reports at 43 to 45 degC are exactly the ones
+it never takes out.
+
+RECOMMENDATION, for the author's decision: leave `RPE_STOP_THRESHOLD` at 19.5
+rather than set it to 19.25. A mechanism that fires on 6 % of a field while
+catching 0 % of its casualties would read, in a report, as though dropout were
+modelled. Inert and documented is more honest than reachable and anti-selective.
+The real gap stays what issue 27 named: no collapse, and no environmental
+withdrawal. Those are a model to be built, not a constant to be moved.
