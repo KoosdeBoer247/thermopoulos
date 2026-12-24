@@ -853,6 +853,28 @@ RPE_STOP_THRESHOLD       = 19.5
 RPE_STOP_MOTIVATION_SPAN = 2.0
 
 
+def cv_toestand_label(co_reserve):
+    """The author's three cardiovascular bands. [2026-12-24]
+
+    'reserve'  -- above CO_RESERVE_PACING_THRESHOLD: reserve remains.
+    'afnemend' -- between that and CO_RESERVE_CEILING_TOL: the reserve is
+                  falling and the model is already slowing the runner.
+    'uitgeput' -- at or below the suite's zero: the reserve is gone and the
+                  runner is a physiological STOP CANDIDATE. That is an alarm,
+                  not a prediction that he stops (README issue 35).
+    'onbekend' -- no finite reserve for this step.
+
+    The edges are the suite's existing constants; this introduces none.
+    """
+    if not np.isfinite(co_reserve):
+        return 'onbekend'
+    if co_reserve > CO_RESERVE_PACING_THRESHOLD:
+        return 'reserve'
+    if co_reserve > CO_RESERVE_CEILING_TOL:
+        return 'afnemend'
+    return 'uitgeput'
+
+
 def rpe_stop_threshold(mf_score: float) -> float:
     return RPE_STOP_THRESHOLD + RPE_STOP_MOTIVATION_SPAN * max(0.0, float(mf_score) - 0.5)
 MET_W_M2              = 58.2    # W/m2 per MET, as in hestia_reconstructie.py
@@ -5795,6 +5817,88 @@ def calculate_indices_jos3_adult(interp_data, lat, lon, met_value, clo_value,
         results[-1]['conjunctie_ooit_bereikt']  = conjunctie_ooit_bereikt
         results[-1]['conjunctie_eerste_min']    = conjunctie_eerste_min
         results[-1]['conjunctie_ooit_hersteld'] = conjunctie_ooit_hersteld
+
+    # ---------------------------------------------------------------------
+    # [2026-12-24, the author's formulation] CARDIOVASCULAR STATE AND STOP
+    # CANDIDACY -- reporting only. It stops nobody and changes no computed
+    # value; it runs after everything, over the OFFICIAL co_reserve written
+    # back above, so it cannot affect any result or any calibration.
+    #
+    # The point is a distinction the suite was conflating. CO_reserve = 0 is
+    # not a prediction that the runner stops; it is a physiological alarm. The
+    # three categories are kept apart on purpose:
+    #
+    #   1. PHYSIOLOGICAL STOP CANDIDATE -- the computed cardiovascular reserve
+    #      is exhausted. Not a dropout and not a casualty; a runner who can no
+    #      longer support the demanded effort in the same way.
+    #   2. ELEVATED THERMAL THREAT -- on top of 1, the core is STILL RISING, or
+    #      is past the clinical threshold. The first matters most: slowing cuts
+    #      heat production but does not guarantee the balance turns negative,
+    #      so a core that keeps rising while the reserve is gone says the
+    #      cardiovascular limit is not containing the heat.
+    #   3. ACTUAL DROPOUT -- an observed event, or one modelled separately
+    #      (README issue 34, off by default). NOT inferred from 1 or 2.
+    #
+    # Why the reserve alone, and not the conjunction already computed above:
+    # the existing 'point of no return' pass requires T_rect > 40.5 AND the
+    # reserve gone. A runner whose reserve is gone at 39.8 degC is already a
+    # stop candidate and was invisible.
+    #
+    # NO NEW CONSTANTS. The band edges are the suite's existing
+    # CO_RESERVE_PACING_THRESHOLD (2.0 L/min, where cardiovascular pacing
+    # begins) and CO_RESERVE_CEILING_TOL (0.05 L/min, the suite's "zero"), and
+    # the clinical threshold is T_AUC_KLINISCH. "Still rising" is a strict
+    # positive rate with no tolerance, so it introduces no tunable either;
+    # JOS-3 is deterministic here, so there is no noise to threshold against.
+    # ---------------------------------------------------------------------
+    _kand_eerste_min = None
+    _kand_min = 0.0
+    _dreiging_stijgend_min = 0.0
+    _dreiging_grens_min = 0.0
+    _max_stijging_uitgeput = float('nan')
+    _elapsed2 = 0.0
+    for _idx in range(1, len(results)):
+        _dt = time_steps_minutes[_idx - 1] if _idx - 1 < len(time_steps_minutes) else 0.0
+        _elapsed2 += _dt
+        _co = results[_idx].get('co_reserve', float('nan'))
+        _t = results[_idx].get('t_rect', float('nan'))
+        if not np.isfinite(_co):
+            results[_idx]['cv_toestand'] = 'onbekend'
+            continue
+        _toestand = cv_toestand_label(_co)
+        results[_idx]['cv_toestand'] = _toestand
+        _kandidaat = (_toestand == 'uitgeput')
+        results[_idx]['cv_stopkandidaat'] = _kandidaat
+        # rate over this step, from the previous step's core temperature
+        _tv = results[_idx - 1].get('t_rect', float('nan'))
+        _stijging = ((_t - _tv) / _dt) if (_dt > 0 and np.isfinite(_t)
+                                           and np.isfinite(_tv)) else float('nan')
+        results[_idx]['t_rect_stijging_per_min'] = _stijging
+        _stijgt = bool(np.isfinite(_stijging) and _stijging > 0.0)
+        results[_idx]['cv_dreiging_stijgend'] = bool(_kandidaat and _stijgt)
+        results[_idx]['cv_dreiging_grens'] = bool(
+            _kandidaat and np.isfinite(_t) and _t >= T_AUC_KLINISCH)
+        if _kandidaat:
+            _kand_min += _dt
+            if _kand_eerste_min is None:
+                _kand_eerste_min = round(_elapsed2, 1)
+            if np.isfinite(_stijging):
+                _max_stijging_uitgeput = (_stijging if not np.isfinite(_max_stijging_uitgeput)
+                                          else max(_max_stijging_uitgeput, _stijging))
+            if _stijgt:
+                _dreiging_stijgend_min += _dt
+            if np.isfinite(_t) and _t >= T_AUC_KLINISCH:
+                _dreiging_grens_min += _dt
+    if len(results) > 0:
+        results[-1].update({
+            'cv_stopkandidaat_ooit':      _kand_eerste_min is not None,
+            'cv_stopkandidaat_eerste_min': _kand_eerste_min,
+            'cv_stopkandidaat_min':       round(_kand_min, 1),
+            'cv_dreiging_stijgend_min':   round(_dreiging_stijgend_min, 1),
+            'cv_dreiging_grens_min':      round(_dreiging_grens_min, 1),
+            'cv_max_stijging_uitgeput':   _max_stijging_uitgeput,
+            'cv_toestand_eind':           results[-1].get('cv_toestand', 'onbekend'),
+        })
 
     # [rev14-C] POST-FINISH MODULE
     # Propagate T_rect and CO_reserve for PF_DUUR_MIN minutes after finish.

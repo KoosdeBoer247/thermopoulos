@@ -7,6 +7,39 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24g] Stop candidacy: an alarm, kept apart from a prediction (issue 35)
+
+The author's formulation. CO_reserve = 0 is a physiological alarm, not a
+prediction that a runner stops. Three categories now kept apart: physiological
+stop candidate (reserve exhausted), elevated thermal threat (on top of that, the
+core still rising or past 40.5), and actual dropout (observed or modelled
+separately, off by default, never inferred from the first two).
+
+REPORTING ONLY. The pass runs after everything over the official co_reserve, so
+it changes no computed value and no calibration. Verified: median peak core and
+EHS share identical at every temperature to the runs before it existed.
+
+NO NEW CONSTANTS. The band edges are the existing CO_RESERVE_PACING_THRESHOLD
+and CO_RESERVE_CEILING_TOL, the threshold is T_AUC_KLINISCH, and "still rising"
+is a strict positive rate.
+
+FINDING 1. The 2026-09-29 conjunction pass requires T_rect > 40.5 AND the
+reserve gone, so a runner whose reserve goes at 39.8 degC was invisible. At
+20 degC, six of the seven stop candidates never reached the conjunction -- seven
+times as many as the suite could see -- their reserve going at a median core of
+39.73 degC. A risk signal the COOL arm did not have, where the thermal model is
+firmest.
+
+FINDING 2. Slowing never contained the heat. "Still rising" equals "candidate"
+at every temperature, and the median rising time equals the median candidate
+time exactly, so across all 224 candidates the core rises for the WHOLE
+exhausted period. Steepest rise while exhausted 0.0203 / 0.0157 / 0.1695 /
+0.2599 degC/min. The 0.1695 at 30 degC is about 10 degC an hour and is itself
+part of the warm-side over-prediction: a rise that steep while the runner is
+already being slowed says the heat balance, not the pacing loop, is wrong.
+
+test_stopkandidaat_2026_12_24.py, 15 checks, registered. Full suite green.
+
 ## [2026-12-24f] External review of revision C, checked against the code
 
 Three code claims were checked rather than accepted.
