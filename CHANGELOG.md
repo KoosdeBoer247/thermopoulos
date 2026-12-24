@@ -7,6 +7,41 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-24c] The warm side, swept for the first time
+
+Everything on 12-22 and 12-23 measured the cold arm. The author pointed out that the
+suite exists to warn about a warming climate, so the warm range was swept: 15 km,
+own pace, clothing from the table, wind 4 m/s, N = 200, seed 42, floor on.
+
+SOUND. The warm side is MONOTONE in both temperature and humidity -- no sign
+inversion like the cool end's -- so comparative use holds. The humidity response is
+the right size and direction (at 30 degC, RH 30 to 90 % moves WBGT 25.05 to 32.32 and
+median peak core 39.97 to 42.82). The clothing table is flat at clo 0.20 above 20
+degC, so the unresolved cool-side table does not reach here. And the gate floor is
+empirically inert on the warm arm: at 35 degC, threshold 1.0 and 0 give a
+bit-identical cell (42.340, bands 2.0/34.0/64.0, EHS 50.50 %).
+
+NOT SOUND. The validated-band share falls 94.5, 97.5, 79.0, 36.0, 2.0, 0.0, 0.0 % over
+15 to 45 degC, crossing half the field near 28 degC air. Median peak core reaches 42.34
+at 35 degC, 43.88 at 40 and 45.31 at 45, while median race time goes only 90 to 122
+min: at 45 degC the field finishes with a median core of 45.3 degC. Every warming
+scenario of interest sits above the band.
+
+PYROX. Honest in its data model (evidence_status "extrapolated" for 16 of 19 groups),
+and its risk score does rise monotonically with load -- an earlier reading of mine
+that said otherwise was an extraction error, reading day one of the trajectory rather
+than its maximum. But the GROUP DIFFERENTIATION collapses at the extreme end, because
+strain is clipped at critical_strain while final_risk keeps rising through its load
+term. Very-elderly against healthy-adult risk: 1.23 at load 0.3, 2.13 at 0.9 to 1.8,
+1.00 at 4.0. From 0.9 to 4.0 the healthy multiply by 9.46 and the very elderly by
+4.44. Under enough warming PYROX reports the vulnerable as relatively less affected.
+
+UTCI, the worst of the four and recorded separately as README issue 30: silently NaN
+above 50 hPa vapour pressure, and Klimatos drops those hours from UTCI_max.
+
+README issues 30, 31 and 32. Document: onderzoek_warme_kant_2026-12-24.md.
+No model code changed; the 12-24 green test run still stands.
+
 ## [2026-12-24b] Release 2026-12-24
 
 run_all_tests.py: ALL TESTS PASSED, exit code 0, over the 13 reported scripts
