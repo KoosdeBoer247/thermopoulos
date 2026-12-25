@@ -145,7 +145,7 @@ def fit_intercepts(bron=ARMEN_2026_12_23):
     }
 
 
-def fit_gain_intercept(bron=ARMEN_2026_12_23, endpoint='ehs'):
+def fit_gain_intercept(bron=ARMEN_2026_12_23, endpoint='ehs', basis='falmouth'):
     """Fit the intercept AND the gain jointly, per edition. [2026-12-25]
 
     fit_intercepts above fits one parameter against two AGGREGATE targets: the
@@ -178,7 +178,11 @@ def fit_gain_intercept(bron=ARMEN_2026_12_23, endpoint='ehs'):
         for i, j in enumerate(JF):
             o = obs[i]
             s += (o / 1000.0 * n_ed) * (np.log(max(tarief(f[j], a, g), 1e-9)) - np.log(o)) ** 2
-        if endpoint == 'ehs':
+        # [2026-12-25] basis='falmouth' is what SHIPS: the suite is aimed at
+        # recreational runners, and Boston is a qualified, far better supported
+        # field, so it leaves the cost and becomes a reported consequence.
+        # basis='beide' keeps the old behaviour for comparison.
+        if endpoint == 'ehs' and basis == 'beide':
             rb = np.mean([tarief(B[j], a, g) for j in jb])
             s += (EHS_BOSTON / 1000.0 * N_BOSTON) * (np.log(max(rb, 1e-9))
                                                      - np.log(EHS_BOSTON)) ** 2
@@ -192,7 +196,7 @@ def fit_gain_intercept(bron=ARMEN_2026_12_23, endpoint='ehs'):
     V = np.array([tarief(f[j], a, g) for j in JF])
     rb = (np.mean([tarief(B[j], a, g) for j in jb]) if endpoint == 'ehs' else float('nan'))
     return {
-        'intercept': a, 'gain': g, 'succes': bool(r.success),
+        'intercept': a, 'gain': g, 'succes': bool(r.success), 'basis': basis,
         'helling_model': float(np.polyfit(T, np.log(V), 1)[0]),
         'helling_waargenomen': float(np.polyfit(T, np.log(obs), 1)[0]),
         'mad_per_1000': float(np.mean(np.abs(V - obs))),

@@ -1807,7 +1807,30 @@ COLLAPSE_ENDPOINTS = {
         # offset but a marathon over-predicted by half, which is a different problem
         # from the one issue 23 describes and points at the Boston arm's physiology
         # (the cold-range core bias of issue 9, the field composition, or the pace).
-        'intercept_kal': -8.720346,  # [2026-12-23] FOURTH renumbering: -8.614766 -> -8.720346, on both
+        # [2026-12-25] FALMOUTH IS NOW THE BASE, at the author's decision: the suite
+        # is aimed at RECREATIONAL runners, and Boston's field is qualified amateurs
+        # whose races are also far better supported, so the model adds least there.
+        # Boston therefore leaves the cost function and becomes a REPORTED
+        # CONSEQUENCE, not a fitted target. The suite's own population settings
+        # already agreed with that choice before it was made: both arms ran with
+        # training_factor 0.25 where the generator's own default is 0.0, i.e. a
+        # lightly trained field, with nothing distinguishing Boston -- and the sign
+        # of Boston's old +28 %% is exactly what running a recreational population
+        # through a qualified field's race must give.
+        #
+        # Fitted jointly, intercept AND gain, on the eight editions INDIVIDUALLY and
+        # case-weighted (fit_gain_intercept(..., basis='falmouth')). Five starting
+        # points converge on the same optimum to six decimals.
+        #
+        #   Falmouth EHS:  MAD 0.690 -> 0.197 per 1000 (factor 3.5), slope 1.71x too
+        #   steep -> 0.88x, correlation 0.9573 -> 0.9692, every edition within
+        #   0.85-1.24 of observed (was 0.54-1.42), cool four 1.03 and warm four 1.02.
+        #   THE PRICE: Boston goes from +28 %% to +177 %%. Say so wherever a marathon
+        #   or a qualified field is reported; this calibration is not for them.
+        'gain_kal':      0.528760,  # [2026-12-25] see above; was an implicit 1.0
+        'intercept_kal': -7.296192,  # [2026-12-25] -8.720346 -> -7.296192, fitted WITH the gain
+                             # on Falmouth alone. The old value and its history:
+                             # [2026-12-23] FOURTH renumbering: -8.614766 -> -8.720346, on both
                              # arms rebuilt in one pass with BF_GATE_FLOOR_ERR_CR on and, more
                              # consequential, with the ERA5 coastal correction applied to ALL
                              # eight Falmouth editions. The shipped arm of 12-19 had it on three
@@ -1932,7 +1955,16 @@ COLLAPSE_ENDPOINTS = {
         # [2026-12-21] -7.801276 -> -8.218657, on the rebuilt Falmouth arm (see ehs).
         # Every EHE figure falls by a factor 0.659; the fit still reproduces the
         # observed Falmouth series exactly, 2.759 against 2.759 per 1,000.
-        'intercept_kal': -8.358135,  # [2026-12-23] -8.218657 -> -8.358135, same rebuild as ehs above.
+        # [2026-12-25] Same Falmouth-only joint fit as ehs above. Heat exhaustion
+        # never had Boston in its cost, so only the gain is new here:
+        # MAD 0.856 -> 0.456 per 1000, slope 1.27x too steep -> 0.76x (now slightly
+        # too FLAT), correlation 0.9132 -> 0.9348. The two endpoints want DIFFERENT
+        # gains, 0.529 and 0.614, which is why the gain sits with the endpoint and
+        # not as one module constant -- and is itself a sign that the gain absorbs
+        # something structural (README issue 37).
+        'gain_kal':      0.613525,  # [2026-12-25] was an implicit 1.0
+        'intercept_kal': -7.212438,  # [2026-12-25] -8.358135 -> -7.212438, fitted WITH the gain.
+                             # [2026-12-23] -8.218657 -> -8.358135, same rebuild as ehs above.
                              # [2026-12-17 evening] fitted on the observed heat-exhaustion series
                                        # over eight Falmouth editions; clo 0.20, clothing absorptivity 0.70,
                                        # W_T2 0.10, n=500 per edition, seed 42
@@ -1965,6 +1997,9 @@ COLLAPSE_ENDPOINTS = {
         'p_obs':        50.0 / 35_000,          # 0.00143
         'n_obs':        50.0,
         'n_participants': 35_000,
+        # [2026-12-25] NO gain fitted for this endpoint: its target is a single
+        # pooled transport rate with no per-edition resolution, so there is nothing
+        # for a slope to be fitted against. It keeps gain 1.0 by the Z_GAIN default.
         'intercept_kal': -7.918707,  # [2026-12-17] clothing absorptivity 0,95 -> 0,70; N=5000 seed 42 (was -8.172071)
                                        # [2026-12-07]: -10.414497; natural wet bulb, power-law wind, GMT; mean of N=5000 seeds 42/43 (-10.307661/-10.521333; was -10.660990)
                                        # [2026-11-01]: -8.490417; heat acclimation in JOS-3 sweating + plasma volume; mean of N=5000 seeds 42/43 (-8.429063/-8.551770; was -8.677948)
@@ -6787,9 +6822,12 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
         # [rev12] Read intercept from active endpoint in COLLAPSE_ENDPOINTS table
         active_ep         = COLLAPSE_ENDPOINTS[ACTIVE_ENDPOINT]
         intercept_kal     = active_ep['intercept_kal']  # [rev12: was hardcoded -10.071]
+        # [2026-12-25] The gain belongs WITH the endpoint, because the endpoints
+        # want different ones (ehs 0.529, ehe 0.614). Z_GAIN is the fallback for
+        # an endpoint that has none, and the environment override for sweeps.
+        gain_kal          = float(active_ep.get('gain_kal', Z_GAIN))
 
-        # [2026-12-25] Z_GAIN, default 1.0 -- see its definition for why.
-        z_collapse          = intercept_kal + Z_GAIN * z_zonder_intercept
+        z_collapse          = intercept_kal + gain_kal * z_zonder_intercept
         p_collapse_per_sim  = 1.0 / (1.0 + np.exp(-z_collapse))
 
         p_collapse_mediaan  = float(np.nanpercentile(p_collapse_per_sim, 50)) * 100
@@ -6841,6 +6879,7 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
             'pct_high_collapse_risk':       pct_hoog_risico,
             'p_collapse_per_sim':           p_collapse_per_sim,
             'collapse_intercept_kal':       float(intercept_kal),
+            'collapse_gain_kal':            float(gain_kal),
             'collapse_p_obs_pct':           P_OBS * 100,
             'expected_collapses_per_1000':  verwacht_per_1000,
             # [rev12] Endpoint traceability
@@ -6885,7 +6924,7 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
                 continue
             _vals = []
             for _ic in (_ep['intercept_kal'], _ep['intercept_kal'] - 0.5, _ep['intercept_kal'] + 0.5):
-                _p = 1.0 / (1.0 + np.exp(-(_ic + Z_GAIN * z_zonder_intercept)))
+                _p = 1.0 / (1.0 + np.exp(-(_ic + gain_kal * z_zonder_intercept)))
                 _vals.append(float(np.nanmean(_p)) * 1000.0)
             # [2026-12-15] Sampling spread: this is a finite draw of
             # participants, and a handful of extreme ones carry most of the
@@ -6895,7 +6934,8 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
             # to the population size used. It is a different kind of
             # uncertainty from the lo/hi band above (a fixed +/- 0.5 log-odds
             # sensitivity of the calibration), so it is reported separately.
-            _p0 = 1.0 / (1.0 + np.exp(-(_ep['intercept_kal'] + Z_GAIN * z_zonder_intercept)))
+            _p0 = 1.0 / (1.0 + np.exp(-(_ep['intercept_kal']
+                                        + float(_ep.get('gain_kal', Z_GAIN)) * z_zonder_intercept)))
             _p0 = np.asarray(_p0, dtype=float)
             _p0 = _p0[np.isfinite(_p0)]
             if _p0.size:

@@ -119,8 +119,9 @@ check("bandverdeling counts non-finite values separately, not as a band",
 check("the bands change no model behaviour (buiten_geldig_bereik untouched)",
       H.buiten_geldig_bereik(0.0) == 'ok' and H.buiten_geldig_bereik(50.0) == 'onbruikbaar')
 
-check("ehs intercept -8.720346 (both arms rebuilt, coastal correction on all eight Falmouth editions, 2026-12-23)",
-      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-8.720346)) < 1e-6)
+check("ehs intercept -7.296192 and gain 0.528760 (Falmouth as the base, fitted jointly, 2026-12-25)",
+      abs(H.COLLAPSE_ENDPOINTS["ehs"]["intercept_kal"] - (-7.296192)) < 1e-6
+      and abs(H.COLLAPSE_ENDPOINTS["ehs"]["gain_kal"] - 0.528760) < 1e-9)
 
 # [2026-12-22] De verzachte kledingtabel staat standaard aan, en de Falmouth-arm is
 # daarbij NIET herbouwd omdat al haar edities buiten de verzachte band liggen. Dat
@@ -137,7 +138,8 @@ check("HESTIA_KLEDING_TABEL kan de oude tabel terughalen",
       abs(H._kleding_tabel(17.58)[0] - 0.30) < 1e-9)
 check("ehe is a calibrated endpoint of its own (2026-12-17)",
       "ehe" in H.COLLAPSE_ENDPOINTS
-      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-8.358135)) < 1e-6
+      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["intercept_kal"] - (-7.212438)) < 1e-6
+      and abs(H.COLLAPSE_ENDPOINTS["ehe"]["gain_kal"] - 0.613525) < 1e-9
       and abs(H.COLLAPSE_ENDPOINTS["ehe"]["p_obs"] - 2.76 / 1000) < 1e-9)
 check("out-of-range guard on the critical thermal maximum (2026-12-20)",
       H.buiten_geldig_bereik(0.0) == "ok" and H.buiten_geldig_bereik(0.9) == "ok"

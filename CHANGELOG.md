@@ -7,6 +7,42 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-25] Falmouth as the base: recalibrated for recreational runners
+
+The author's decision: the suite is aimed at recreational runners, and Boston's
+field is qualified amateurs whose races are far better supported, so the model
+adds least there. Boston leaves the cost function and becomes a reported
+consequence.
+
+The code already agreed. Both arms ran with training_factor 0.25 where the
+generator's default is 0.0, and nothing distinguished Boston but location,
+distance and window length: the suite never modelled a population difference.
+The sign of Boston's old +28 % is exactly what running a recreational population
+through a qualified field's race must give.
+
+FITTED: intercept AND gain jointly, on the eight Falmouth editions individually,
+case-weighted. Five starting points converge to six decimals.
+  ehs  -8.720346 -> -7.296192, gain 1.0 -> 0.528760
+  ehe  -8.358135 -> -7.212438, gain 1.0 -> 0.613525
+  hospitalisation unchanged, no gain (a pooled transport rate has no
+  per-edition resolution for a slope to be fitted against).
+The endpoints want DIFFERENT gains, so the gain now sits with the endpoint.
+
+BUYS: EHS MAD 0.690 -> 0.197 per 1000, slope 1.71x too steep -> 0.88x,
+correlation 0.9573 -> 0.9692, worst edition 0.54 -> 0.85 of observed, cool and
+warm halves 0.58/1.05 -> 1.03/1.02. EHE MAD 0.856 -> 0.456.
+
+COSTS: Boston +28 % -> +177 %. Must be stated wherever a marathon or a qualified
+field is reported. Both endpoints now err slightly flat rather than steep.
+
+DIRECTION: crossover at Z = 3.02; below it the reported risk rises, above it it
+falls (Z = 10: 782 -> 118 per 1000).
+
+VERIFIED: golden reference regenerated, 48 of 14760 fields moved, all in the
+collapse-probability outputs, median +0.0738. Nothing else moved. Full suite
+green. Does NOT change the physiology: Falmouth 2015 still puts 89.8 % above
+40.5 degC. This corrects what the suite reports, not what it computes.
+
 ## [2026-12-24g] Stop candidacy: an alarm, kept apart from a prediction (issue 35)
 
 The author's formulation. CO_reserve = 0 is a physiological alarm, not a
