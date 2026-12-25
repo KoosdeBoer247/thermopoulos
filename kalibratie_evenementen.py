@@ -145,6 +145,65 @@ def fit_intercepts(bron=ARMEN_2026_12_23):
     }
 
 
+def fit_gain_intercept(bron=ARMEN_2026_12_23, endpoint='ehs'):
+    """Fit the intercept AND the gain jointly, per edition. [2026-12-25]
+
+    fit_intercepts above fits one parameter against two AGGREGATE targets: the
+    mean of the eight Falmouth editions and Boston's pooled rate. The spread
+    across editions never enters its cost, so the suite's response to heat --
+    its slope -- was never fitted. It was inherited from the physiology
+    unchecked, and measured 1.7x too steep against the observed record
+    (README issue 36). A logistic on level alone cannot correct a slope.
+
+    This fits (intercept, gain) on the eight Falmouth editions INDIVIDUALLY
+    plus Boston pooled, weighted by expected cases, which is the suite's own
+    weighting rule (punt 26). It returns the fit AND the diagnostics that make
+    the trade-off visible, because the two arms cannot both be satisfied: a
+    gain that fixes Falmouth's slope roughly doubles Boston's over-prediction.
+    Nothing here changes what the suite reports; hestia_model.Z_GAIN decides
+    that and stays at 1.0 until a value is chosen deliberately.
+    """
+    from scipy.optimize import minimize
+    f, B = _laad_armen(bron)
+    jb = sorted(B)
+    obs = EHS_FALMOUTH if endpoint == 'ehs' else HE_FALMOUTH
+    n_ed = 10_500                       # finishers per Falmouth edition
+
+    def tarief(d, a, g):
+        return 1000.0 * _sigmoid(a + g * _score(d)).mean()
+
+    def kosten(x):
+        a, g = float(x[0]), float(x[1])
+        s = 0.0
+        for i, j in enumerate(JF):
+            o = obs[i]
+            s += (o / 1000.0 * n_ed) * (np.log(max(tarief(f[j], a, g), 1e-9)) - np.log(o)) ** 2
+        if endpoint == 'ehs':
+            rb = np.mean([tarief(B[j], a, g) for j in jb])
+            s += (EHS_BOSTON / 1000.0 * N_BOSTON) * (np.log(max(rb, 1e-9))
+                                                     - np.log(EHS_BOSTON)) ** 2
+        return s
+
+    start = -8.7 if endpoint == 'ehs' else -8.36
+    r = minimize(kosten, x0=[start, 1.0], method='Nelder-Mead',
+                 options=dict(xatol=1e-7, fatol=1e-9, maxiter=4000, maxfev=4000))
+    a, g = float(r.x[0]), float(r.x[1])
+    T = np.array([float(f[j]['T_lucht']) for j in JF])
+    V = np.array([tarief(f[j], a, g) for j in JF])
+    rb = (np.mean([tarief(B[j], a, g) for j in jb]) if endpoint == 'ehs' else float('nan'))
+    return {
+        'intercept': a, 'gain': g, 'succes': bool(r.success),
+        'helling_model': float(np.polyfit(T, np.log(V), 1)[0]),
+        'helling_waargenomen': float(np.polyfit(T, np.log(obs), 1)[0]),
+        'mad_per_1000': float(np.mean(np.abs(V - obs))),
+        'correlatie': float(np.corrcoef(V, obs)[0, 1]),
+        'boston': float(rb),
+        'boston_afwijking_pct': (100.0 * (rb / EHS_BOSTON - 1.0)
+                                 if endpoint == 'ehs' else float('nan')),
+        'per_editie': {j: (float(V[i]), float(obs[i])) for i, j in enumerate(JF)},
+    }
+
+
 def main(bron=None):
     # [2026-12-19] main() leest dezelfde armen als fit_intercepts. Met een argument,
     # of met --armen 2026-12-19 op de opdrachtregel, de nieuwe.

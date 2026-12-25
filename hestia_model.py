@@ -1513,6 +1513,50 @@ W_C  = 0.8
 W_D  = 0.5
 Z_WEIGHTS = (W_T1, W_T2, W_C, W_D)
 
+# ---------------------------------------------------------------------------
+# [2026-12-25] Z_GAIN -- the collapse score's GAIN, so that a SLOPE can be
+# fitted at all.
+#
+# The defect this repairs is structural, not a bad value. kalibratie_evenementen
+# fits ONE parameter -- an intercept -- against TWO aggregate targets: the mean
+# of the eight Falmouth editions and Boston's pooled rate. The per-edition
+# spread never enters the cost, so the suite's RESPONSE TO HEAT was never
+# fitted; it was inherited from the physiology unchecked. Measured on
+# 2026-12-25 (README issue 36): HESTIA's log-linear response is 0.415 per degC
+# against 0.243 across the eight observed editions and 0.250 in DeMartini's
+# independent 18-year regression on the same course -- 1.7 times too steep. A
+# logistic fitted on level alone cannot correct a slope.
+#
+#     p = sigmoid(intercept_kal + Z_GAIN * Z)
+#
+# W_T2 was the lever the 2026-12-16 work used for this, and it is EXHAUSTED:
+# taking it from the shipped 0.10 all the way to 0.00 moves the slope only
+# 0.415 -> 0.394 (1.71x -> 1.62x). Raising it makes everything worse. So the
+# residual over-steepness is not reachable through the weights.
+#
+# DEFAULT 1.0, which is exactly the shipped behaviour: nothing changes until a
+# value is chosen deliberately. It is left at 1.0 because every setting trades
+# the two arms against each other and that is the author's decision, not a
+# technical optimum. Measured, with the intercept refitted at each gain:
+#
+#     gain    slope   x too steep   MAD /1000   Boston
+#     1.000   0.415      1.71         0.690      +28 %   <- shipped
+#     0.834   0.344      1.41         0.478      +54 %   cost-optimal joint fit
+#     0.659   0.269      1.11         0.348      +89 %   MAD-optimal
+#     0.586   0.239      0.98         0.389     +105 %   slope exact
+#
+# Falmouth's slope and Boston's level CANNOT both be satisfied: the gain only
+# moves the error between the two arms. That a single dimensionless gain cannot
+# serve both, and that the EHS and EHE endpoints want different gains (0.66 and
+# 0.61), says the gain is absorbing something structural -- the thermal
+# model's response to air temperature, which is where the real repair belongs.
+# What this adds is the ability to fit a slope at all, and a number for how far
+# off it is.
+# ---------------------------------------------------------------------------
+Z_GAIN = float(os.environ.get("HESTIA_Z_GAIN", 1.0))
+
+
+
 BODY_SIZE_VO2          = True
 VO2_FFM_EXPONENT       = 0.90
 BODY_SIZE_REF          = {"male": (1.78, 23.0), "female": (1.65, 21.5)}   # (height m, BMI)
@@ -6744,7 +6788,8 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
         active_ep         = COLLAPSE_ENDPOINTS[ACTIVE_ENDPOINT]
         intercept_kal     = active_ep['intercept_kal']  # [rev12: was hardcoded -10.071]
 
-        z_collapse          = intercept_kal + z_zonder_intercept
+        # [2026-12-25] Z_GAIN, default 1.0 -- see its definition for why.
+        z_collapse          = intercept_kal + Z_GAIN * z_zonder_intercept
         p_collapse_per_sim  = 1.0 / (1.0 + np.exp(-z_collapse))
 
         p_collapse_mediaan  = float(np.nanpercentile(p_collapse_per_sim, 50)) * 100
@@ -6840,7 +6885,7 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
                 continue
             _vals = []
             for _ic in (_ep['intercept_kal'], _ep['intercept_kal'] - 0.5, _ep['intercept_kal'] + 0.5):
-                _p = 1.0 / (1.0 + np.exp(-(_ic + z_zonder_intercept)))
+                _p = 1.0 / (1.0 + np.exp(-(_ic + Z_GAIN * z_zonder_intercept)))
                 _vals.append(float(np.nanmean(_p)) * 1000.0)
             # [2026-12-15] Sampling spread: this is a finite draw of
             # participants, and a handful of extreme ones carry most of the
@@ -6850,7 +6895,7 @@ def run_monte_carlo_adult(interp_data, lat, lon, met_value, clo_value,
             # to the population size used. It is a different kind of
             # uncertainty from the lo/hi band above (a fixed +/- 0.5 log-odds
             # sensitivity of the calibration), so it is reported separately.
-            _p0 = 1.0 / (1.0 + np.exp(-(_ep['intercept_kal'] + z_zonder_intercept)))
+            _p0 = 1.0 / (1.0 + np.exp(-(_ep['intercept_kal'] + Z_GAIN * z_zonder_intercept)))
             _p0 = np.asarray(_p0, dtype=float)
             _p0 = _p0[np.isfinite(_p0)]
             if _p0.size:
