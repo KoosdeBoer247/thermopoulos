@@ -56,6 +56,7 @@ TESTS = [  # (script, slow?)
     ("test_uitval_omgeving_2026_12_24.py", False),
     ("test_stopkandidaat_2026_12_24.py", False),
     ("test_z_gain_2026_12_25.py", False),
+    ("test_risicoprofiel_2026_12_26.py", False),
     ("test_plausibility_2026_10_14.py", True),
     ("test_individual_engine.py", True),
     ("test_loper.py", True),

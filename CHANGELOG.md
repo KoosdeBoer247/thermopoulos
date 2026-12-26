@@ -7,6 +7,46 @@ errors. "Author's decision" marks domain choices made by the author.
 Entries up to 2026-10-24 were written during development; names of people
 in personal communications have been replaced by their institution, and
 results of individual field-test participants by group-level statements.
+## [2026-12-26] Risk profile for responders, and the DtD verdict corrected
+
+TWO CORRECTIONS FIRST, both on the author's objections.
+
+1. The DtD 2024 out-of-sample test was reported as a FAILURE and 1.687 against
+   1.429 called "a contradiction". The author pointed out there was no confidence
+   interval. Correct: observed 50 cases = 1.429 per 1000, 95 % Poisson
+   [1.060, 1.883], and the new prediction falls inside it. One-sided P(<=50 at
+   1.687) = 0.132, not rejected; the old gives 0.880. NEITHER is rejected, so the
+   test cannot tell them apart. What survives is substantive, not statistical: the
+   new calibration needs 94 % of all ambulance transports to have been heat
+   stroke to survive a 5 % test, the old 64 %.
+
+2. The author added that EHE and EHS cases also resolve without any treatment, so
+   they appear in no count at all. That removes the bound entirely: HESTIA's EHS
+   is a physiological STATE, not a clinical presentation, and Falmouth's dense
+   medical tent catches cases a Dutch race never records. The two events differ in
+   ASCERTAINMENT, not only in risk.
+
+RISICOPROFIEL.PY, which follows from those corrections. If incidence counts cannot
+be compared across events, the defensible output is not a rate but a PROFILE, and
+that needs no calibration at all: replacing the whole calibration on 12-25 moved
+48 of 14760 golden fields, none of them in a trajectory.
+
+Observable (age, sex, BMI, pace, painkillers) is kept apart from background
+(VO2max, body fat, sweat factor, relative intensity), because a profile in VO2max
+is useless at a first-aid post.
+
+FOUND: the loaded group is faster, fitter and slightly leaner -- the opposite of
+the intuitive picture and in line with the clinical literature. Pace is the only
+stable observable; age changes sign between cells and painkiller use is noise.
+
+THE RULE IS JUDGED OUT OF SAMPLE after a first version searched and scored on the
+same runners. DtD 2024, core >= 40.5: pace <= 5.3 flags 60 % loaded against a 21 %
+base rate and catches 96 %. At +6 degC it gives 96 % against an 83 % base: useless,
+because 83 % of the field is loaded. Targeting works when the problem is
+selective; a severe day needs capacity, not targeting.
+
+test_risicoprofiel_2026_12_26.py, 14 checks. Full suite green.
+
 ## [2026-12-25] Falmouth as the base: recalibrated for recreational runners
 
 The author's decision: the suite is aimed at recreational runners, and Boston's
