@@ -54,9 +54,8 @@ HTML = r"""<!DOCTYPE html>
 </style></head><body><div class="wrap">
 
 <h1>Hittebelasting bij een 16 km-loop</h1>
-<p class="sub">Een generiek evenement van 16 km met een start om 14:00, doorgerekend met
-HESTIA. Verschuif de WBGT en kijk wat er met het veld gebeurt — en met de geldigheid van
-het model zelf.</p>
+<p class="sub">Een loop van 16 km die om 14:00 begint. Schuif de WBGT heen en weer en
+kijk wat er met de lopers gebeurt.</p>
 
 <div class="schuif">
  <div class="schuifrij">
@@ -68,14 +67,14 @@ het model zelf.</p>
 </div>
 
 <div class="kaart">
- <h2>1 &nbsp;Staat van het veld</h2>
+ <h2>1 &nbsp;Hoe staat het veld ervoor</h2>
  <div class="balk">
   <div class="b1" id="g1"></div><div class="b2" id="g2"></div><div class="b3" id="g3"></div>
  </div>
  <div class="legvak">
-  <span><b style="background:var(--groen)"></b>binnen de gevalideerde band (tot 40,5 °C)</span>
-  <span><b style="background:var(--amber)"></b>verhoogde onzekerheid (40,5–42)</span>
-  <span><b style="background:var(--alarm)"></b>geen betrouwbare fysiologie (boven 42)</span>
+  <span><b style="background:var(--groen)"></b>blijft onder 40,5 °C — hier is het model getoetst</span>
+  <span><b style="background:var(--amber)"></b>40,5 tot 42 °C — minder zeker</span>
+  <span><b style="background:var(--alarm)"></b>boven 42 °C — hier klopt het model niet meer</span>
  </div>
  <p class="groot" id="staat"></p>
  <p class="nuance" id="staatnu"></p>
@@ -83,32 +82,32 @@ het model zelf.</p>
 </div>
 
 <div class="kaart">
- <h2>2 &nbsp;Wie houdt u in de gaten</h2>
+ <h2>2 &nbsp;Op wie moet u letten</h2>
  <p class="groot" id="regel"></p>
  <p class="nuance" id="regelnu"></p>
 </div>
 
 <div class="kaart">
- <h2>3 &nbsp;Het profiel van de zwaarst belaste lopers</h2>
- <table><thead><tr><th>kenmerk</th><th>belast</th><th>de rest</th><th>verschil</th></tr></thead>
+ <h2>3 &nbsp;Wie krijgen het het zwaarst</h2>
+ <table><thead><tr><th>kenmerk</th><th>zwaar belast</th><th>de rest</th><th>verschil</th></tr></thead>
  <tbody id="prof"></tbody></table>
- <p class="nuance">Belast = de berekende cardiovasculaire reserve raakt op.
- Leeftijd en geslacht staan er bewust in: ze scheiden niet, en daarop selecteren
- kost aandacht die elders nodig is.</p>
+ <p class="nuance">Zwaar belast betekent: het hart kan de vraag niet meer bijbenen.
+ Leeftijd en geslacht staan er met opzet bij. Ze maken nauwelijks verschil, en wie
+ daarop let kijkt naar de verkeerde mensen.</p>
 </div>
 
 <div class="kaart">
- <h2>4 &nbsp;De curven, als achtergrond</h2>
+ <h2>4 &nbsp;De cijfers erachter</h2>
  <div class="grid3" id="curven"></div>
  <div class="legvak" style="margin-top:12px">
   <span><b style="background:var(--rood)"></b>sneller dan <span id="t1"></span> min/km</span>
   <span><b style="background:var(--donker)"></b>midden</span>
   <span><b style="background:var(--blauw)"></b>langzamer dan <span id="t2"></span> min/km</span>
  </div>
- <div class="wrn">De banden zijn 95 %-bootstrapintervallen over de gesimuleerde lopers —
- <b>alleen steekproefspreiding</b>. De onzekerheid in de kalibratie zelf is veel groter en
- staat hier niet in. Het grijze deel van elk paneel is waar minder dan de helft van het veld
- nog binnen de gevalideerde band valt; daarboven zijn de curven extrapolatie.</div>
+ <div class="wrn">De gekleurde randen om de lijnen laten alleen zien hoeveel de uitkomst
+ schommelt doordat het om een steekproef lopers gaat. <b>De onzekerheid in het model zelf is
+ veel groter en staat hier niet in.</b> In het grijze deel valt meer dan de helft van het veld
+ boven 40,5 °C. Daar is het model niet getoetst, dus daar zijn de lijnen een gok.</div>
 </div>
 
 <footer id="voet"></footer>
@@ -165,58 +164,59 @@ function tekenCurven(w){
 function toon(w){
  const {i,j,f}=ip(w), A=R[i], B=R[j];
  $('wv').textContent=nl(w,1);
- $('cond').textContent='≈ '+nl(lin(A.lucht,B.lucht,f),1)+' °C lucht · RV '+nl(M.rv,0)
-   +' % · wind '+nl(M.wind,0)+' m/s · kleding '+nl(lin(A.clo,B.clo,f),2)+' clo';
+ $('cond').textContent='ongeveer '+nl(lin(A.lucht,B.lucht,f),1)+' °C, '+nl(M.rv,0)
+   +' % vochtig, wind '+nl(M.wind,0)+' m/s, kleding '+nl(lin(A.clo,B.clo,f),2)+' clo';
  const bd=[0,1,2].map(k=>lin(A.band[k],B.band[k],f));
  ['g1','g2','g3'].forEach((id,k)=>{const e=$(id);e.style.width=bd[k]+'%';
    e.textContent=bd[k]>=9?nl(bd[k],0)+' %':'';});
  const piek=lin(A.piek,B.piek,f), kand=lin(A.kand,B.kand,f), kern=lin(A.kern,B.kern,f);
- $('staat').textContent=nl(bd[0],0)+' % van het veld blijft binnen de gevalideerde band. '
-   +'Mediane piekkerntemperatuur '+nl(piek,2)+' °C.';
+ $('staat').textContent=nl(bd[0],0)+' % van de lopers blijft onder 40,5 °C. '
+   +'De middelste loper komt tot '+nl(piek,2)+' °C.';
  $('staatnu').textContent = bd[0]>=50
-   ? 'Het model staat hier op zijn stevigste grond. '+nl(kand,0)
-     +' % van het veld raakt zijn cardiovasculaire reserve kwijt, '+nl(kern,0)+' % passeert 40,5 °C.'
-   : 'Meer dan de helft van het veld ligt buiten de band waarin dit model gevalideerd is. '
-     +'Gebruik de getallen hieronder om te rangschikken, niet om te tellen: bij deze WBGT '
-     +'zijn de absolute hoogten extrapolatie.';
+   ? 'Hier is het model het betrouwbaarst. Bij '+nl(kand,0)
+     +' % van de lopers kan het hart de vraag niet meer bijbenen; '+nl(kern,0)
+     +' % komt boven 40,5 °C.'
+   : 'Meer dan de helft van de lopers valt buiten het bereik waarvoor dit model getoetst is. '
+     +'U kunt de getallen nog gebruiken om lopers met elkaar te vergelijken, maar niet om '
+     +'aantallen te schatten.';
  // The cool end is not monotone: say so where it applies instead of leaving a
  // reader to think the model has a bug.
  const O=M.omkering, ob=$('omk');
  if(O && w<=O[1]){ ob.style.display='';
-  ob.innerHTML='<b>Let op: hier daalt de belasting als het wármer wordt.</b> Tussen WBGT '
-   +nl(O[0],0)+' en '+nl(O[1],1)+' geeft de kledingtabel bij koeler weer méér isolatie '
-   +'('+nl(M.clo_bij[0][1],2)+' clo bij '+nl(M.clo_bij[0][0],0)+' tegen '
-   +nl(M.clo_bij[1][1],2)+' bij '+nl(M.clo_bij[1][0],0)+'), en dat weegt zwaarder dan de '
-   +'koelere lucht. Het is een bekende eigenschap van het model aan de koude kant, geen '
-   +'storing — maar het betekent wel dat je in dit bereik de hoogten niet moet vergelijken.';
+  ob.innerHTML='<b>Let op: hier wordt het juist minder zwaar als het warmer wordt.</b> '
+   +'Tussen WBGT '+nl(O[0],0)+' en '+nl(O[1],1)+' trekken lopers bij kouder weer meer aan '
+   +'('+nl(M.clo_bij[0][1],2)+' clo bij WBGT '+nl(M.clo_bij[0][0],0)+', '
+   +nl(M.clo_bij[1][1],2)+' bij '+nl(M.clo_bij[1][0],0)+'). Die extra kleding houdt meer '
+   +'warmte vast dan de koelere lucht wegneemt. Dat is geen fout in de berekening, maar '
+   +'vergelijk in dit stukje liever geen hoogtes met elkaar.';
  } else ob.style.display='none';
  // rule: snap to the nearest computed level, never interpolated
  const N=dichtst(w), r=N.regel.stopkandidaat;
  const nm={leeftijd:'leeftijd',BMI:'BMI',tempo_min_per_km:'tempo'};
- if(!r){$('regel').textContent='Bij deze omstandigheden is er geen zinnige scheiding te maken.';
-  $('regelnu').textContent='Of niemand of vrijwel iedereen raakt belast.';}
+ if(!r){$('regel').textContent='Hier valt geen groep aan te wijzen.';
+  $('regelnu').textContent='Of bijna niemand of bijna iedereen krijgt het zwaar.';}
  else{
   const winst=r.raak-r.basis;
   const tekst=r.regel.map(x=>nm[x[0]]+(x[1]==='boven'?' vanaf ':' tot ')
     +nl(x[2],x[0]==='leeftijd'?0:2)+(x[0]==='tempo_min_per_km'?' min/km':x[0]==='leeftijd'?' jaar':'')).join(' én ');
   if(winst<0.08){
-   $('regel').textContent='Geen bruikbare selectie meer — '+nl(100*r.basis,0)
-     +' % van het veld is belast.';
-   $('regelnu').textContent='De beste regel die het model vindt ('+tekst+') markeert lopers '
-     +'die voor '+nl(100*r.raak,0)+' % belast zijn, tegen '+nl(100*r.basis,0)
-     +' % voor een willekeurige loper. Dat is geen selectie meer. Bij deze WBGT heeft u '
-     +'capaciteit nodig, geen doelgroep.';
+   $('regel').textContent='Letten op een bepaalde groep heeft hier geen zin meer.';
+   $('regelnu').textContent='Van alle lopers krijgt '+nl(100*r.basis,0)+' % het zwaar. De '
+     +'beste regel die het model vindt ('+tekst+') wijst lopers aan waarvan '+nl(100*r.raak,0)
+     +' % het zwaar krijgt. Dat scheelt te weinig om op te selecteren. Wat u hier nodig heeft '
+     +'is meer mensen en meer materiaal, niet een scherpere blik.';
   } else {
    $('regel').textContent=tekst.charAt(0).toUpperCase()+tekst.slice(1)+'.';
-   $('regelnu').textContent='Dat markeert '+nl(100*r.gemarkeerd/r.n_toets,0)+' % van het veld; '
-     +'daarvan is '+nl(100*r.raak,0)+' % belast, tegen '+nl(100*r.basis,0)
-     +' % voor een willekeurige loper, en het vangt '+nl(100*r.gevangen,0)
-     +' % van alle belaste lopers. Gezocht op de ene helft van het veld en gemeten op de andere. '
-     +'Berekend bij WBGT '+nl(N.wbgt,0)+'; de regel wordt niet tussen niveaus geïnterpoleerd.';
+   $('regelnu').textContent='Dat is '+nl(100*r.gemarkeerd/r.n_toets,0)+' % van de lopers. '
+     +'Daarvan krijgt '+nl(100*r.raak,0)+' % het zwaar, tegen '+nl(100*r.basis,0)
+     +' % als u zomaar iemand aanwijst. U heeft er dan '+nl(100*r.gevangen,0)
+     +' % van alle zwaar belaste lopers mee te pakken. De regel is gezocht op de ene helft van '
+     +'het veld en nagerekend op de andere, dus dit zijn geen opgepoetste cijfers. '
+     +'Berekend bij WBGT '+nl(N.wbgt,0)+'.';
   }}
  const p=N.profiel.stopkandidaat, tb=$('prof'); tb.innerHTML='';
- const rijen=[['leeftijd','leeftijd (jaar)',0,true],['BMI','BMI',1,false],
-              ['tempo','tempo (min/km)',2,false],['man','aandeel mannen (%)',0,true]];
+ const rijen=[['leeftijd','leeftijd in jaren',0,true],['BMI','BMI',1,false],
+              ['tempo','minuten per kilometer',2,false],['man','percentage mannen',0,true]];
  for(const [k,lab,dec,flauw] of rijen){ if(!p[k])continue;
   const [a,b]=p[k], v=a-b;
   tb.insertAdjacentHTML('beforeend',`<tr class="${flauw?'flauw':''}"><td>${lab}</td>`
@@ -227,16 +227,20 @@ function toon(w){
 $('t1').textContent=nl(M.tempo_grens[0],2); $('t2').textContent=nl(M.tempo_grens[1],2);
 $('tk').innerHTML=[W0,(W0+W1)/2,W1].map(v=>`<span>${nl(v,0)}</span>`).join('');
 $('sl').addEventListener('input',e=>toon(W0+(W1-W0)*e.target.value/1000));
-$('voet').innerHTML='Gegenereerd uit de Thermopoulos-suite, commit <code>'+M.commit
- +'</code>, op '+M.gemaakt+'. Raster: '+R.length+' doorgerekende WBGT-niveaus, N='+M.n
- +' lopers per niveau, 16,0 km, start 14:00, eigen tempo. '
- +'Kalibratie: EHS intercept '+M.kal.ehs.intercept+' en versterking '+M.kal.ehs.gain
- +', EHE '+M.kal.ehe.intercept+' en '+M.kal.ehe.gain
- +' — gefit op acht Falmouth-edities. <b>De absolute hoogten dragen Falmouths incidentie '
- +'mee en zijn op geen ander evenement bevestigd</b> (README 36, 37, 39). Waar deze pagina '
- +'voor bedoeld is: rangschikken binnen een veld, niet tellen. Buiten het raster van WBGT '
- +nl(W0,0)+' tot '+nl(W1,0)+' rekent de pagina niet door. Na elke herkalibratie opnieuw te '
- +'maken met <code>generiek_raster_2026-12-29.py</code> en <code>bouw_interactief_2026-12-29.py</code>.';
+$('voet').innerHTML='Gemaakt met de Thermopoulos-suite, versie <code>'+M.commit
+ +'</code>, op '+M.gemaakt+'. Er zijn '+R.length+' WBGT-waarden doorgerekend met '+M.n
+ +' lopers per keer, over 16 km met een start om 14:00 en ieder in zijn eigen tempo. '
+ +'Tussen die waarden rekent de pagina recht door; eronder of erboven rekent hij niet. '
+ +'<br><br><b>Wat u hier niet uit mag halen.</b> De hoogte van de cijfers komt uit de '
+ +'Falmouth Road Race, de enige loop waarvoor genoeg gegevens zijn. Dat is een zware loop: '
+ +'daar liggen de cijfers hoger dan bij de meeste andere evenementen. Voor een Nederlandse '
+ +'loop zijn ze waarschijnlijk te hoog, en dat is nergens nagemeten. Gebruik deze pagina dus '
+ +'om lopers onderling te vergelijken en om te zien wanneer het veld in de problemen komt, '
+ +'niet om te voorspellen hoeveel mensen er bij u op de mat liggen.'
+ +'<br><br>Instellingen van de berekening: EHS '+M.kal.ehs.intercept+' en '+M.kal.ehs.gain
+ +', EHE '+M.kal.ehe.intercept+' en '+M.kal.ehe.gain+'. Verandert er iets aan de ijking, '
+ +'dan moet deze pagina opnieuw gemaakt worden met <code>generiek_raster_2026-12-29.py</code> '
+ +'en <code>bouw_interactief_2026-12-29.py</code>.';
 toon(24);
 </script></body></html>
 """
