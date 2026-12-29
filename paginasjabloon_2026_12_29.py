@@ -145,9 +145,11 @@ function tekenCurven(w){
  const lf=['tot '+M.leef_grens[0]+' jaar',M.leef_grens[0]+'–'+M.leef_grens[1]+' jaar',
            M.leef_grens[1]+' jaar en ouder'];
  for(const ep of['ehs','ehe'])for(let l=0;l<3;l++){
-  const wd=300,ht=190,pl=44,pr=8,pt=22,pb=28;
+  const wd=300,ht=200,pl=46,pr=10,pt=22,pb=42;
   const px=v=>pl+X(v)*(wd-pl-pr), py=v=>pt+Y(v)*(ht-pt-pb);
-  let s=`<div><p class="pnl">${nm[ep]} — ${lf[l]}</p><svg viewBox="0 0 ${wd} ${ht}" role="img">`;
+  let s=`<div><p class="pnl">${nm[ep]} per 1000 lopers — ${lf[l]}</p>`
+       +`<svg viewBox="0 0 ${wd} ${ht}" role="img" aria-label="${nm[ep]} per 1000 lopers bij `
+       +`${lf[l]}, tegen de WBGT">`;
   if(GRENS!==null) s+=`<rect x="${px(GRENS).toFixed(1)}" y="${pt}" width="${(wd-pr-px(GRENS)).toFixed(1)}" height="${ht-pt-pb}" fill="#c8c8c8" opacity=".3"/>`;
   [0.5,1,2,5,10,20,50].filter(v=>v>=ymin&&v<=ymax).forEach(v=>{
     s+=`<line x1="${pl}" x2="${wd-pr}" y1="${py(v).toFixed(1)}" y2="${py(v).toFixed(1)}" stroke="#eee"/>`;
@@ -156,8 +158,10 @@ function tekenCurven(w){
    s+=`<path d="${c.map((p,k)=>`${k?'L':'M'}${px(W[k]).toFixed(1)},${py(p.hi).toFixed(1)}`).join('')}${c.slice().reverse().map((p,k)=>`L${px(W[c.length-1-k]).toFixed(1)},${py(p.lo).toFixed(1)}`).join('')}Z" fill="${KLH[t]}" opacity=".16"/>`;
    s+=`<path d="${c.map((p,k)=>`${k?'L':'M'}${px(W[k]).toFixed(1)},${py(p.y).toFixed(1)}`).join('')}" fill="none" stroke="${KLH[t]}" stroke-width="2" stroke-dasharray="${t===1?'6 3':t===2?'2 3':'none'}"/>`;}
   s+=`<line x1="${px(w).toFixed(1)}" x2="${px(w).toFixed(1)}" y1="${pt}" y2="${ht-pb}" stroke="#1a1a1a" stroke-width="1.4"/>`;
-  [W0,(W0+W1)/2,W1].forEach(v=>s+=`<text x="${px(v).toFixed(1)}" y="${ht-9}" font-size="10" fill="#6b6b6b" text-anchor="middle">${nl(v,0)}</text>`);
-  s+=`<text x="${pl}" y="${ht-9}" font-size="10" fill="#6b6b6b" opacity="0"></text>`;
+  [18,22,26,30,34].filter(v=>v>=W0&&v<=W1).forEach(v=>{
+    s+=`<line x1="${px(v).toFixed(1)}" x2="${px(v).toFixed(1)}" y1="${ht-pb}" y2="${ht-pb+4}" stroke="#6b6b6b"/>`;
+    s+=`<text x="${px(v).toFixed(1)}" y="${ht-pb+16}" font-size="10" fill="#6b6b6b" text-anchor="middle">${nl(v,0)}</text>`;});
+  s+=`<text x="${(pl+(wd-pr))/2}" y="${ht-6}" font-size="10.5" fill="#6b6b6b" text-anchor="middle">WBGT in °C</text>`;
   s+=`</svg></div>`; host.insertAdjacentHTML('beforeend',s);}
 }
 
